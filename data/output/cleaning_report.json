@@ -1,10 +1,10 @@
 {
-  "today_new_york": "2026-12-01",
+  "today_new_york": "2026-12-02",
   "auctions": {
     "rows_in": {
       "fiscaldata": 7905,
-      "treasurydirect": 159,
-      "treasurydirect_upcoming": 10
+      "treasurydirect": 161,
+      "treasurydirect_upcoming": 8
     },
     "duplicates_removed": 108,
     "rows_after_merge": 7966,
@@ -115,12 +115,12 @@
     "rows_out": 7953,
     "rows_out_by_source": {
       "fiscaldata": 7784,
-      "treasurydirect": 159,
-      "treasurydirect_upcoming": 10
+      "treasurydirect": 161,
+      "treasurydirect_upcoming": 8
     },
     "rows_out_by_status": {
-      "completed": 7943,
-      "upcoming": 10
+      "completed": 7945,
+      "upcoming": 8
     },
     "rows_out_by_family": {
       "bill": 5121,
@@ -129,7 +129,7 @@
       "tips": 258,
       "frn": 155
     },
-    "share_sum_checked": 6313,
+    "share_sum_checked": 6315,
     "share_sum_outside_0_99_1_01": 0,
     "far_from_standard_maturity_by_family": {
       "cmb": 234
@@ -143,22 +143,22 @@
     }
   },
   "market": {
-    "rows": 201246,
+    "rows": 201253,
     "raw_rows": {
-      "bundesbank_bund_yield": 9832,
-      "cboe_vix": 9327,
+      "bundesbank_bund_yield": 9833,
+      "cboe_vix": 9328,
       "cftc_positions": 5704,
       "fiscaldata_auctions": 7905,
-      "fiscaldata_cash_balance": 16814,
-      "fiscaldata_debt": 6753,
+      "fiscaldata_cash_balance": 16818,
+      "fiscaldata_debt": 6754,
       "fred_release_dates": 997,
-      "fred_series": 34046,
-      "mof_jgb_yield": 6592,
+      "fred_series": 34047,
+      "mof_jgb_yield": 6593,
       "nyfed_dealer_positions": 9808,
       "treasury_bill_rates": 6232,
       "treasury_yield_curve": 6731,
-      "treasurydirect_recent": 159,
-      "treasurydirect_upcoming": 10
+      "treasurydirect_recent": 161,
+      "treasurydirect_upcoming": 8
     },
     "series": {
       "bill_13w": {
@@ -213,9 +213,9 @@
       "bund_10y": {
         "source": "bundesbank_bund_yield",
         "unit": "%",
-        "rows": 6839,
+        "rows": 6840,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-01"
+        "last_date": "2026-12-02"
       },
       "cftc_10y_am_net": {
         "source": "cftc_positions",
@@ -388,16 +388,16 @@
       "debt_public": {
         "source": "fiscaldata_debt",
         "unit": "dollars",
-        "rows": 5482,
+        "rows": 5483,
         "first_date": "2000-09-29",
-        "last_date": "2026-11-27"
+        "last_date": "2026-11-30"
       },
       "debt_total": {
         "source": "fiscaldata_debt",
         "unit": "dollars",
-        "rows": 6753,
+        "rows": 6754,
         "first_date": "2000-01-03",
-        "last_date": "2026-11-27"
+        "last_date": "2026-11-30"
       },
       "fred_baa10y": {
         "source": "fred_series",
@@ -423,9 +423,9 @@
       "fred_rrpontsyd": {
         "source": "fred_series",
         "unit": "milliards de dollars",
-        "rows": 5970,
+        "rows": 5971,
         "first_date": "2003-02-07",
-        "last_date": "2026-11-30"
+        "last_date": "2026-12-01"
       },
       "fred_t10yie": {
         "source": "fred_series",
@@ -458,23 +458,23 @@
       "jgb_10y": {
         "source": "mof_jgb_yield",
         "unit": "%",
-        "rows": 6592,
+        "rows": 6593,
         "first_date": "2000-01-04",
-        "last_date": "2026-11-30"
+        "last_date": "2026-12-01"
       },
       "tga_close": {
         "source": "fiscaldata_cash_balance",
         "unit": "millions de dollars",
-        "rows": 5313,
+        "rows": 5314,
         "first_date": "2005-10-03",
-        "last_date": "2026-11-27"
+        "last_date": "2026-11-30"
       },
       "vix_close": {
         "source": "cboe_vix",
         "unit": "points",
-        "rows": 9327,
+        "rows": 9328,
         "first_date": "1990-01-02",
-        "last_date": "2026-11-30"
+        "last_date": "2026-12-01"
       },
       "yield_10y": {
         "source": "treasury_yield_curve",
@@ -611,7 +611,7 @@
       "yield_6w": 6285,
       "yield_7y": 1
     },
-    "cash_balance_rows_of_other_accounts": 11501,
+    "cash_balance_rows_of_other_accounts": 11504,
     "reverse_repo_no_operation_set_to_zero": 2593,
     "unknown_columns": {
       "treasury_yield_curve": [],

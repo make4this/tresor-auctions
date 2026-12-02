@@ -1,89 +1,90 @@
 {
-  "run_at": "2026-12-01T11:52:07.530587+00:00",
-  "failed": [],
+  "run_at": "2026-12-02T18:27:18.179230+00:00",
+  "failed": [
+    "treasury_bill_rates",
+    "treasury_yield_curve"
+  ],
   "sources": {
     "fiscaldata_auctions": {
       "ok": true,
       "rows": 7905,
       "last_date": "2026-10-22",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "treasurydirect_recent": {
       "ok": true,
-      "rows": 159,
-      "last_date": "2026-11-30",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "rows": 161,
+      "last_date": "2026-12-02",
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "treasurydirect_upcoming": {
       "ok": true,
-      "rows": 10,
+      "rows": 8,
       "last_date": "2026-12-10",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
-    },
-    "treasury_yield_curve": {
-      "ok": true,
-      "rows": 6731,
-      "last_date": "2026-11-30",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
-    },
-    "treasury_bill_rates": {
-      "ok": true,
-      "rows": 6232,
-      "last_date": "2026-11-30",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "cboe_vix": {
       "ok": true,
-      "rows": 9327,
-      "last_date": "2026-11-30",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "rows": 9328,
+      "last_date": "2026-12-01",
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "fiscaldata_debt": {
       "ok": true,
-      "rows": 6753,
-      "last_date": "2026-11-27",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "rows": 6754,
+      "last_date": "2026-11-30",
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "fiscaldata_cash_balance": {
       "ok": true,
-      "rows": 16814,
-      "last_date": "2026-11-27",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "rows": 16818,
+      "last_date": "2026-11-30",
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "nyfed_dealer_positions": {
       "ok": true,
       "rows": 9808,
       "last_date": "2026-11-18",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "cftc_positions": {
       "ok": true,
       "rows": 5704,
       "last_date": "2026-11-24",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "fred_series": {
       "ok": true,
-      "rows": 34046,
-      "last_date": "2026-11-30",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "rows": 34047,
+      "last_date": "2026-12-01",
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "fred_release_dates": {
       "ok": true,
       "rows": 997,
       "last_date": "2026-12-10",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "bundesbank_bund_yield": {
       "ok": true,
-      "rows": 9832,
-      "last_date": "2026-12-01",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "rows": 9833,
+      "last_date": "2026-12-02",
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
     },
     "mof_jgb_yield": {
       "ok": true,
-      "rows": 6592,
-      "last_date": "2026-11-30",
+      "rows": 6593,
+      "last_date": "2026-12-01",
+      "last_success_at": "2026-12-02T18:27:18.179230+00:00"
+    },
+    "treasury_yield_curve": {
+      "ok": false,
+      "error": "FetchError : Échec du téléchargement de https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all après 1 essai(s) : HTTP 404",
+      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+    },
+    "treasury_bill_rates": {
+      "ok": false,
+      "error": "FetchError : Échec du téléchargement de https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all après 1 essai(s) : HTTP 404",
       "last_success_at": "2026-12-01T11:52:07.530587+00:00"
     }
   }
