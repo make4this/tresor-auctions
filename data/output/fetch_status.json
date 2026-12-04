@@ -1,91 +1,90 @@
 {
-  "run_at": "2026-12-03T22:19:38.707279+00:00",
-  "failed": [
-    "treasury_bill_rates",
-    "treasury_yield_curve"
-  ],
+  "run_at": "2026-12-04T11:34:52.573634+00:00",
+  "failed": [],
   "sources": {
     "fiscaldata_auctions": {
       "ok": true,
       "rows": 7905,
       "last_date": "2026-10-22",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "treasurydirect_recent": {
       "ok": true,
       "rows": 163,
       "last_date": "2026-12-03",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "treasurydirect_upcoming": {
       "ok": true,
       "rows": 6,
       "last_date": "2026-12-10",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
+    },
+    "treasury_yield_curve": {
+      "ok": true,
+      "rows": 6734,
+      "last_date": "2026-12-03",
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
+    },
+    "treasury_bill_rates": {
+      "ok": true,
+      "rows": 6235,
+      "last_date": "2026-12-03",
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "cboe_vix": {
       "ok": true,
-      "rows": 9329,
-      "last_date": "2026-12-02",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "rows": 9330,
+      "last_date": "2026-12-03",
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "fiscaldata_debt": {
       "ok": true,
       "rows": 6756,
       "last_date": "2026-12-02",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "fiscaldata_cash_balance": {
       "ok": true,
       "rows": 16826,
       "last_date": "2026-12-02",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "nyfed_dealer_positions": {
       "ok": true,
       "rows": 9817,
       "last_date": "2026-11-25",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "cftc_positions": {
       "ok": true,
       "rows": 5704,
       "last_date": "2026-11-24",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "fred_series": {
       "ok": true,
       "rows": 34058,
       "last_date": "2026-12-03",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "fred_release_dates": {
       "ok": true,
       "rows": 997,
       "last_date": "2026-12-10",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "bundesbank_bund_yield": {
       "ok": true,
-      "rows": 9834,
-      "last_date": "2026-12-03",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
+      "rows": 9835,
+      "last_date": "2026-12-04",
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     },
     "mof_jgb_yield": {
       "ok": true,
-      "rows": 6594,
-      "last_date": "2026-12-02",
-      "last_success_at": "2026-12-03T22:19:38.707279+00:00"
-    },
-    "treasury_yield_curve": {
-      "ok": false,
-      "error": "FetchError : Échec du téléchargement de https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all après 1 essai(s) : HTTP 404",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
-    },
-    "treasury_bill_rates": {
-      "ok": false,
-      "error": "FetchError : Échec du téléchargement de https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all après 1 essai(s) : HTTP 404",
-      "last_success_at": "2026-12-01T11:52:07.530587+00:00"
+      "rows": 6595,
+      "last_date": "2026-12-03",
+      "last_success_at": "2026-12-04T11:34:52.573634+00:00"
     }
   }
 }
