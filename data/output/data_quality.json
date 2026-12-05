@@ -84,17 +84,17 @@
       "status": "vert"
     },
     "treasurydirect_upcoming": {
-      "rows": 6,
+      "rows": 12,
       "rows_by_year": {
-        "2026": 6
+        "2026": 12
       },
       "rows_by_year_reference": {
         "2026": 16
       },
       "first_date": "2026-12-07",
-      "last_date": "2026-12-10",
-      "last_published": "2026-12-10",
-      "business_days_since_last": -5,
+      "last_date": "2026-12-15",
+      "last_published": "2026-12-15",
+      "business_days_since_last": -8,
       "alerts": [],
       "status": "vert"
     },
@@ -229,7 +229,7 @@
       "status": "vert"
     },
     "cboe_vix": {
-      "rows": 9330,
+      "rows": 9331,
       "rows_by_year": {
         "1990": 253,
         "1991": 252,
@@ -267,7 +267,7 @@
         "2023": 257,
         "2024": 259,
         "2025": 258,
-        "2026": 239
+        "2026": 240
       },
       "rows_by_year_reference": {
         "1990": 253,
@@ -306,84 +306,84 @@
         "2023": 257,
         "2024": 259,
         "2025": 258,
-        "2026": 239
+        "2026": 240
       },
       "first_date": "1990-01-02",
-      "last_date": "2026-12-03",
-      "last_published": "2026-12-03",
-      "business_days_since_last": 1,
-      "alerts": [],
-      "status": "vert"
-    },
-    "fiscaldata_debt": {
-      "rows": 6756,
-      "rows_by_year": {
-        "2000": 250,
-        "2001": 247,
-        "2002": 251,
-        "2003": 251,
-        "2004": 253,
-        "2005": 250,
-        "2006": 251,
-        "2007": 251,
-        "2008": 252,
-        "2009": 252,
-        "2010": 252,
-        "2011": 251,
-        "2012": 251,
-        "2013": 251,
-        "2014": 251,
-        "2015": 252,
-        "2016": 251,
-        "2017": 251,
-        "2018": 251,
-        "2019": 250,
-        "2020": 253,
-        "2021": 252,
-        "2022": 250,
-        "2023": 250,
-        "2024": 251,
-        "2025": 250,
-        "2026": 231
-      },
-      "rows_by_year_reference": {
-        "2000": 250,
-        "2001": 247,
-        "2002": 251,
-        "2003": 251,
-        "2004": 253,
-        "2005": 250,
-        "2006": 251,
-        "2007": 251,
-        "2008": 252,
-        "2009": 252,
-        "2010": 252,
-        "2011": 251,
-        "2012": 251,
-        "2013": 251,
-        "2014": 251,
-        "2015": 252,
-        "2016": 251,
-        "2017": 251,
-        "2018": 251,
-        "2019": 250,
-        "2020": 253,
-        "2021": 252,
-        "2022": 250,
-        "2023": 250,
-        "2024": 251,
-        "2025": 250,
-        "2026": 231
-      },
-      "first_date": "2000-01-03",
-      "last_date": "2026-12-02",
+      "last_date": "2026-12-04",
       "last_published": "2026-12-04",
       "business_days_since_last": 0,
       "alerts": [],
       "status": "vert"
     },
+    "fiscaldata_debt": {
+      "rows": 6757,
+      "rows_by_year": {
+        "2000": 250,
+        "2001": 247,
+        "2002": 251,
+        "2003": 251,
+        "2004": 253,
+        "2005": 250,
+        "2006": 251,
+        "2007": 251,
+        "2008": 252,
+        "2009": 252,
+        "2010": 252,
+        "2011": 251,
+        "2012": 251,
+        "2013": 251,
+        "2014": 251,
+        "2015": 252,
+        "2016": 251,
+        "2017": 251,
+        "2018": 251,
+        "2019": 250,
+        "2020": 253,
+        "2021": 252,
+        "2022": 250,
+        "2023": 250,
+        "2024": 251,
+        "2025": 250,
+        "2026": 232
+      },
+      "rows_by_year_reference": {
+        "2000": 250,
+        "2001": 247,
+        "2002": 251,
+        "2003": 251,
+        "2004": 253,
+        "2005": 250,
+        "2006": 251,
+        "2007": 251,
+        "2008": 252,
+        "2009": 252,
+        "2010": 252,
+        "2011": 251,
+        "2012": 251,
+        "2013": 251,
+        "2014": 251,
+        "2015": 252,
+        "2016": 251,
+        "2017": 251,
+        "2018": 251,
+        "2019": 250,
+        "2020": 253,
+        "2021": 252,
+        "2022": 250,
+        "2023": 250,
+        "2024": 251,
+        "2025": 250,
+        "2026": 232
+      },
+      "first_date": "2000-01-03",
+      "last_date": "2026-12-03",
+      "last_published": "2026-12-07",
+      "business_days_since_last": -2,
+      "alerts": [],
+      "status": "vert"
+    },
     "fiscaldata_cash_balance": {
-      "rows": 16826,
+      "rows": 16830,
       "rows_by_year": {
         "2005": 122,
         "2006": 502,
@@ -406,7 +406,7 @@
         "2023": 1000,
         "2024": 1004,
         "2025": 1000,
-        "2026": 924
+        "2026": 928
       },
       "rows_by_year_reference": {
         "2005": 122,
@@ -430,12 +430,12 @@
         "2023": 1000,
         "2024": 1004,
         "2025": 1000,
-        "2026": 924
+        "2026": 928
       },
       "first_date": "2005-10-03",
-      "last_date": "2026-12-02",
-      "last_published": "2026-12-03",
-      "business_days_since_last": 1,
+      "last_date": "2026-12-03",
+      "last_published": "2026-12-04",
+      "business_days_since_last": 0,
       "alerts": [],
       "status": "vert"
     },
@@ -511,7 +511,7 @@
       "status": "vert"
     },
     "cftc_positions": {
-      "rows": 5704,
+      "rows": 5710,
       "rows_by_year": {
         "2006": 116,
         "2007": 212,
@@ -533,7 +533,7 @@
         "2023": 312,
         "2024": 318,
         "2025": 312,
-        "2026": 282
+        "2026": 288
       },
       "rows_by_year_reference": {
         "2006": 116,
@@ -556,17 +556,17 @@
         "2023": 312,
         "2024": 318,
         "2025": 312,
-        "2026": 282
+        "2026": 288
       },
       "first_date": "2006-06-13",
-      "last_date": "2026-11-24",
-      "last_published": "2026-11-30",
-      "business_days_since_last": 4,
+      "last_date": "2026-12-01",
+      "last_published": "2026-12-04",
+      "business_days_since_last": 0,
       "alerts": [],
       "status": "vert"
     },
     "fred_series": {
-      "rows": 34058,
+      "rows": 34061,
       "rows_by_year": {
         "2000": 572,
         "2001": 574,
@@ -594,7 +594,7 @@
         "2023": 1196,
         "2024": 1204,
         "2025": 1203,
-        "2026": 1103
+        "2026": 1106
       },
       "rows_by_year_reference": {
         "2000": 572,
@@ -623,12 +623,12 @@
         "2023": 1196,
         "2024": 1204,
         "2025": 1203,
-        "2026": 1103
+        "2026": 1106
       },
       "first_date": "2000-01-03",
-      "last_date": "2026-12-03",
-      "last_published": "2026-12-03",
-      "business_days_since_last": 1,
+      "last_date": "2026-12-04",
+      "last_published": "2026-12-04",
+      "business_days_since_last": 0,
       "alerts": [],
       "status": "vert"
     },
@@ -1125,9 +1125,9 @@
       "cftc_10y_am_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1149,9 +1149,9 @@
       "cftc_10y_lev_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1173,9 +1173,9 @@
       "cftc_10y_oi": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1197,9 +1197,9 @@
       "cftc_2y_am_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1221,9 +1221,9 @@
       "cftc_2y_lev_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1245,9 +1245,9 @@
       "cftc_2y_oi": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1269,9 +1269,9 @@
       "cftc_5y_am_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1293,9 +1293,9 @@
       "cftc_5y_lev_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1317,9 +1317,9 @@
       "cftc_5y_oi": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1341,9 +1341,9 @@
       "cftc_bond_am_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1365,9 +1365,9 @@
       "cftc_bond_lev_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1389,9 +1389,9 @@
       "cftc_bond_oi": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-06",
@@ -1413,9 +1413,9 @@
       "cftc_ultra10y_am_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2016-03-08",
@@ -1437,9 +1437,9 @@
       "cftc_ultra10y_lev_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2016-03-08",
@@ -1461,9 +1461,9 @@
       "cftc_ultra10y_oi": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2016-03-08",
@@ -1485,9 +1485,9 @@
       "cftc_ultrabond_am_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2010-03-02",
@@ -1509,9 +1509,9 @@
       "cftc_ultrabond_lev_net": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2010-03-02",
@@ -1533,9 +1533,9 @@
       "cftc_ultrabond_oi": {
         "publication": "hebdomadaire",
         "observation": "hebdomadaire",
-        "last_date": "2026-11-24",
-        "last_published": "2026-11-30",
-        "business_days_since_last_publication": 4,
+        "last_date": "2026-12-01",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2010-03-02",
@@ -1701,9 +1701,9 @@
       "debt_public": {
         "publication": "quotidienne",
         "observation": "quotidienne",
-        "last_date": "2026-12-02",
-        "last_published": "2026-12-04",
-        "business_days_since_last_publication": 0,
+        "last_date": "2026-12-03",
+        "last_published": "2026-12-07",
+        "business_days_since_last_publication": -2,
         "largest_gaps_since_2009": [
           {
             "after": "2019-04-02",
@@ -1725,9 +1725,9 @@
       "debt_total": {
         "publication": "quotidienne",
         "observation": "quotidienne",
-        "last_date": "2026-12-02",
-        "last_published": "2026-12-04",
-        "business_days_since_last_publication": 0,
+        "last_date": "2026-12-03",
+        "last_published": "2026-12-07",
+        "business_days_since_last_publication": -2,
         "largest_gaps_since_2009": [
           {
             "after": "2019-04-02",
@@ -1749,9 +1749,9 @@
       "fred_baa10y": {
         "publication": "quotidienne",
         "observation": "quotidienne",
-        "last_date": "2026-12-02",
-        "last_published": "2026-12-03",
-        "business_days_since_last_publication": 1,
+        "last_date": "2026-12-03",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-04-09",
@@ -1821,9 +1821,9 @@
       "fred_rrpontsyd": {
         "publication": "quotidienne",
         "observation": "quotidienne",
-        "last_date": "2026-12-03",
-        "last_published": "2026-12-03",
-        "business_days_since_last_publication": 1,
+        "last_date": "2026-12-04",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-02",
@@ -1845,9 +1845,9 @@
       "fred_t10yie": {
         "publication": "quotidienne",
         "observation": "quotidienne",
-        "last_date": "2026-12-03",
-        "last_published": "2026-12-03",
-        "business_days_since_last_publication": 1,
+        "last_date": "2026-12-04",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-04-09",
@@ -1965,9 +1965,9 @@
       "tga_close": {
         "publication": "quotidienne",
         "observation": "quotidienne",
-        "last_date": "2026-12-02",
-        "last_published": "2026-12-03",
-        "business_days_since_last_publication": 1,
+        "last_date": "2026-12-03",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-02",
@@ -1989,9 +1989,9 @@
       "vix_close": {
         "publication": "quotidienne",
         "observation": "quotidienne",
-        "last_date": "2026-12-03",
-        "last_published": "2026-12-03",
-        "business_days_since_last_publication": 1,
+        "last_date": "2026-12-04",
+        "last_published": "2026-12-04",
+        "business_days_since_last_publication": 0,
         "largest_gaps_since_2009": [
           {
             "after": "2012-10-26",

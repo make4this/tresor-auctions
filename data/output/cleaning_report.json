@@ -4,10 +4,10 @@
     "rows_in": {
       "fiscaldata": 7905,
       "treasurydirect": 163,
-      "treasurydirect_upcoming": 6
+      "treasurydirect_upcoming": 12
     },
     "duplicates_removed": 108,
-    "rows_after_merge": 7966,
+    "rows_after_merge": 7972,
     "excluded": {
       "passee_sans_resultat": {
         "rows": 1,
@@ -17,7 +17,7 @@
             "auction_date": "2001-09-11",
             "security_type": "Bill",
             "security_term": "4-Week",
-            "offering_amt": 10000000000
+            "offering_amt": 10000000000.0
           }
         ]
       },
@@ -29,101 +29,101 @@
             "auction_date": "2016-08-17",
             "security_type": "Bill",
             "security_term": "7-Day",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "912796KZ1",
             "auction_date": "2017-04-07",
             "security_type": "Bill",
             "security_term": "37-Day",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "912796NP0",
             "auction_date": "2018-01-19",
             "security_type": "Bill",
             "security_term": "6-Day",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "9128286T2",
             "auction_date": "2019-06-21",
             "security_type": "Note",
             "security_term": "9-Year 11-Month",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "912828YN4",
             "auction_date": "2019-12-06",
             "security_type": "Note",
             "security_term": "1-Year 11-Month",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "912828ZJ2",
             "auction_date": "2020-07-10",
             "security_type": "Note",
             "security_term": "4-Year 10-Month",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "9127965F2",
             "auction_date": "2020-12-17",
             "security_type": "Bill",
             "security_term": "8-Day",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "912810TC2",
             "auction_date": "2021-12-02",
             "security_type": "Bond",
             "security_term": "19-Year 11-Month",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "91282CEL1",
             "auction_date": "2022-07-14",
             "security_type": "Note",
             "security_term": "1-Year 10-Month",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "912797GJ0",
             "auction_date": "2023-08-17",
             "security_type": "Bill",
             "security_term": "7-Day",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "912797MN4",
             "auction_date": "2024-12-05",
             "security_type": "Bill",
             "security_term": "4-Day",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           },
           {
             "cusip": "912797A72",
             "auction_date": "2025-12-04",
             "security_type": "Bill",
             "security_term": "2-Day",
-            "offering_amt": 25000000
+            "offering_amt": 25000000.0
           }
         ]
       }
     },
     "recent_without_results": [],
-    "rows_out": 7953,
+    "rows_out": 7959,
     "rows_out_by_source": {
       "fiscaldata": 7784,
       "treasurydirect": 163,
-      "treasurydirect_upcoming": 6
+      "treasurydirect_upcoming": 12
     },
     "rows_out_by_status": {
       "completed": 7947,
-      "upcoming": 6
+      "upcoming": 12
     },
     "rows_out_by_family": {
-      "bill": 5121,
+      "bill": 5127,
       "nominal_coupon": 1653,
       "cmb": 766,
       "tips": 258,
@@ -143,22 +143,22 @@
     }
   },
   "market": {
-    "rows": 201345,
+    "rows": 201370,
     "raw_rows": {
       "bundesbank_bund_yield": 9835,
-      "cboe_vix": 9330,
-      "cftc_positions": 5704,
+      "cboe_vix": 9331,
+      "cftc_positions": 5710,
       "fiscaldata_auctions": 7905,
-      "fiscaldata_cash_balance": 16826,
-      "fiscaldata_debt": 6756,
+      "fiscaldata_cash_balance": 16830,
+      "fiscaldata_debt": 6757,
       "fred_release_dates": 997,
-      "fred_series": 34058,
+      "fred_series": 34061,
       "mof_jgb_yield": 6595,
       "nyfed_dealer_positions": 9817,
       "treasury_bill_rates": 6235,
       "treasury_yield_curve": 6734,
       "treasurydirect_recent": 163,
-      "treasurydirect_upcoming": 6
+      "treasurydirect_upcoming": 12
     },
     "series": {
       "bill_13w": {
@@ -220,128 +220,128 @@
       "cftc_10y_am_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_10y_lev_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_10y_oi": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_2y_am_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_2y_lev_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_2y_oi": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_5y_am_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_5y_lev_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_5y_oi": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_bond_am_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_bond_lev_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_bond_oi": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 1068,
+        "rows": 1069,
         "first_date": "2006-06-13",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_ultra10y_am_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 558,
+        "rows": 559,
         "first_date": "2016-03-08",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_ultra10y_lev_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 558,
+        "rows": 559,
         "first_date": "2016-03-08",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_ultra10y_oi": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 558,
+        "rows": 559,
         "first_date": "2016-03-08",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_ultrabond_am_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 874,
+        "rows": 875,
         "first_date": "2010-03-02",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_ultrabond_lev_net": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 874,
+        "rows": 875,
         "first_date": "2010-03-02",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "cftc_ultrabond_oi": {
         "source": "cftc_positions",
         "unit": "contrats",
-        "rows": 874,
+        "rows": 875,
         "first_date": "2010-03-02",
-        "last_date": "2026-11-24"
+        "last_date": "2026-12-01"
       },
       "dealer_bills": {
         "source": "nyfed_dealer_positions",
@@ -388,23 +388,23 @@
       "debt_public": {
         "source": "fiscaldata_debt",
         "unit": "dollars",
-        "rows": 5485,
+        "rows": 5486,
         "first_date": "2000-09-29",
-        "last_date": "2026-12-02"
+        "last_date": "2026-12-03"
       },
       "debt_total": {
         "source": "fiscaldata_debt",
         "unit": "dollars",
-        "rows": 6756,
+        "rows": 6757,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-02"
+        "last_date": "2026-12-03"
       },
       "fred_baa10y": {
         "source": "fred_series",
         "unit": "%",
-        "rows": 6726,
+        "rows": 6727,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-02"
+        "last_date": "2026-12-03"
       },
       "fred_dtwexb": {
         "source": "fred_series",
@@ -423,16 +423,16 @@
       "fred_rrpontsyd": {
         "source": "fred_series",
         "unit": "milliards de dollars",
-        "rows": 5973,
+        "rows": 5974,
         "first_date": "2003-02-07",
-        "last_date": "2026-12-03"
+        "last_date": "2026-12-04"
       },
       "fred_t10yie": {
         "source": "fred_series",
         "unit": "%",
-        "rows": 5984,
+        "rows": 5985,
         "first_date": "2003-01-02",
-        "last_date": "2026-12-03"
+        "last_date": "2026-12-04"
       },
       "fred_walcl": {
         "source": "fred_series",
@@ -465,16 +465,16 @@
       "tga_close": {
         "source": "fiscaldata_cash_balance",
         "unit": "millions de dollars",
-        "rows": 5316,
+        "rows": 5317,
         "first_date": "2005-10-03",
-        "last_date": "2026-12-02"
+        "last_date": "2026-12-03"
       },
       "vix_close": {
         "source": "cboe_vix",
         "unit": "points",
-        "rows": 9330,
+        "rows": 9331,
         "first_date": "1990-01-02",
-        "last_date": "2026-12-03"
+        "last_date": "2026-12-04"
       },
       "yield_10y": {
         "source": "treasury_yield_curve",
@@ -611,7 +611,7 @@
       "yield_6w": 6285,
       "yield_7y": 1
     },
-    "cash_balance_rows_of_other_accounts": 11510,
+    "cash_balance_rows_of_other_accounts": 11513,
     "reverse_repo_no_operation_set_to_zero": 2593,
     "unknown_columns": {
       "treasury_yield_curve": [],
