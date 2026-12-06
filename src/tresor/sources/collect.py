@@ -18,6 +18,7 @@ from tresor.http import SECRET_PARAMETER, FetchError, build_client
 from tresor.sources import (
     cboe,
     cftc,
+    excel_sources,
     fiscaldata,
     foreign_rates,
     fred,
@@ -178,6 +179,30 @@ RAW_SOURCES: tuple[RawSource, ...] = (
         date_format="%Y-%m-%d",
         required_columns=fred.REQUIRED_COLUMNS,
         preview_columns=("series_id", "date", "value", "available_at", "available_at_source"),
+    ),
+    RawSource(
+        name="cboe_vxtlt",
+        fetch=cboe.fetch_vxtlt,
+        date_column="DATE",
+        date_format=US_DATE_FORMAT,
+        required_columns=("DATE", "VXTLT"),
+        preview_columns=("DATE", "VXTLT"),
+    ),
+    RawSource(
+        name="nyfed_acm_term_premium",
+        fetch=excel_sources.fetch_acm,
+        date_column="DATE",
+        date_format="%Y-%m-%d",
+        required_columns=excel_sources.ACM_COLUMNS,
+        preview_columns=("DATE", "ACMTP02", "ACMTP10"),
+    ),
+    RawSource(
+        name="treasury_investor_class",
+        fetch=excel_sources.fetch_allotments,
+        date_column="issue_date",
+        date_format="%Y-%m-%d",
+        required_columns=excel_sources.ALLOTMENT_COLUMNS,
+        preview_columns=("issue_date", "security", "cusip", "total", "funds", "foreign"),
     ),
     RawSource(
         name="fred_release_dates",

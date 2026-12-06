@@ -20,7 +20,7 @@ HOLIDAYS = us_holidays("1990-01-01", "2035-12-31")
 
 MAX_DELAY_BUSINESS_DAYS = 5
 # Retard connu et compensé par TreasuryDirect : sans tolérance, l'alerte serait permanente.
-MAX_DELAY_OVERRIDES = {"fiscaldata_auctions": 30}
+MAX_DELAY_OVERRIDES = {"fiscaldata_auctions": 30, "treasury_investor_class": 45}
 # Dates futures : le calendrier des enchères, et celui des publications (inflation, emploi), qui
 # s'arrête là où FRED s'arrête (souvent en décembre, avant que l'année suivante y entre).
 NO_FRESHNESS_CHECK = {"treasurydirect_upcoming", "fred_release_dates"}
@@ -57,6 +57,7 @@ MAX_SERIES_DELAY = {"quotidienne": 5, "hebdomadaire": 10}
 # Le marché japonais suit ses propres jours fériés : la « Golden Week » de 2019 (changement
 # d'empereur) a fermé Tokyo du 27 avril au 6 mai, soit 6 jours ouvrés américains sans cotation.
 MAX_GAP_OVERRIDES = {"jgb_10y": 6}
+IRREGULAR_PREFIXES = ("ic_",)
 # Séries arrêtées par leur producteur : pas d'alerte de fraîcheur (leurs trous restent contrôlés).
 ENDED_SERIES = {"fred_dtwexb": "ancien indice dollar, arrêté par la Fed fin 2019"}
 
@@ -231,11 +232,13 @@ def _check_series(name: str, part: pd.DataFrame, today: date) -> tuple[dict[str,
     delay = int(business_days_between(last_published, today))
     gaps = _largest_gaps(part.loc[part["date"] >= GAP_CHECK_START, "date"])
     alerts = []
-    if name not in ENDED_SERIES and delay > MAX_SERIES_DELAY[publication]:
+    # Allocations par catégorie : une valeur par émission, publiée 45 jours après ; ni trous ni
+    # fraîcheur à contrôler série par série (la table brute est contrôlée, elle).
+    irregular = name.startswith(IRREGULAR_PREFIXES)
+    if name not in ENDED_SERIES and not irregular and delay > MAX_SERIES_DELAY[publication]:
         alerts.append(f"{name} : dernière publication le {last_published:%Y-%m-%d}")
-    if gaps and gaps[0]["missing_business_days"] > MAX_GAP_OVERRIDES.get(
-        name, MAX_GAP[observation]
-    ):
+    limit = MAX_GAP_OVERRIDES.get(name, MAX_GAP[observation])
+    if gaps and not irregular and gaps[0]["missing_business_days"] > limit:
         alerts.append(
             f"{name} : trou de {gaps[0]['missing_business_days']} jours ouvrés"
             f" après le {gaps[0]['after']}"

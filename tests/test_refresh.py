@@ -19,11 +19,25 @@ from tresor.config import CACHE_DIR, CLEAN_DIR, DATA_DIR, RAW_DIR
 from tresor.http import FetchError
 from tresor.sources import treasury_rates
 
-NOW = pd.Timestamp("2026-11-13 23:00", tz="UTC")
-CHANGED = "912810UZ9"  # le 20 ans du 18 novembre 2026
 pytestmark = pytest.mark.skipif(
     not (CLEAN_DIR / "features.parquet").exists(), reason="données du dépôt absentes"
 )
+
+
+def _first_upcoming() -> tuple[pd.Timestamp, str]:
+    """La première enchère du calendrier enregistré, et un soir deux jours avant elle : le test
+    ne dépend pas de la date du jour (les données changent chaque soir)."""
+    path = RAW_DIR / "treasurydirect_upcoming.parquet"
+    if not path.exists():
+        return pd.Timestamp("2026-11-13 23:00", tz="UTC"), ""
+    upcoming = pd.read_parquet(path)
+    dates = pd.to_datetime(upcoming["competitiveAuctionCloseDate"].str[:10])
+    first = upcoming.loc[dates.idxmin()]
+    evening = (dates.min() - pd.Timedelta(days=2)).tz_localize("UTC") + pd.Timedelta(hours=23)
+    return evening, str(first["cusip"])
+
+
+NOW, CHANGED = _first_upcoming()
 
 
 def fingerprints() -> dict[str, str]:
@@ -82,7 +96,7 @@ def test_the_button_never_touches_the_project_files(models_dir: Path, calls: lis
     assert not Path(raw_dir).exists()  # dossier temporaire supprimé
     assert client.timeout.read == refresh.TIMEOUT_SECONDS
     assert not predictions.empty
-    assert (predictions["auction_date"] > pd.Timestamp("2026-11-13")).all()
+    assert (predictions["auction_date"] > NOW.tz_localize(None).normalize()).all()
     assert set(predictions["model"]) == set(live.LIVE_MODELS)
     assert (predictions["computed_at"] == NOW).all()
     # Les variables ont bien été refaites à partir de la copie mise à jour.

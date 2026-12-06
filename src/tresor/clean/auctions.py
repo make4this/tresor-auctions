@@ -123,6 +123,7 @@ OUTPUT_COLUMNS = (
     "total_tendered",
     *BIDDER_COLUMNS,
     "soma_accepted",
+    "bid_dispersion_bp",
     "status",
     "source",
 )
@@ -265,6 +266,14 @@ def add_targets(frame: pd.DataFrame) -> pd.DataFrame:
         direct_share=frame["direct_bidder_accepted"] / competitive,
         indirect_share=frame["indirect_bidder_accepted"] / competitive,
         auction_rate=frame["high_investment_rate"].where(is_bill, frame["high_yield"]),
+        # Dispersion des offres : taux le plus haut accepté moins taux médian, en points de base
+        # (taux d'escompte pour les bills, rendement pour les notes et bonds).
+        bid_dispersion_bp=(
+            (frame["high_discnt_rate"] - frame["avg_med_discnt_rate"]).where(
+                is_bill, frame["high_yield"] - frame["avg_med_yield"]
+            )
+            * 100
+        ),
     )
 
 

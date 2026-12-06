@@ -64,6 +64,9 @@ SOURCE_LABELS = {
     "fred_release_dates": "FRED: inflation and jobs release dates",
     "bundesbank_bund_yield": "Bundesbank: German 10-year yield",
     "mof_jgb_yield": "Japan Ministry of Finance: 10-year yield",
+    "cboe_vxtlt": "Cboe: Treasury volatility (VXTLT)",
+    "nyfed_acm_term_premium": "New York Fed: ACM term premium",
+    "treasury_investor_class": "Treasury: allotments by investor class",
 }
 # Noms des lignes reçues dans le rapport de nettoyage des enchères.
 INPUT_LABELS = {
@@ -130,6 +133,21 @@ FEATURE_LABELS = {
     "bund_10y_chg_20d": "German 10-year yield, 20-day change",
     "jgb_10y_chg_20d": "Japanese 10-year yield, 20-day change",
     "us_bund_spread_10y": "US minus German 10-year yield",
+    "fly_z1y": "Yield vs neighbouring maturities (1-year z-score)",
+    "fly_chg_5d": "Yield vs neighbouring maturities, 5-day change",
+    "rate_chg_since_announce": "Yield change since the auction was announced",
+    "recent_indirect_surprise": "Recent indirect share surprises (same family)",
+    "recent_dealer_surprise": "Recent dealer share surprises (same family)",
+    "size_vs_1y": "Size vs the past year's average (log)",
+    "rate_pct_1y": "Yield within its 1-year range (0 = low, 1 = high)",
+    "vxtlt": "Treasury volatility (VXTLT)",
+    "vxtlt_chg_5d": "Treasury volatility (VXTLT), 5-day change",
+    "acm_tp": "ACM term premium of the maturity (New York Fed)",
+    "acm_tp_chg_20d": "ACM term premium, 20-day change",
+    "ic_funds_share": "Investment funds' share at the last published auction of the maturity",
+    "ic_foreign_share": "Foreign share at the last published auction of the maturity",
+    "bid_dispersion_lag1": "Bid dispersion at the last auction (high − median, bp)",
+    "bid_dispersion_mean3": "Bid dispersion, average of the last 3 auctions (bp)",
 }
 LAG_LABELS = {
     "lag1": "last auction",
@@ -581,6 +599,45 @@ def new_data_rows(
     return data.sort_values(["order", "family"])[columns].reset_index(drop=True)
 
 
+# Tri rapide puis confirmation (tresor.screen) : groupe -> libellé.
+SCREEN_GROUP_LABELS = {
+    "concession": "Pre-auction concession (yield vs neighbouring maturities)",
+    "cross_maturity": "Recent surprises at other maturities",
+    "supply": "Size vs the past year",
+    "rate_range": "Yield within its 1-year range",
+    "rate_vol": "Treasury volatility (VXTLT)",
+    "term_premium": "ACM term premium",
+    "buyer_mix": "Buyer mix at past auctions (funds, foreign)",
+    "bid_dispersion": "Bid dispersion at past auctions",
+}
+
+
+def gain_verdict(low: float, high: float, p_holm: float) -> str:
+    """Gain net si l'intervalle est positif et tient après Holm ; prometteur si seul
+    l'intervalle est positif ; nuit s'il est négatif ; sinon pas d'effet net."""
+    if low > 0 and pd.notna(p_holm) and p_holm < 0.05:
+        return HELPS
+    if low > 0:
+        return PROMISING
+    if high < 0:
+        return HURTS
+    return NO_EFFECT
+
+
+def confirmed_rows(confirm: pd.DataFrame) -> pd.DataFrame:
+    """Survivants du tri passés au test complet (moyenne des 5), avec leur verdict."""
+    if confirm.empty:
+        return confirm
+    table = confirm.copy()
+    table["verdict"] = [
+        gain_verdict(low, high, p)
+        for low, high, p in zip(
+            table["gain_ci_low"], table["gain_ci_high"], table["p_holm"], strict=True
+        )
+    ]
+    return table.sort_values("p_sign_flip").reset_index(drop=True)
+
+
 # --- Tableau de bord (page d'accueil) ---------------------------------------------------------
 
 MARKET_SERIES = {
@@ -689,6 +746,8 @@ def key_facts(
 RESTRICTED_COLUMNS = {
     "vix": "Cboe",
     "vix_chg_5d": "Cboe",
+    "vxtlt": "Cboe",
+    "vxtlt_chg_5d": "Cboe",
     "credit_spread_baa": "Moody's",
 }
 
@@ -725,6 +784,7 @@ AUCTION_COLUMNS = {
     "direct_bidder_accepted": "Accepted from direct bidders, in dollars",
     "indirect_bidder_accepted": "Accepted from indirect bidders, in dollars",
     "soma_accepted": "Accepted for the Federal Reserve's own portfolio (SOMA), in dollars",
+    "bid_dispersion_bp": "Highest accepted minus median rate, in basis points (bid dispersion)",
     "status": "completed, or upcoming (announced, no result yet)",
     "source": "Where the row comes from: fiscaldata, treasurydirect or treasurydirect_upcoming",
 }
@@ -776,7 +836,7 @@ def column_guide(frame: pd.DataFrame, meanings: dict[str, str]) -> pd.DataFrame:
         meaning = meanings.get(column)
         if meaning is None:
             label = feature_label(column)
-            if column in ft.CANDIDATE_COLUMNS:  # testées, hors du modèle du site
+            if column in ft.TESTED_COLUMNS:  # testées, hors du modèle du site
                 meaning = f"Candidate predictor (tested, not in the site's model): {label}"
             elif label != column:
                 meaning = f"Predictor: {label}, known before the auction"

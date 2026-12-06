@@ -54,6 +54,9 @@ SOURCE_LABELS = {
     "fred_release_dates": "FRED : dates de publication de l'inflation et de l'emploi",
     "bundesbank_bund_yield": "Bundesbank : taux allemand à 10 ans",
     "mof_jgb_yield": "Ministère des Finances du Japon : taux à 10 ans",
+    "cboe_vxtlt": "CBOE : volatilité des Treasuries (VXTLT)",
+    "nyfed_acm_term_premium": "New York Fed : prime de terme ACM",
+    "treasury_investor_class": "Trésor : allocations par catégorie d'acheteurs",
 }
 STAMP = "Données utilisées : "
 
@@ -64,6 +67,7 @@ MARKET = "Lien avec le marché, notes et bonds (`--strategy`)"
 STRATEGY = "Stratégie illustrative, notes et bonds (`--strategy`)"
 LIVE = "Prévisions en direct (`--predict`)"
 NEW_DATA = "Nouvelles données testées (`--new-data`)"
+SCREEN = "Autres idées : tri rapide puis confirmation (`--screen`)"
 
 
 @dataclass(frozen=True)
@@ -604,6 +608,86 @@ NEW_DATA_FIGURES = (
 )
 
 
+# --- Tri rapide et confirmation (décembre 2026) -----------------------------------------------
+
+SCREEN_FILE = "output/feature_screen.csv"
+CONFIRM_FILE = "output/feature_confirm.csv"
+SCREEN_LABELS = {
+    "concession": "concession avant l'enchère",
+    "cross_maturity": "surprises récentes sur les autres maturités",
+    "supply": "taille rapportée à l'année écoulée",
+    "rate_range": "place du taux dans sa fourchette d'un an",
+    "rate_vol": "volatilité des Treasuries (VXTLT)",
+    "term_premium": "prime de terme ACM",
+    "buyer_mix": "répartition des acheteurs aux enchères passées",
+    "bid_dispersion": "dispersion des offres aux enchères passées",
+}
+
+
+def _screened(data: Path) -> pd.DataFrame:
+    table = pd.read_csv(data / SCREEN_FILE)
+    return table[table["group"] != "placebo"]
+
+
+def _confirmed(data: Path) -> pd.DataFrame:
+    try:
+        return pd.read_csv(data / CONFIRM_FILE)
+    except pd.errors.EmptyDataError:
+        return pd.DataFrame(columns=["gain_ci_low", "p_holm", "p_sign_flip"])
+
+
+def _clear_gains(data: Path) -> str:
+    table = _confirmed(data)
+    hits = (table["gain_ci_low"] > 0) & (table["p_holm"] < 0.05)
+    return f"{_count(hits.sum())} sur {_count(len(table))}"
+
+
+def _best_confirmed(data: Path) -> str:
+    table = _confirmed(data)
+    if table.empty:
+        return "aucune"
+    row = table.sort_values("p_sign_flip").iloc[0]
+    return (
+        f"{SCREEN_LABELS.get(row['group'], row['group'])}, {FAMILIES[row['family']]},"
+        f" {TARGETS[row['target']]} : {_points(row['gain'])} point [{_points(row['gain_ci_low'])}"
+        f" ; {_points(row['gain_ci_high'])}], {_count(row['years_positive'])} années sur"
+        f" {_count(row['years'])}, p corrigée {fr(row['p_holm'], 2)}"
+    )
+
+
+SCREEN_FIGURES = (
+    KeyFigure(
+        SCREEN,
+        "Combinaisons triées (idées × familles × cibles), modèles linéaires, 2014-2026",
+        SCREEN_FILE,
+        "lignes hors placebo",
+        lambda d: _count(len(_screened(d))),
+    ),
+    KeyFigure(
+        SCREEN,
+        "Survivantes du tri (gain positif, au-dessus du placebo, p < 0,25)",
+        SCREEN_FILE,
+        "survives = True",
+        lambda d: _count(_screened(d)["survives"].sum()),
+    ),
+    KeyFigure(
+        SCREEN,
+        "Gains nets confirmés à 5 modèles (intervalle positif et Holm < 0,05 sur toutes les"
+        " combinaisons triées)",
+        CONFIRM_FILE,
+        "gain_ci_low > 0 et p_holm < 0,05",
+        _clear_gains,
+    ),
+    KeyFigure(
+        SCREEN,
+        "Meilleure idée confirmée (plus petite probabilité par inversion des signes)",
+        CONFIRM_FILE,
+        "ligne de p_sign_flip minimal ; gain [gain_ci_low ; gain_ci_high], years_positive, p_holm",
+        _best_confirmed,
+    ),
+)
+
+
 # --- Marché et stratégie ---------------------------------------------------------------------
 
 QUINTILES = "output/quintiles.csv"
@@ -827,6 +911,7 @@ KEY_FIGURES: tuple[KeyFigure, ...] = (
     *(_delay_figure(label) for label in DELAY_LABELS),
     *VALIDATION_FIGURES,
     *NEW_DATA_FIGURES,
+    *SCREEN_FIGURES,
     *MARKET_FIGURES,
     *STRATEGY_FIGURES,
     *LIVE_FIGURES,

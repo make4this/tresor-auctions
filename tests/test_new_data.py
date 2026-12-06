@@ -17,6 +17,8 @@ from tresor.clean.events import build_events
 from tresor.sources import fed_calendar, foreign_rates
 from tresor.sources.raw import RawDataError
 
+NAN = float("nan")
+
 # --- Taux étrangers ------------------------------------------------------------------------
 
 BUND_CSV = (
@@ -415,3 +417,151 @@ def test_compare_adds_yearly_tests() -> None:
     assert row["years_positive"] == row["years"] == 8
     assert row["p_sign_flip"] == pytest.approx(1 / 2**8)
     assert row["p_holm"] == pytest.approx(1 / 2**8)
+
+
+# --- Variables à trier et tri rapide (décembre 2026) ------------------------------------------
+
+from tresor import screen as sc  # noqa: E402
+
+
+def test_range_position_is_zero_at_the_low_and_one_at_the_high() -> None:
+    days = pd.bdate_range("2024-01-01", periods=6)
+    frame = pd.DataFrame({"date": days, "value": [1.0, 2.0, 3.0, 2.0, 1.0, 3.0],
+                          "available_at": days})  # fmt: skip
+
+    position = ft.range_position(frame, 3)
+
+    # Fenêtres (1,2,3), (2,3,2), (3,2,1), (2,1,3) : haut, bas, bas, haut.
+    assert position["value"].round(3).tolist() == [1.0, 0.0, 0.0, 1.0]
+
+
+def test_screen_groups_stay_out_of_the_site_model_and_are_checked() -> None:
+    assert not set(ft.SCREEN_COLUMNS) & set(ft.FEATURE_COLUMNS)
+    assert set(ft.SCREEN_COLUMNS) <= set(ft.ALL_FEATURE_COLUMNS)
+    assert set(ft.FLY_WINGS) == set(ft.RATE_SERIES)  # une fly pour chaque maturité
+
+
+def test_placebo_is_noise_that_never_changes() -> None:
+    sample = pd.DataFrame({"x": range(5)})
+
+    first, second = sc.with_placebo(sample), sc.with_placebo(sample)
+
+    pd.testing.assert_frame_equal(first, second)
+    assert set(sc.PLACEBO_COLUMNS) <= set(first.columns)
+    assert set(sc.FEATURE_SETS["toutes+placebo"]) - set(sc.FEATURE_SETS["toutes"]) == set(
+        sc.PLACEBO_COLUMNS
+    )
+
+
+def test_a_group_survives_only_above_zero_the_placebo_and_the_p_threshold() -> None:
+    rows = [("placebo", 0.002, 0.3), ("concession", 0.004, 0.1), ("supply", 0.001, 0.1),
+            ("rate_vol", 0.004, 0.4), ("rate_range", -0.001, 0.05)]  # fmt: skip
+    table = pd.DataFrame(
+        [
+            {"family": "bill", "target": "btc", "group": g, "gain": v, "p_sign_flip": p}
+            for g, v, p in rows
+        ]  # fmt: skip
+    )
+
+    verdicts = sc.screen_verdicts(table).set_index("group")["survives"]
+
+    # Seule « concession » : positive, au-dessus du placebo (0,002) et p < 0,25.
+    assert verdicts.to_dict() == {"placebo": False, "concession": True, "supply": False,
+                                  "rate_vol": False, "rate_range": False}  # fmt: skip
+
+
+def test_average_of_models_is_the_mean_prediction() -> None:
+    predictions = fake_predictions()
+    part = predictions[predictions["model"].isin(["ridge", "lasso"])].copy()
+    part.loc[part["model"] == "lasso", "prediction"] += 0.2
+
+    averaged = sc.add_average(part, ["ridge", "lasso"], "moyenne_test")
+
+    mean = averaged[averaged["model"] == "moyenne_test"]["prediction"].to_numpy()
+    ridge = part[part["model"] == "ridge"]["prediction"].to_numpy()
+    assert np.allclose(mean, ridge + 0.1)
+
+
+def test_holm_counts_every_screened_comparison() -> None:
+    adjusted = sc.holm_over_screen(pd.Series([0.001, 0.02], index=[5, 9]), screened=40)
+
+    # 40 comparaisons regardées : 0,001 × 40 = 0,04 ; 0,02 × 39 = 0,78.
+    assert adjusted.round(3).to_dict() == {5: 0.04, 9: 0.78}
+
+
+# --- Prime de terme ACM, répartition des acheteurs, dispersion des offres ----------------------
+
+from tresor.clean.allotments import PUBLICATION_LAG, allotment_series  # noqa: E402
+from tresor.clean.auctions import add_targets  # noqa: E402
+from tresor.sources import excel_sources  # noqa: E402
+
+ALLOTMENTS_PAGE = (
+    "<p><a href=/system//files/276/November-23_2026-IC-Coupons.xls><strong>Coupons</strong></a>"
+    '<a href="/system/files/276/November-9_2026-IC-Bills.xls" title="Bills">Bills</a></p>'
+)
+
+
+def test_allotment_links_are_read_from_the_page() -> None:
+    links = excel_sources.allotment_links(ALLOTMENTS_PAGE)
+
+    assert links == {
+        "coupons": "https://home.treasury.gov/system/files/276/November-23_2026-IC-Coupons.xls",
+        "bills": "https://home.treasury.gov/system/files/276/November-9_2026-IC-Bills.xls",
+    }
+    with pytest.raises(RawDataError):
+        excel_sources.allotment_links("<p>no file</p>")
+
+
+def test_allotment_shares_are_known_45_days_after_issue() -> None:
+    raw = pd.DataFrame(
+        {
+            "issue_date": ["2026-11-16", "2026-11-16"],
+            "cusip": ["A", "B"],
+            "total": ["70", "50"],
+            "soma": ["10", "0"],
+            "funds": ["30", "25"],
+            "foreign": ["6", "5"],
+        }
+    )
+    auctions = pd.DataFrame(
+        {
+            "cusip": ["A", "B"],
+            "issue_date": pd.to_datetime(["2026-11-16", "2026-11-16"]),
+            "maturity_bucket": ["3Y", "10Y"],
+            "family": ["nominal_coupon", "nominal_coupon"],
+        }
+    )
+
+    series = allotment_series(raw, auctions).set_index("series")
+
+    assert series.loc["ic_funds_3y", "value"] == pytest.approx(30 / 60)  # hors Fed : 70 − 10
+    assert series.loc["ic_foreign_10y", "value"] == pytest.approx(5 / 50)
+    assert (series["available_at"] == pd.Timestamp("2026-11-16") + PUBLICATION_LAG).all()
+    assert allotment_series(None, auctions).empty
+
+
+def test_bid_dispersion_is_high_minus_median_in_basis_points() -> None:
+    frame = pd.DataFrame(
+        {
+            "family": ["bill", "nominal_coupon"],
+            "comp_accepted": [1.0, 1.0],
+            "bid_to_cover_ratio": [3.0, 2.5],
+            "primary_dealer_accepted": [0.3, 0.2],
+            "direct_bidder_accepted": [0.1, 0.1],
+            "indirect_bidder_accepted": [0.6, 0.7],
+            "high_investment_rate": [4.1, NAN],
+            "high_yield": [NAN, 4.5],
+            "avg_med_yield": [NAN, 4.47],
+            "high_discnt_rate": [4.0, NAN],
+            "avg_med_discnt_rate": [3.98, NAN],
+        }
+    )
+
+    out = add_targets(frame)
+
+    assert out["bid_dispersion_bp"].round(6).tolist() == [2.0, 3.0]
+
+
+def test_new_screen_groups_are_registered() -> None:
+    assert {"term_premium", "buyer_mix", "bid_dispersion"} <= set(ft.SCREEN_GROUPS)
+    assert set(ft.ACM_SERIES) == set(ft.RATE_SERIES)

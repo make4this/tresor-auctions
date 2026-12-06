@@ -73,6 +73,7 @@ CFTC_DATE_FORMAT = "%Y-%m-%dT%H:%M:%S.%f"
 
 SERIES_UNITS = {
     "vix_close": "points",
+    "vxtlt_close": "points",
     "debt_total": "dollars",
     "debt_public": "dollars",
     "tga_close": "millions de dollars",
@@ -89,6 +90,8 @@ SERIES_UNITS = {
 }
 UNIT_BY_PREFIX = {
     "yield_": "%",
+    "acm_": "%",
+    "ic_": "part de l'émission hors Fed (0-1)",
     "bill_": "%",
     "dealer_": "millions de dollars",
     "cftc_": "contrats",
@@ -324,8 +327,40 @@ def jgb_long(raw: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-# Sources ajoutées en novembre 2026 : facultatives, pour qu'une ancienne collecte se nettoie encore.
-OPTIONAL_TABLES = {"bundesbank_bund_yield": bund_long, "mof_jgb_yield": jgb_long}
+def vxtlt_long(raw: pd.DataFrame) -> pd.DataFrame:
+    """Clôture du VXTLT (volatilité implicite des Treasuries longs), publique le soir même."""
+    dates = pd.to_datetime(raw["DATE"], format=US_DATE_FORMAT)
+    return _series("cboe_vxtlt", "vxtlt_close", dates, _numbers(raw["VXTLT"]), dates)
+
+
+def acm_long(raw: pd.DataFrame) -> pd.DataFrame:
+    """Primes de terme ACM de 1 à 10 ans (%). Mises en ligne avec 1 à 2 jours ouvrés de retard :
+    available_at = date + 2 jours ouvrés (prudent)."""
+    dates = pd.to_datetime(raw["DATE"], format=ISO_DATE_FORMAT)
+    available_at = add_business_days(dates, 2)
+    return pd.concat(
+        [
+            _series(
+                "nyfed_acm_term_premium",
+                f"acm_tp{m:02d}",
+                dates,
+                _numbers(raw[f"ACMTP{m:02d}"]),
+                available_at,
+            )  # fmt: skip
+            for m in range(1, 11)
+        ],
+        ignore_index=True,
+    )
+
+
+# Sources ajoutées depuis novembre 2026 : facultatives, pour qu'une ancienne collecte se
+# nettoie encore.
+OPTIONAL_TABLES = {
+    "bundesbank_bund_yield": bund_long,
+    "mof_jgb_yield": jgb_long,
+    "cboe_vxtlt": vxtlt_long,
+    "nyfed_acm_term_premium": acm_long,
+}
 
 
 def build_market(raw_tables: Mapping[str, pd.DataFrame]) -> tuple[pd.DataFrame, dict[str, Any]]:

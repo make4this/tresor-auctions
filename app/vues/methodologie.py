@@ -5,6 +5,8 @@ Les chiffres cités sont lus dans les fichiers du backtest et de la stratégie.
 
 from __future__ import annotations
 
+from html import escape
+
 import pandas as pd
 import streamlit as st
 
@@ -177,9 +179,54 @@ def new_data_panel() -> str | None:
     return ui.panel("New data tested (November 2026)", body, note)
 
 
-panel = new_data_panel()
-if panel is not None:
-    st.markdown(panel, unsafe_allow_html=True)
+def screened_panel() -> str | None:
+    """Autres idées (décembre 2026) : tri rapide, puis confirmation des survivantes."""
+    names = ("feature_screen.csv", "feature_confirm.csv")
+    if not all((ui.OUTPUT_DIR / name).exists() for name in names):
+        return None
+    screened = ui.csv("feature_screen.csv")
+    tested = screened[screened["group"] != "placebo"]
+    try:
+        confirm = ad.confirmed_rows(ui.csv("feature_confirm.csv"))
+    except pd.errors.EmptyDataError:
+        confirm = pd.DataFrame()
+    css = {ad.HELPS: "tr-up", ad.PROMISING: "tr-up", ad.HURTS: "tr-down", ad.NO_EFFECT: ""}
+    lines = []
+    for row in confirm.itertuples():
+        text = (
+            f"{points(row.gain)} [{points(row.gain_ci_low)}; {points(row.gain_ci_high)}]"
+            f" · {row.verdict}"
+        )
+        lines.append(
+            [
+                escape(ad.SCREEN_GROUP_LABELS.get(row.group, row.group)),
+                escape(f"{ad.FAMILY_LABELS[row.family]} · {ad.TARGET_LABELS[row.target]}"),
+                f"{row.years_positive} of {row.years}",
+                (text, css[row.verdict]),
+            ]
+        )
+    body = (
+        ui.table(
+            ["Idea", "Auctions · measure", "Years with a gain", "Gain, all 5 models"],
+            lines,
+            right={2},
+            wrap={0, 1},
+        )  # fmt: skip
+        if lines
+        else '<div class="tr-body"><p>No idea passed the quick screen.</p></div>'
+    )
+    note = (
+        f"{len(tested)} combinations screened with the 3 linear models (ideas × securities ×"
+        f" measures); {int(tested['survives'].sum())} beat a placebo of pure noise and passed"
+        " to the full 5-model test shown here (2014-2026, 90% interval). The Holm correction"
+        f" counts all {len(tested)} screened combinations."
+    )
+    return ui.panel("Other ideas screened (December 2026)", body, note)
+
+
+for panel in (new_data_panel(), screened_panel()):
+    if panel is not None:
+        st.markdown(panel, unsafe_allow_html=True)
 
 st.markdown(
     section(

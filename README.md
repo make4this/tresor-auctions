@@ -33,10 +33,10 @@ Les 11 phases du plan sont faites : collecte, nettoyage, variables point-in-time
 
 | Dossier | Contenu |
 |---|---|
-| `src/tresor/sources/` | téléchargement des 14 tables publiques (un fichier par site) et du calendrier de la Fed |
+| `src/tresor/sources/` | téléchargement des 17 tables publiques (un fichier par site) et du calendrier de la Fed |
 | `src/tresor/clean/` | nettoyage et contrôles de qualité |
-| `src/tresor/features.py` | 46 variables point-in-time (seulement des données publiées avant l'enchère), plus 9 variables candidates testées à part |
-| `src/tresor/new_data.py` | test des nouvelles données : walk-forward avec et sans chaque groupe |
+| `src/tresor/features.py` | 46 variables point-in-time (seulement des données publiées avant l'enchère), plus 24 variables candidates testées à part |
+| `src/tresor/new_data.py`, `screen.py` | test des nouvelles données (avec et sans chaque groupe) et tri rapide d'autres idées |
 | `src/tresor/models.py`, `strategy.py`, `plots.py` | validation walk-forward, interprétation, stratégie, figures |
 | `src/tresor/live.py`, `check_log.py` | modèles finaux, prévisions du soir et journal figé |
 | `src/tresor/models_store.py`, `refresh.py` | modèles déposés en ligne, bouton « Mettre à jour maintenant » |
@@ -86,11 +86,12 @@ Les modèles entraînés ne sont pas dans le dépôt. `python -m tresor.pipeline
 python -m tresor.pipeline --help
 ```
 
-- `--fetch` collecte les 14 tables brutes.
+- `--fetch` collecte les 17 tables brutes.
 - `--clean` nettoie, contrôle la qualité et construit les variables.
 - `--backtest` lance la validation walk-forward : 5 modèles, leur moyenne et une variante en écart à `mean3`, contre les benchmarks `naive`, `mean3` et constante, avec l'interprétation (permutation et SHAP) et les figures. Compter environ 2 heures sur 8 cœurs.
 - `--strategy` produit les quintiles et la stratégie illustrative, en quelques secondes.
 - `--new-data` teste les nouvelles données (banques centrales étrangères, calendrier des annonces, taux allemand et japonais) : le walk-forward du site est relancé avec et sans chaque groupe, sur le bid-to-cover. Compter environ une heure sur 8 cœurs. Résultats dans `data/output/new_data_test.csv`.
+- `--screen` trie vite d'autres idées (concession avant l'enchère, surprises récentes sur les autres maturités, taille, place du taux dans sa fourchette, volatilité VXTLT, prime de terme ACM, répartition des acheteurs, dispersion des offres) avec les 3 modèles linéaires et un placebo de bruit pur, puis confirme les survivantes avec les 5 modèles. Résultats dans `data/output/feature_screen.csv` et `feature_confirm.csv`.
 - `--train` entraîne les modèles finaux. Rien n'est refait si les données n'ont pas changé.
 - `--predict` prévoit les enchères à venir et les inscrit dans le journal `data/output/predictions_log.parquet`. Une prévision y est figée à partir du jour de l'enchère (date de New York).
 
@@ -143,11 +144,11 @@ python -m pytest -q
 
 Toutes les données viennent de sources publiques et gratuites :
 
-- Fiscal Data et TreasuryDirect (Trésor américain) ;
+- Fiscal Data et TreasuryDirect (Trésor américain), et les allocations par catégorie d'acheteurs (home.treasury.gov) ;
 - Treasury.gov ;
-- la Federal Reserve Bank of New York ;
+- la Federal Reserve Bank of New York, dont la prime de terme ACM ;
 - la CFTC ;
-- le CBOE ;
+- le CBOE (VIX, et VXTLT, la volatilité des Treasuries) ;
 - FRED (Federal Reserve Bank of St. Louis), dont les dates de publication de l'inflation et de l'emploi ;
 - le calendrier des réunions de la Fed (federalreserve.gov) ;
 - la Bundesbank (taux allemand à 10 ans) ;

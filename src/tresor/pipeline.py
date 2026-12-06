@@ -54,6 +54,14 @@ def _run_new_data() -> None:
     new_data.run_new_data_test()
 
 
+def _run_screen() -> None:
+    """Tri rapide des variables à trier (modèles linéaires), puis confirmation des survivants."""
+    from tresor import screen
+
+    screen.run_screen()
+    screen.run_confirm()
+
+
 def _run_train() -> None:
     """Modèles finaux sur toutes les enchères réalisées, sauvegardés dans data/models/."""
     from tresor import live
@@ -91,6 +99,7 @@ STEPS: dict[str, tuple[str, StepFunction]] = {
     "backtest": ("validation walk-forward, interprétation et figures", _run_backtest),
     "strategy": ("lien avec le marché et stratégie illustrative", _run_strategy),
     "new_data": ("tester les nouvelles données, avec et sans, en walk-forward", _run_new_data),
+    "screen": ("trier vite d'autres variables, puis confirmer les survivantes", _run_screen),
     "train": ("entraîner les modèles finaux sur tout l'historique", _run_train),
     "predict": ("prévoir les enchères à venir et mettre à jour le journal figé", _run_predict),
 }

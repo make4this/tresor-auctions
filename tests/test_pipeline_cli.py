@@ -62,6 +62,7 @@ def test_all_runs_every_step(executed_steps: list[str]) -> None:
         "backtest",
         "strategy",
         "new_data",
+        "screen",
         "train",
         "predict",
     ]

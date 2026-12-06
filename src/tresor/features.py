@@ -192,7 +192,67 @@ CANDIDATE_GROUPS: dict[str, tuple[str, ...]] = {
     ),
 }
 CANDIDATE_COLUMNS = tuple(name for names in CANDIDATE_GROUPS.values() for name in names)
-ALL_FEATURE_COLUMNS = (*FEATURE_COLUMNS, *CANDIDATE_COLUMNS)
+
+# --- Variables à trier (décembre 2026) -------------------------------------------------------
+# Idées des agents de relecture, triées d'abord par un test rapide (tresor.screen, modèles
+# linéaires) ; seules les survivantes passent le test complet à 5 modèles.
+# « Fly » : taux de la maturité moins la moyenne de ses deux voisines sur la courbe. Il monte
+# quand la maturité se « brade » avant l'enchère (concession). Le 30 ans n'a qu'un voisin : écart
+# au 20 ans.
+FLY_WINGS = {
+    "4W": ("yield_1m", "bill_8w"),
+    "6W": ("bill_4w", "bill_8w"),
+    "8W": ("bill_4w", "bill_13w"),
+    "13W": ("bill_8w", "bill_26w"),
+    "17W": ("bill_13w", "bill_26w"),
+    "26W": ("bill_13w", "bill_52w"),
+    "52W": ("bill_26w", "yield_2y"),
+    "2Y": ("yield_1y", "yield_3y"),
+    "3Y": ("yield_2y", "yield_5y"),
+    "5Y": ("yield_3y", "yield_7y"),
+    "7Y": ("yield_5y", "yield_10y"),
+    "10Y": ("yield_7y", "yield_20y"),
+    "20Y": ("yield_10y", "yield_30y"),
+    "30Y": ("yield_20y", "yield_20y"),
+}
+FLY_SERIES = {bucket: f"fly_{bucket.lower()}" for bucket in FLY_WINGS}
+# Prime de terme ACM de la maturité (1 à 10 ans ; les bills prennent 1 an, 20 et 30 ans 10 ans).
+ACM_SERIES = {
+    **{bucket: "acm_tp01" for bucket in BILL_BUCKETS},
+    "2Y": "acm_tp02", "3Y": "acm_tp03", "5Y": "acm_tp05", "7Y": "acm_tp07",
+    "10Y": "acm_tp10", "20Y": "acm_tp10", "30Y": "acm_tp10",
+}  # fmt: skip
+# Part des fonds d'investissement et des étrangers à la dernière émission publiée de la maturité.
+IC_FUNDS = {bucket: f"ic_funds_{bucket.lower()}" for bucket in RATE_SERIES}
+IC_FOREIGN = {bucket: f"ic_foreign_{bucket.lower()}" for bucket in RATE_SERIES}
+IC_MAX_AGE = pd.Timedelta(days=150)  # coupons longs : une émission par trimestre
+YEAR_OF_CLOSES = 252  # environ un an de séances
+SCREEN_FIXED_FEATURES = {
+    "vxtlt": ("rate_vol", "vxtlt_close"),
+    "vxtlt_chg_5d": ("rate_vol", "vxtlt_close__chg5"),
+}
+SCREEN_MATURITY_FEATURES = {
+    "fly_z1y": ("concession", FLY_SERIES, f"__z{YEAR_OF_CLOSES}"),
+    "fly_chg_5d": ("concession", FLY_SERIES, "__chg5"),
+    "rate_pct_1y": ("rate_range", RATE_SERIES, f"__pct{YEAR_OF_CLOSES}"),
+    "acm_tp": ("term_premium", ACM_SERIES, ""),
+    "acm_tp_chg_20d": ("term_premium", ACM_SERIES, "__chg20"),
+    "ic_funds_share": ("buyer_mix", IC_FUNDS, ""),
+    "ic_foreign_share": ("buyer_mix", IC_FOREIGN, ""),
+}
+SCREEN_GROUPS: dict[str, tuple[str, ...]] = {
+    "concession": ("fly_z1y", "fly_chg_5d", "rate_chg_since_announce"),
+    "cross_maturity": ("recent_indirect_surprise", "recent_dealer_surprise"),
+    "supply": ("size_vs_1y",),
+    "rate_range": ("rate_pct_1y",),
+    "rate_vol": ("vxtlt", "vxtlt_chg_5d"),
+    "term_premium": ("acm_tp", "acm_tp_chg_20d"),
+    "buyer_mix": ("ic_funds_share", "ic_foreign_share"),
+    "bid_dispersion": ("bid_dispersion_lag1", "bid_dispersion_mean3"),
+}
+SCREEN_COLUMNS = tuple(name for names in SCREEN_GROUPS.values() for name in names)
+TESTED_COLUMNS = (*CANDIDATE_COLUMNS, *SCREEN_COLUMNS)  # calculées, hors du modèle du site
+ALL_FEATURE_COLUMNS = (*FEATURE_COLUMNS, *TESTED_COLUMNS)
 
 ID_COLUMNS = (
     "cusip",
@@ -259,6 +319,15 @@ def zscore(frame: pd.DataFrame, periods: int) -> pd.DataFrame:
     return _windowed(frame, (frame["value"] - window.mean()) / window.std(), periods)
 
 
+def range_position(frame: pd.DataFrame, periods: int) -> pd.DataFrame:
+    """Place de la valeur dans sa fourchette des `periods` dernières observations : 0 au plus
+    bas, 1 au plus haut."""
+    frame = _timely(frame)
+    window = frame["value"].rolling(periods, min_periods=periods)
+    low, high = window.min(), window.max()
+    return _windowed(frame, (frame["value"] - low) / (high - low), periods)
+
+
 def scaled(frame: pd.DataFrame, factor: float) -> pd.DataFrame:
     return frame.assign(value=frame["value"] * factor)
 
@@ -278,6 +347,8 @@ def combine(
 
 
 def _max_age(base: str) -> pd.Timedelta:
+    if base.startswith("ic_"):
+        return IC_MAX_AGE
     return WEEKLY_MAX_AGE if base.startswith(WEEKLY_BASES) else DAILY_MAX_AGE
 
 
@@ -308,6 +379,29 @@ def derived_series(market: pd.DataFrame) -> DerivedSeries:
         lambda: combine(base["yield_10y"], base["yield_2y"], operator.sub),
     )
     add("yield_3m", "yield_3m", lambda: base["yield_3m"])
+    # Variables à trier : fly de chaque maturité, place du taux dans sa fourchette, VXTLT.
+    for bucket, (low_wing, high_wing) in FLY_WINGS.items():
+        own = RATE_SERIES[bucket]
+        name = FLY_SERIES[bucket]
+        origin = f"{own}+{low_wing}+{high_wing}"
+
+        def fly(o=own, a=low_wing, b=high_wing) -> pd.DataFrame:
+            wings = combine(base[a], base[b], lambda x, y: (x + y) / 2)
+            return combine(base[o], wings, operator.sub)
+
+        add(name, origin, fly)
+        add(f"{name}__z{YEAR_OF_CLOSES}", origin, lambda f=fly: zscore(f(), YEAR_OF_CLOSES))
+        add(f"{name}__chg5", origin, lambda f=fly: change(f(), 5))
+    for rate in RATE_SERIES.values():
+        add(f"{rate}__pct{YEAR_OF_CLOSES}", rate,
+            lambda r=rate: range_position(base[r], YEAR_OF_CLOSES))  # fmt: skip
+    for series in {*ACM_SERIES.values()}:
+        add(series, series, lambda s=series: base[s])
+        add(f"{series}__chg20", series, lambda s=series: change(base[s], 20))
+    for series in (*IC_FUNDS.values(), *IC_FOREIGN.values()):
+        add(series, series, lambda s=series: base[s])
+    add("vxtlt_close", "vxtlt_close", lambda: base["vxtlt_close"])
+    add("vxtlt_close__chg5", "vxtlt_close", lambda: change(base["vxtlt_close"], 5))
     add("vix_close", "vix_close", lambda: base["vix_close"])
     add("vix_close__chg5", "vix_close", lambda: change(base["vix_close"], 5))
     add("fred_dtwexbgs__pct20", "fred_dtwexbgs", lambda: pct_change(base["fred_dtwexbgs"], 20))
@@ -371,9 +465,13 @@ def market_features(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Variables de marché, de liquidité et de positionnement à t-1."""
     values, known = {}, {}
-    for name, (_, series) in {**FIXED_MARKET_FEATURES, **CANDIDATE_MARKET_FEATURES}.items():
+    fixed = {**FIXED_MARKET_FEATURES, **CANDIDATE_MARKET_FEATURES, **SCREEN_FIXED_FEATURES}
+    for name, (_, series) in fixed.items():
         values[name], known[name] = _point_in_time(rows["auction_date"], derived, series)
-    for name, (_, by_maturity, suffix) in MATURITY_MARKET_FEATURES.items():
+    for name, (_, by_maturity, suffix) in {
+        **MATURITY_MARKET_FEATURES,
+        **SCREEN_MATURITY_FEATURES,
+    }.items():
         value = pd.Series(np.nan, index=rows.index)
         seen = pd.Series(pd.NaT, index=rows.index, dtype="datetime64[ns]")
         for maturity, index in rows.groupby("maturity_bucket").groups.items():
@@ -382,6 +480,114 @@ def market_features(
                 rows.loc[index, "auction_date"], derived, series
             )
         values[name], known[name] = value, seen
+    return pd.DataFrame(values), pd.DataFrame(known)
+
+
+def _recent_family_mean(
+    rows: pd.DataFrame, done: pd.DataFrame, values: pd.Series, name: str
+) -> tuple[pd.Series, pd.Series]:
+    """Moyenne de `values` sur les 5 dernières enchères réalisées de la même famille, strictement
+    avant chaque enchère, et la date de la plus récente utilisée."""
+    by_date = done.assign(value=values).sort_values("auction_date", kind="stable")
+    by_date[name] = by_date.groupby("family")["value"].transform(
+        lambda s: s.rolling(RECENT_DEMAND_AUCTIONS, min_periods=RECENT_DEMAND_MIN_PERIODS).mean()
+    )
+    right = by_date[["family", "auction_date", name]].rename(columns={"auction_date": "seen"})
+    left = rows[["auction_date", "family"]].reset_index(names="row").sort_values("auction_date")
+    merged = pd.merge_asof(
+        left, right, left_on="auction_date", right_on="seen", by="family",
+        direction="backward", allow_exact_matches=False,
+    ).set_index("row").reindex(rows.index)  # fmt: skip
+    return merged[name], merged["seen"]
+
+
+def screen_auction_features(
+    rows: pd.DataFrame, history: pd.DataFrame, derived: DerivedSeries
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Variables à trier construites à partir des enchères (toutes connues avant le jour t).
+
+    - rate_chg_since_announce : taux de la maturité la veille de l'enchère moins celui de la
+      veille de l'annonce (concession accumulée depuis l'annonce) ;
+    - recent_indirect_surprise / recent_dealer_surprise : surprise moyenne (part − moyenne des
+      3 dernières) des 5 dernières enchères de la famille, toutes maturités ;
+    - size_vs_1y : taille de l'enchère rapportée à la taille moyenne de la même maturité sur
+      l'année écoulée (log). La taille n'est connue qu'à l'annonce : vide si elle tombe le jour
+      même de l'enchère.
+    """
+    values, known = {}, {}
+    dates = rows["auction_date"]
+
+    # Concession depuis l'annonce : deux lectures point-in-time de la même série de taux.
+    change_value = pd.Series(np.nan, index=rows.index)
+    change_seen = pd.Series(pd.NaT, index=rows.index, dtype="datetime64[ns]")
+    announced = rows["announcemt_date"].notna()
+    for maturity, index in rows[announced].groupby("maturity_bucket").groups.items():
+        series = RATE_SERIES.get(maturity)
+        if series is None:
+            continue
+        now, now_seen = _point_in_time(dates.loc[index], derived, series)
+        then, _ = _point_in_time(rows.loc[index, "announcemt_date"], derived, series)
+        change_value.loc[index] = now - then
+        change_seen.loc[index] = now_seen
+    values["rate_chg_since_announce"], known["rate_chg_since_announce"] = change_value, change_seen
+
+    # Surprises récentes des parts, toutes maturités de la famille.
+    for target, name in (("indirect_share", "recent_indirect_surprise"),
+                         ("dealer_share", "recent_dealer_surprise")):  # fmt: skip
+        surprise = rows[target] - history[f"{target}_mean3"]
+        done = rows[surprise.notna()]
+        values[name], known[name] = _recent_family_mean(rows, done, surprise[done.index], name)
+
+    # Taille rapportée à la moyenne de l'année écoulée, même famille et même maturité : moyenne
+    # glissante sur 365 jours, bord droit exclu (les enchères du jour même n'en font pas partie).
+    ratio = pd.Series(np.nan, index=rows.index)
+    seen = pd.Series(pd.NaT, index=rows.index, dtype="datetime64[ns]")
+    for _, index in rows.groupby(["family", "maturity_bucket"]).groups.items():
+        group = rows.loc[index].sort_values("auction_date", kind="stable")
+        sizes = pd.Series(group["offering_amt"].to_numpy(dtype=float),
+                          index=pd.DatetimeIndex(group["auction_date"]))  # fmt: skip
+        window = sizes.rolling("365D", closed="left")
+        mean, count = window.mean().to_numpy(), window.count().to_numpy()
+        # Dernière enchère passée de la même maturité : la veille ou avant.
+        previous = pd.merge_asof(
+            group[["auction_date"]].reset_index(names="row"),
+            group[["auction_date"]].drop_duplicates().rename(columns={"auction_date": "prev"}),
+            left_on="auction_date", right_on="prev", allow_exact_matches=False,
+        ).set_index("row")["prev"]  # fmt: skip
+        usable = count >= 3
+        ratio.loc[group.index] = np.where(
+            usable, np.log(group["offering_amt"].to_numpy(dtype=float) / mean), np.nan
+        )
+        latest = np.maximum(
+            previous.loc[group.index].to_numpy(dtype="datetime64[ns]"),
+            group["offering_known_at"].to_numpy(dtype="datetime64[ns]"),
+        )
+        seen.loc[group.index] = np.where(usable, latest, np.datetime64("NaT"))
+    # Dispersion des offres des enchères précédentes de la même série (connue le jour même).
+    # Une ancienne table d'enchères n'a pas la colonne : la variable reste alors vide.
+    dispersion = (
+        rows["bid_dispersion_bp"]
+        if "bid_dispersion_bp" in rows.columns
+        else pd.Series(np.nan, index=rows.index)
+    )
+    done = rows.assign(bid_dispersion_bp=dispersion)[dispersion.notna()]
+    daily = (
+        done.groupby(["series_run", "auction_date"], as_index=False)["bid_dispersion_bp"]
+        .mean()
+        .sort_values(["series_run", "auction_date"])
+    )
+    by_run = daily.groupby("series_run")["bid_dispersion_bp"]
+    daily = daily.assign(
+        lag1=daily["bid_dispersion_bp"], lag2=by_run.shift(1), lag3=by_run.shift(2)
+    ).rename(columns={"auction_date": "previous_date"})
+    previous = _previous_in_run(rows, daily, ["lag1", "lag2", "lag3"])
+    values["bid_dispersion_lag1"] = previous["lag1"]
+    values["bid_dispersion_mean3"] = previous[["lag1", "lag2", "lag3"]].mean(axis=1)
+    known["bid_dispersion_lag1"] = known["bid_dispersion_mean3"] = previous["previous_date"]
+
+    too_late = seen >= dates  # taille annoncée le jour même : inconnue la veille
+    values["size_vs_1y"] = ratio.mask(too_late)
+    known["size_vs_1y"] = seen.mask(too_late)
     return pd.DataFrame(values), pd.DataFrame(known)
 
 
@@ -568,6 +774,7 @@ def build_features(
     demand_values, demand_known = recent_demand(rows)
     auction_values, auction_known = auction_features(rows)
     calendar_values, calendar_known = calendar_features(rows, events)
+    screen_values, screen_known = screen_auction_features(rows, history_values, derived)
 
     features = pd.concat(
         [
@@ -577,12 +784,14 @@ def build_features(
             demand_values,
             market_values,
             calendar_values,
+            screen_values,
             rows[list(TARGETS)],
         ],
         axis=1,
     )
     provenance = pd.concat(
-        [auction_known, history_known, demand_known, market_known, calendar_known], axis=1
+        [auction_known, history_known, demand_known, market_known, calendar_known, screen_known],
+        axis=1,
     )
     return features, provenance[list(ALL_FEATURE_COLUMNS)]
 
@@ -625,6 +834,8 @@ def minimum_publication_dates(market: pd.DataFrame) -> pd.Series:
         # Publié à 9 h 30 à Tokyo le jour ouvré japonais suivant : au plus tôt le soir même
         # à New York, jamais avant.
         "mof_jgb_yield": lambda d: d,
+        "nyfed_acm_term_premium": lambda d: add_business_days(d, 1),
+        "treasury_investor_class": lambda d: d + pd.Timedelta(days=7),
     }
     for source, rule in rules.items():
         rows = market["source"].eq(source)
@@ -670,7 +881,7 @@ def missing_rates(features: pd.DataFrame) -> pd.DataFrame:
 
 
 def _group_of(name: str) -> str:
-    for group, names in {**FEATURE_GROUPS, **CANDIDATE_GROUPS}.items():
+    for group, names in {**FEATURE_GROUPS, **CANDIDATE_GROUPS, **SCREEN_GROUPS}.items():
         if name in names:
             return group
     return "cible"

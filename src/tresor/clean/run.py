@@ -11,10 +11,11 @@ from typing import Any
 
 import pandas as pd
 
+from tresor.clean.allotments import allotment_series
 from tresor.clean.auctions import clean_auctions, families_by_year
 from tresor.clean.checks import run_checks
 from tresor.clean.events import build_events
-from tresor.clean.market import build_market
+from tresor.clean.market import build_market, unit_of
 from tresor.config import CLEAN_DIR, NEW_YORK_TZ, OUTPUT_DIR, RAW_DIR
 from tresor.sources.collect import RAW_SOURCES
 from tresor.sources.fed_calendar import read_calendar
@@ -68,6 +69,12 @@ def run_cleaning(
         today,
     )
     market, market_report = build_market(raw)
+    allotments = allotment_series(raw.get("treasury_investor_class"), auctions)
+    if not allotments.empty:
+        market = pd.concat(
+            [market, allotments.assign(unit=allotments["series"].map(unit_of))[market.columns]],
+            ignore_index=True,
+        ).sort_values(["series", "date"], kind="stable", ignore_index=True)
     _write_parquet(auctions, clean_dir / "auctions.parquet")
     _write_parquet(market, clean_dir / "market.parquet")
     events = build_events(raw.get("fred_release_dates"), read_calendar())
