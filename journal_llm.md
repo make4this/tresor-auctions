@@ -1589,3 +1589,23 @@ L'aide « How to read » explique ces réglages.
 Chaque page finit par un lien vers la suivante. Les anciennes pages détaillées sont gardées et affichées dans les nouvelles (`ui.embed`), sans leur titre : leur code et leurs tests restent les mêmes.
 
 **Vérifié :** les 4 pages et chaque partie à la demande dans le navigateur, sur ordinateur et sur téléphone ; tests du site réécrits pour la nouvelle organisation.
+
+## Actualités et nouveau design (9 décembre 2026)
+
+**Ma demande :** trouver d'autres données intéressantes, peut-être les actualités, les appliquer ; et changer encore le design.
+
+**Données ajoutées par le LLM :** trois indices quotidiens tirés d'articles de presse, publics et sans clé, depuis 1985 :
+
+- incertitude de politique économique (Baker, Bloom et Davis), en ligne le lendemain ;
+- ton de l'actualité économique (Fed de San Francisco), mis à jour le lundi ;
+- risque géopolitique (Caldara et Iacoviello), mis à jour chaque semaine.
+
+Dates de publication prudentes : le surlendemain pour le premier, le mercredi qui suit la mise à jour du lundi pour les deux autres. Contrôle bloquant : jamais connu le jour même. Limite écrite dans le code : les archives de presse s'enrichissent un peu après coup et aucune version d'époque n'est gardée.
+
+**Variables :** incertitude politique et risque géopolitique en moyenne sur 7 jours, comparées à l'année écoulée ; ton de la presse et sa variation sur 30 jours. Deux groupes passés au tri rapide (modèles linéaires et placebo), sur les 4 mesures et les 2 familles.
+
+**Résultat :** aucun des 16 essais ne survit au tri : les gains sont nuls ou négatifs, et jamais au-dessus du placebo. L'actualité générale ne dit rien de plus que les taux et les enchères passées, qui la reflètent déjà. Le tri compte désormais 80 comparaisons, et la correction de Holm est recalculée sur ce total : la meilleure idée confirmée passe de 0,25 à 0,31.
+
+**Écarté :** GDELT (articles de presse mondiale, avec leur ton, horodatés à la minute) aurait permis une mesure propre aux enchères du Trésor ; son API a refusé toutes les requêtes (limite de débit), donc inutilisable pour la collecte du soir.
+
+**Design, choix validé avec moi : style « journal financier ».** Fond crème, titres à empattements (Source Serif), encre presque noire, filets fins à la place des ombres, un seul accent bleu encre pour les liens ; rouge et vert restent réservés au signal. En-tête comme le titre d'un journal (nom, date de mise à jour, filet double, rubriques en petites capitales) ; la prochaine enchère devient la « une », avec un filet épais en haut et la date en grand. Vérifié sur les 4 pages, sur ordinateur et sur téléphone.

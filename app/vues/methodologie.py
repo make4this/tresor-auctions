@@ -26,7 +26,7 @@ ui.page_header(
 )
 STEPS = [
     ("Collect", "Free public data: auction results, yields, Fed and Treasury figures, market"
-                " positioning (17 tables)."),
+                " positioning, news (20 tables)."),
     ("Keep only the past", "Each number carries the date it became public; a forecast only uses"
                            " what was public the evening before the auction."),
     ("Learn", "Five models (Ridge, Lasso, ElasticNet, Random Forest, LightGBM) learn from every"
@@ -83,8 +83,10 @@ SECTIONS = [
             " held at the Fed and the dates of inflation and jobs releases (FRED), the dates of"
             " Fed decisions (federalreserve.gov), German (Bundesbank) and Japanese (Ministry of"
             " Finance) 10-year yields, Treasury volatility (Cboe VXTLT), the ACM term premium"
-            " (New York Fed) and the buyer mix at past auctions (Treasury). See the research"
-            " notes at the bottom.",
+            " (New York Fed), the buyer mix at past auctions (Treasury) and three news indices"
+            " built from newspaper articles: economic policy uncertainty (Baker, Bloom & Davis),"
+            " the tone of economic news (San Francisco Fed) and geopolitical risk (Caldara &"
+            " Iacoviello). See the research notes at the bottom.",
         ],
     ),
     section(

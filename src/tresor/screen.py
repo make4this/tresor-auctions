@@ -191,6 +191,17 @@ def run_confirm(
     survivors = tested[tested["survives"]]
     if groups is not None:
         survivors = survivors[survivors["group"].isin(groups)]
+    previous_path = output_dir / CONFIRM_FILE
+    if survivors.empty and groups is not None and previous_path.exists():
+        # Rien de neuf à confirmer, mais le tri compte plus de comparaisons : Holm est recalculé
+        # sur les confirmations déjà enregistrées.
+        logger.info("Aucun survivant dans %s : Holm recalculé sur %d comparaisons.",
+                    list(groups), len(tested))  # fmt: skip
+        table = pd.read_csv(previous_path)
+        table["p_holm"] = holm_over_screen(table["p_sign_flip"], len(tested))
+        table["screened_comparisons"] = len(tested)
+        _write(table, previous_path)
+        return table
     if survivors.empty:
         logger.info("Aucun survivant au tri : rien à confirmer.")
         table = pd.DataFrame()
@@ -212,7 +223,6 @@ def run_confirm(
         (f, t, g) in wanted for f, t, g in zip(table["family"], table["target"], table["group"],
                                                 strict=True)
     ]].copy()  # fmt: skip
-    previous_path = output_dir / CONFIRM_FILE
     if groups is not None and previous_path.exists():
         try:
             previous = pd.read_csv(previous_path)

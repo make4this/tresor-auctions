@@ -22,7 +22,7 @@ ui.page_header(
 # --- Les sources sont-elles à jour ? Une ligne par source, en couleur -------------------------
 quality_report = ui.json_file("data_quality.json")
 quality = ad.quality_table(quality_report)
-colours = {"vert": ui.UP, "orange": "#D97706", "rouge": ui.ALERT}
+colours = {"vert": ui.UP, "orange": "#B7791F", "rouge": ui.ALERT}
 words = {"vert": "up to date", "orange": "to check", "rouge": "problem"}
 source_rows = [
     [

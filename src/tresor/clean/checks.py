@@ -20,7 +20,13 @@ HOLIDAYS = us_holidays("1990-01-01", "2035-12-31")
 
 MAX_DELAY_BUSINESS_DAYS = 5
 # Retard connu et compensé par TreasuryDirect : sans tolérance, l'alerte serait permanente.
-MAX_DELAY_OVERRIDES = {"fiscaldata_auctions": 30, "treasury_investor_class": 45}
+MAX_DELAY_OVERRIDES = {
+    "fiscaldata_auctions": 30,
+    "treasury_investor_class": 45,
+    # Indices d'actualité mis à jour une fois par semaine.
+    "frbsf_news_sentiment": 10,
+    "news_geopolitical_risk": 10,
+}
 # Dates futures : le calendrier des enchères, et celui des publications (inflation, emploi), qui
 # s'arrête là où FRED s'arrête (souvent en décembre, avant que l'année suivante y entre).
 NO_FRESHNESS_CHECK = {"treasurydirect_upcoming", "fred_release_dates"}

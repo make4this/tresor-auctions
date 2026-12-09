@@ -69,6 +69,10 @@ ic_funds_share,buyer_mix,4.5,4.8,0.8,0.2
 ic_foreign_share,buyer_mix,4.5,4.8,0.8,0.2
 bid_dispersion_lag1,bid_dispersion,0.1,0.1,0.1,0.1
 bid_dispersion_mean3,bid_dispersion,0.1,0.1,0.1,0.1
+news_epu_z1y,news_uncertainty,0.0,0.0,0.0,0.0
+news_gpr_z1y,news_uncertainty,0.0,0.0,0.0,0.0
+news_sentiment,news_mood,0.0,0.0,0.0,0.0
+news_sentiment_chg_30d,news_mood,0.0,0.0,0.0,0.0
 btc,cible,0.0,0.0,0.0,0.0
 dealer_share,cible,0.0,0.0,0.0,0.0
 indirect_share,cible,0.0,0.0,0.0,0.0

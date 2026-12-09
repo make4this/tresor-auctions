@@ -22,7 +22,7 @@ Données utilisées : contrôle qualité du 09/12/2026 (date de New York), derni
 
 | Chiffre | Valeur | Nature | Fichier | Calcul |
 |---|---|---|---|---|
-| Tables brutes collectées (Trésor américain, Fed de New York, FRED, CFTC, CBOE, Bundesbank, ministère des Finances du Japon) | 17 | du jour | [data_quality.json](../data/output/data_quality.json) | nombre d'entrées de sources |
+| Tables brutes collectées (Trésor américain, Fed de New York, FRED, CFTC, CBOE, Bundesbank, ministère des Finances du Japon, indices de presse) | 20 | du jour | [data_quality.json](../data/output/data_quality.json) | nombre d'entrées de sources |
 | Enchères reçues de Fiscal Data (depuis 2000) | 7 905 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_in.fiscaldata |
 | Résultats récents reçus de TreasuryDirect | 168 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_in.treasurydirect |
 | Enchères annoncées reçues de TreasuryDirect (calendrier) | 7 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_in.treasurydirect_upcoming |
@@ -108,10 +108,10 @@ Données utilisées : contrôle qualité du 09/12/2026 (date de New York), derni
 
 | Chiffre | Valeur | Nature | Fichier | Calcul |
 |---|---|---|---|---|
-| Combinaisons triées (idées × familles × cibles), modèles linéaires, 2014-2026 | 64 | figé | [feature_screen.csv](../data/output/feature_screen.csv) | lignes hors placebo |
+| Combinaisons triées (idées × familles × cibles), modèles linéaires, 2014-2026 | 80 | figé | [feature_screen.csv](../data/output/feature_screen.csv) | lignes hors placebo |
 | Survivantes du tri (gain positif, au-dessus du placebo, p < 0,25) | 22 | figé | [feature_screen.csv](../data/output/feature_screen.csv) | survives = True |
 | Gains nets confirmés à 5 modèles (intervalle positif et Holm < 0,05 sur toutes les combinaisons triées) | 0 sur 22 | figé | [feature_confirm.csv](../data/output/feature_confirm.csv) | gain_ci_low > 0 et p_holm < 0,05 |
-| Meilleure idée confirmée (plus petite probabilité par inversion des signes) | surprises récentes sur les autres maturités, notes et bonds, part des indirects : +1,59 point [+0,76 ; +2,54], 10 années sur 13, p corrigée 0,25 | figé | [feature_confirm.csv](../data/output/feature_confirm.csv) | ligne de p_sign_flip minimal ; gain [gain_ci_low ; gain_ci_high], years_positive, p_holm |
+| Meilleure idée confirmée (plus petite probabilité par inversion des signes) | surprises récentes sur les autres maturités, notes et bonds, part des indirects : +1,59 point [+0,76 ; +2,54], 10 années sur 13, p corrigée 0,31 | figé | [feature_confirm.csv](../data/output/feature_confirm.csv) | ligne de p_sign_flip minimal ; gain [gain_ci_low ; gain_ci_high], years_positive, p_holm |
 
 ## Lien avec le marché, notes et bonds (`--strategy`)
 

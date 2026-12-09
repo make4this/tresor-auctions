@@ -143,7 +143,7 @@
     }
   },
   "market": {
-    "rows": 274575,
+    "rows": 304089,
     "raw_rows": {
       "bundesbank_bund_yield": 9839,
       "cboe_vix": 9333,
@@ -152,9 +152,12 @@
       "fiscaldata_auctions": 7905,
       "fiscaldata_cash_balance": 16838,
       "fiscaldata_debt": 6759,
+      "frbsf_news_sentiment": 9837,
       "fred_release_dates": 997,
       "fred_series": 34072,
       "mof_jgb_yield": 6598,
+      "news_geopolitical_risk": 9838,
+      "news_policy_uncertainty": 9839,
       "nyfed_acm_term_premium": 6736,
       "nyfed_dealer_positions": 9817,
       "treasury_bill_rates": 6238,
@@ -534,6 +537,27 @@
         "rows": 6598,
         "first_date": "2000-01-04",
         "last_date": "2026-12-08"
+      },
+      "news_epu": {
+        "source": "news_policy_uncertainty",
+        "unit": "indice (moyenne 1985-2009 = 100)",
+        "rows": 9839,
+        "first_date": "2000-01-01",
+        "last_date": "2026-12-08"
+      },
+      "news_gpr": {
+        "source": "news_geopolitical_risk",
+        "unit": "indice (moyenne 1985-2019 = 100)",
+        "rows": 9838,
+        "first_date": "2000-01-01",
+        "last_date": "2026-12-07"
+      },
+      "news_sentiment": {
+        "source": "frbsf_news_sentiment",
+        "unit": "score de ton (négatif < 0 < positif)",
+        "rows": 9837,
+        "first_date": "2000-01-01",
+        "last_date": "2026-12-06"
       },
       "tga_close": {
         "source": "fiscaldata_cash_balance",

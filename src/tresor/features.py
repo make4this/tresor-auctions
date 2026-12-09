@@ -37,7 +37,16 @@ QUARTER_END_DAYS = 10
 DAILY_MAX_AGE = pd.Timedelta(days=10)
 WEEKLY_MAX_AGE = pd.Timedelta(days=21)  # séries publiées une fois par semaine
 # « fred_dtwexb » couvre l'ancien indice dollar (DTWEXB) et l'actuel (DTWEXBGS).
-WEEKLY_BASES = ("dealer_", "cftc_", "fred_walcl", "fred_wtregen", "fred_dtwexb", "fred_wmtsecl1")
+WEEKLY_BASES = (
+    "dealer_",
+    "cftc_",
+    "fred_walcl",
+    "fred_wtregen",
+    "fred_dtwexb",
+    "fred_wmtsecl1",
+    "news_sentiment",
+    "news_gpr",
+)  # indices d'actualité mis à jour le lundi
 ZSCORE_WEEKS = 52  # écart normalisé sur un an pour les positions, qui ont une tendance de fond
 
 EPOCH = pd.Timestamp("1970-01-01")
@@ -227,9 +236,16 @@ IC_FUNDS = {bucket: f"ic_funds_{bucket.lower()}" for bucket in RATE_SERIES}
 IC_FOREIGN = {bucket: f"ic_foreign_{bucket.lower()}" for bucket in RATE_SERIES}
 IC_MAX_AGE = pd.Timedelta(days=150)  # coupons longs : une émission par trimestre
 YEAR_OF_CLOSES = 252  # environ un an de séances
+DAYS_IN_YEAR = 365  # indices d'actualité : une valeur par jour, week-ends compris
 SCREEN_FIXED_FEATURES = {
     "vxtlt": ("rate_vol", "vxtlt_close"),
     "vxtlt_chg_5d": ("rate_vol", "vxtlt_close__chg5"),
+    # Actualité (décembre 2026) : moyenne sur 7 jours de l'incertitude politique et du risque
+    # géopolitique, comparée à l'année écoulée ; ton de la presse et sa variation sur un mois.
+    "news_epu_z1y": ("news_uncertainty", f"news_epu__ma7__z{DAYS_IN_YEAR}"),
+    "news_gpr_z1y": ("news_uncertainty", f"news_gpr__ma7__z{DAYS_IN_YEAR}"),
+    "news_sentiment": ("news_mood", "news_sentiment"),
+    "news_sentiment_chg_30d": ("news_mood", "news_sentiment__chg30"),
 }
 SCREEN_MATURITY_FEATURES = {
     "fly_z1y": ("concession", FLY_SERIES, f"__z{YEAR_OF_CLOSES}"),
@@ -249,6 +265,8 @@ SCREEN_GROUPS: dict[str, tuple[str, ...]] = {
     "term_premium": ("acm_tp", "acm_tp_chg_20d"),
     "buyer_mix": ("ic_funds_share", "ic_foreign_share"),
     "bid_dispersion": ("bid_dispersion_lag1", "bid_dispersion_mean3"),
+    "news_uncertainty": ("news_epu_z1y", "news_gpr_z1y"),
+    "news_mood": ("news_sentiment", "news_sentiment_chg_30d"),
 }
 SCREEN_COLUMNS = tuple(name for names in SCREEN_GROUPS.values() for name in names)
 TESTED_COLUMNS = (*CANDIDATE_COLUMNS, *SCREEN_COLUMNS)  # calculées, hors du modèle du site
@@ -328,6 +346,12 @@ def range_position(frame: pd.DataFrame, periods: int) -> pd.DataFrame:
     return _windowed(frame, (frame["value"] - low) / (high - low), periods)
 
 
+def rolling_mean(frame: pd.DataFrame, periods: int) -> pd.DataFrame:
+    """Moyenne des `periods` dernières observations (lisse le bruit des indices quotidiens)."""
+    frame = _timely(frame)
+    return _windowed(frame, frame["value"].rolling(periods, min_periods=periods).mean(), periods)
+
+
 def scaled(frame: pd.DataFrame, factor: float) -> pd.DataFrame:
     return frame.assign(value=frame["value"] * factor)
 
@@ -402,6 +426,14 @@ def derived_series(market: pd.DataFrame) -> DerivedSeries:
         add(series, series, lambda s=series: base[s])
     add("vxtlt_close", "vxtlt_close", lambda: base["vxtlt_close"])
     add("vxtlt_close__chg5", "vxtlt_close", lambda: change(base["vxtlt_close"], 5))
+    for index in ("news_epu", "news_gpr"):
+        add(
+            f"{index}__ma7__z{DAYS_IN_YEAR}",
+            index,
+            lambda i=index: zscore(rolling_mean(base[i], 7), DAYS_IN_YEAR),
+        )
+    add("news_sentiment", "news_sentiment", lambda: base["news_sentiment"])
+    add("news_sentiment__chg30", "news_sentiment", lambda: change(base["news_sentiment"], 30))
     add("vix_close", "vix_close", lambda: base["vix_close"])
     add("vix_close__chg5", "vix_close", lambda: change(base["vix_close"], 5))
     add("fred_dtwexbgs__pct20", "fred_dtwexbgs", lambda: pct_change(base["fred_dtwexbgs"], 20))
@@ -836,6 +868,10 @@ def minimum_publication_dates(market: pd.DataFrame) -> pd.Series:
         "mof_jgb_yield": lambda d: d,
         "nyfed_acm_term_premium": lambda d: add_business_days(d, 1),
         "treasury_investor_class": lambda d: d + pd.Timedelta(days=7),
+        # Indices d'actualité : jamais avant le lendemain (articles du jour à compter).
+        "news_policy_uncertainty": lambda d: d + pd.Timedelta(days=1),
+        "frbsf_news_sentiment": lambda d: d + pd.Timedelta(days=1),
+        "news_geopolitical_risk": lambda d: d + pd.Timedelta(days=1),
     }
     for source, rule in rules.items():
         rows = market["source"].eq(source)

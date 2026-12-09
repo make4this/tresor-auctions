@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 import numpy as np
@@ -87,6 +87,9 @@ SERIES_UNITS = {
     "fred_wmtsecl1": "millions de dollars",
     "bund_10y": "%",
     "jgb_10y": "%",
+    "news_epu": "indice (moyenne 1985-2009 = 100)",
+    "news_sentiment": "score de ton (négatif < 0 < positif)",
+    "news_gpr": "indice (moyenne 1985-2019 = 100)",
 }
 UNIT_BY_PREFIX = {
     "yield_": "%",
@@ -353,6 +356,23 @@ def acm_long(raw: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def _weekly_monday(dates: pd.Series) -> pd.Series:
+    """Indices mis à jour une fois par semaine, le lundi, jusqu'à la veille : la valeur du jour d
+    sort le lundi qui suit (le lendemain si d est un dimanche). Marge de 2 jours : mercredi."""
+    next_monday = dates + pd.to_timedelta(7 - dates.dt.day_of_week, unit="D")
+    return next_monday + pd.Timedelta(days=2)
+
+
+def news_long(source: str, series: str, lag: Callable[[pd.Series], pd.Series]):
+    """Indice d'actualité quotidien (voir tresor.sources.news)."""
+
+    def build(raw: pd.DataFrame) -> pd.DataFrame:
+        dates = pd.to_datetime(raw["date"], format=ISO_DATE_FORMAT)
+        return _series(source, series, dates, _numbers(raw["value"]), lag(dates))
+
+    return build
+
+
 # Sources ajoutées depuis novembre 2026 : facultatives, pour qu'une ancienne collecte se
 # nettoie encore.
 OPTIONAL_TABLES = {
@@ -360,6 +380,12 @@ OPTIONAL_TABLES = {
     "mof_jgb_yield": jgb_long,
     "cboe_vxtlt": vxtlt_long,
     "nyfed_acm_term_premium": acm_long,
+    # Incertitude politique : en ligne le lendemain ; +2 jours par prudence.
+    "news_policy_uncertainty": news_long(
+        "news_policy_uncertainty", "news_epu", lambda d: d + pd.Timedelta(days=2)
+    ),
+    "frbsf_news_sentiment": news_long("frbsf_news_sentiment", "news_sentiment", _weekly_monday),
+    "news_geopolitical_risk": news_long("news_geopolitical_risk", "news_gpr", _weekly_monday),
 }
 
 

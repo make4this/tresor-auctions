@@ -22,6 +22,7 @@ from tresor.sources import (
     fiscaldata,
     foreign_rates,
     fred,
+    news,
     nyfed,
     treasury_rates,
     treasurydirect,
@@ -227,6 +228,21 @@ RAW_SOURCES: tuple[RawSource, ...] = (
         date_format="%Y-%m-%d",
         required_columns=foreign_rates.COLUMNS,
         preview_columns=foreign_rates.COLUMNS,
+    ),
+    *(
+        RawSource(
+            name=name,
+            fetch=fetch,
+            date_column="date",
+            date_format="%Y-%m-%d",
+            required_columns=news.COLUMNS,
+            preview_columns=news.COLUMNS,
+        )
+        for name, fetch in (
+            ("news_policy_uncertainty", news.fetch_epu),
+            ("frbsf_news_sentiment", news.fetch_sentiment),
+            ("news_geopolitical_risk", news.fetch_gpr),
+        )
     ),
 )
 

@@ -25,7 +25,7 @@ if not quality:
     st.error("Quality report missing: run `python -m tresor.pipeline --clean`.")
     st.stop()
 
-STATUS = {"vert": ("Good", ui.UP), "orange": ("Watch", "#D97706"), "rouge": ("Problem", ui.ALERT)}
+STATUS = {"vert": ("Good", ui.UP), "orange": ("Watch", "#B7791F"), "rouge": ("Problem", ui.ALERT)}
 
 
 def status_html(value: object) -> str:

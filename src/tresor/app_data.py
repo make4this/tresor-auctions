@@ -67,6 +67,9 @@ SOURCE_LABELS = {
     "cboe_vxtlt": "Cboe: Treasury volatility (VXTLT)",
     "nyfed_acm_term_premium": "New York Fed: ACM term premium",
     "treasury_investor_class": "Treasury: allotments by investor class",
+    "news_policy_uncertainty": "News: economic policy uncertainty (Baker, Bloom & Davis)",
+    "frbsf_news_sentiment": "News: San Francisco Fed news sentiment",
+    "news_geopolitical_risk": "News: geopolitical risk (Caldara & Iacoviello)",
 }
 # Noms des lignes reçues dans le rapport de nettoyage des enchères.
 INPUT_LABELS = {
@@ -148,6 +151,10 @@ FEATURE_LABELS = {
     "ic_foreign_share": "Foreign share at the last published auction of the maturity",
     "bid_dispersion_lag1": "Bid dispersion at the last auction (high − median, bp)",
     "bid_dispersion_mean3": "Bid dispersion, average of the last 3 auctions (bp)",
+    "news_epu_z1y": "News: economic policy uncertainty, 7-day average vs the past year (z-score)",
+    "news_gpr_z1y": "News: geopolitical risk, 7-day average vs the past year (z-score)",
+    "news_sentiment": "News: tone of economic news (San Francisco Fed, below 0 = negative)",
+    "news_sentiment_chg_30d": "News: change in the tone of economic news over 30 days",
 }
 LAG_LABELS = {
     "lag1": "last auction",
@@ -609,6 +616,8 @@ SCREEN_GROUP_LABELS = {
     "term_premium": "ACM term premium",
     "buyer_mix": "Buyer mix at past auctions (funds, foreign)",
     "bid_dispersion": "Bid dispersion at past auctions",
+    "news_uncertainty": "News: policy uncertainty and geopolitical risk",
+    "news_mood": "News: tone of economic news",
 }
 
 

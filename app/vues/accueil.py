@@ -22,7 +22,7 @@ PERIODS = {"6M": 6, "1Y": 12, "3Y": 36, "All": None}  # en mois
 # Vue par défaut : 6 mois pour les bills (une enchère par semaine), 3 ans pour les coupons.
 DEFAULT_PERIOD = {"bill": "6M", "nominal_coupon": "3Y"}
 THRESHOLD = en(SIGNAL_THRESHOLD, 2)
-FORECAST_COLOURS = {ad.WEAK: ui.ALERT, ad.STRONG: ui.UP, ad.NORMAL: "#64748B"}
+FORECAST_COLOURS = {ad.WEAK: ui.ALERT, ad.STRONG: ui.UP, ad.NORMAL: ui.MUTED}
 
 GUIDES = {
     "upcoming": ui.upcoming_guide(),
@@ -144,7 +144,7 @@ def expected_chart(table: pd.DataFrame, view: str, style: str, axis: str) -> go.
         x = list(table["auction_date"] + pd.to_timedelta(hours, unit="h"))
     else:
         x = list(range(len(table)))
-    colours = [FORECAST_COLOURS.get(s, "#64748B") for s in table["signal"]]
+    colours = [FORECAST_COLOURS.get(s, ui.MUTED) for s in table["signal"]]
     info = [
         [ui.date_en(d, year=False), t, en(p, 2), en(m, 2), en(g, 3, sign=True)]
         for d, t, p, m, g in zip(
@@ -164,7 +164,7 @@ def expected_chart(table: pd.DataFrame, view: str, style: str, axis: str) -> go.
             figure.add_bar(marker_color=colour, **common)
         elif style == "dots":
             figure.add_scatter(mode="markers", marker={"color": colour, "size": 12,
-                               "symbol": symbol, "line": {"color": "#FFFFFF", "width": 1}},
+                               "symbol": symbol, "line": {"color": ui.CARD, "width": 1}},
                                **common)  # fmt: skip
         else:
             figure.add_scatter(mode="lines+markers", line={"color": ui.SERIES[0], "width": 2},
@@ -180,8 +180,8 @@ def expected_chart(table: pd.DataFrame, view: str, style: str, axis: str) -> go.
                 pairs_x += [position, position, None]
                 pairs_y += [low, high, None]
             figure.add_scatter(x=pairs_x, y=pairs_y, mode="lines", showlegend=False,
-                               hoverinfo="skip", line={"color": "#CBD5E1", "width": 2})  # fmt: skip
-        add(table["bench_mean3_btc"], "Usual (last-3 average)", "#94A3B8")
+                               hoverinfo="skip", line={"color": ui.RULE, "width": 2})  # fmt: skip
+        add(table["bench_mean3_btc"], "Usual (last-3 average)", "#A39C90")
         add(table["pred_btc"], "Forecast", colours, "diamond")
         figure.update_yaxes(title="Bid-to-cover")
         figure.update_layout(showlegend=True, barmode="group")
@@ -310,7 +310,7 @@ def focus_chart(row: pd.Series, period: str) -> go.Figure:
     )  # fmt: skip
     figure.add_scatter(
         x=last3["auction_date"], y=last3["btc"], mode="markers", showlegend=False,
-        marker={"color": ui.SERIES[0], "size": 9, "line": {"color": "#FFFFFF", "width": 2}},
+        marker={"color": ui.SERIES[0], "size": 9, "line": {"color": ui.CARD, "width": 2}},
         hovertemplate=hover + "<extra>one of the last 3</extra>",
     )  # fmt: skip
     mean3, pred = row["bench_mean3_btc"], row["pred_btc"]
@@ -324,8 +324,8 @@ def focus_chart(row: pd.Series, period: str) -> go.Figure:
     if pd.notna(pred):
         figure.add_scatter(
             x=[row["auction_date"]], y=[pred], mode="markers", name=f"Forecast {en(pred, 2)}",
-            marker={"symbol": "diamond", "size": 14, "line": {"color": "#FFFFFF", "width": 2},
-                    "color": FORECAST_COLOURS.get(row["signal"], "#64748B")},
+            marker={"symbol": "diamond", "size": 14, "line": {"color": ui.CARD, "width": 2},
+                    "color": FORECAST_COLOURS.get(row["signal"], ui.MUTED)},
             hovertemplate=f"{ui.date_en(row['auction_date'])}<br>Forecast {en(pred, 2)}"
             "<extra></extra>",
         )  # fmt: skip

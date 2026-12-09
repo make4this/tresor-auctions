@@ -1,12 +1,12 @@
-# Couleurs du tableau de bord : fond gris clair, panneaux blancs, bleu d'accent. La barre
-# latérale foncée, les polices et les panneaux sont en CSS (app_ui.page_style) : ici, seules les
-# couleurs simples, que Streamlit Community Cloud accepte.
+# Couleurs du site, style « journal financier » : papier crème, encre noire, accent bleu encre.
+# Les polices (titres à empattements), les filets et les panneaux sont en CSS
+# (app_ui.page_style) : ici, seules les couleurs simples, que Streamlit Community Cloud accepte.
 [theme]
 base = "light"
-primaryColor = "#2563EB"
-backgroundColor = "#EEF1F5"
-secondaryBackgroundColor = "#F3F5F8"
-textColor = "#111827"
+primaryColor = "#1F4E79"
+backgroundColor = "#FAF7F2"
+secondaryBackgroundColor = "#F2ECE2"
+textColor = "#1A1A1A"
 
 [server]
 headless = true

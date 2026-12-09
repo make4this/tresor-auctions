@@ -57,6 +57,9 @@ SOURCE_LABELS = {
     "cboe_vxtlt": "CBOE : volatilité des Treasuries (VXTLT)",
     "nyfed_acm_term_premium": "New York Fed : prime de terme ACM",
     "treasury_investor_class": "Trésor : allocations par catégorie d'acheteurs",
+    "news_policy_uncertainty": "Baker, Bloom et Davis : incertitude politique (presse)",
+    "frbsf_news_sentiment": "Fed de San Francisco : sentiment de la presse économique",
+    "news_geopolitical_risk": "Caldara et Iacoviello : risque géopolitique (presse)",
 }
 STAMP = "Données utilisées : "
 
@@ -185,7 +188,7 @@ def _data_figure(label: str, source: str, how: str, compute: Callable[[Path], st
 DATA_FIGURES = (
     _data_figure(
         "Tables brutes collectées (Trésor américain, Fed de New York, FRED, CFTC, CBOE, Bundesbank,"
-        " ministère des Finances du Japon)",
+        " ministère des Finances du Japon, indices de presse)",
         "output/data_quality.json",
         "nombre d'entrées de sources",
         lambda d: _count(len(_json(d / "output", "data_quality.json")["sources"])),
@@ -621,6 +624,8 @@ SCREEN_LABELS = {
     "term_premium": "prime de terme ACM",
     "buyer_mix": "répartition des acheteurs aux enchères passées",
     "bid_dispersion": "dispersion des offres aux enchères passées",
+    "news_uncertainty": "actualité : incertitude politique et risque géopolitique",
+    "news_mood": "actualité : ton de la presse économique",
 }
 
 

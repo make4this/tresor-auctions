@@ -19,16 +19,23 @@ from tresor.config import CLEAN_DIR, GITHUB_REPOSITORY, NEW_YORK_TZ, OUTPUT_DIR,
 from tresor.formats import en
 from tresor.sources.collect import FETCH_STATUS_FILE
 
-# Couleurs du tableau de bord : barres foncées, panneaux blancs, hausse en vert, baisse en
-# rouge. Les courbes reprennent la palette validée des figures du rapport (bleu, orange), plus
-# un violet et un vert pour une 3e et une 4e maturité.
-NAVY = "#0F172A"
-PRIMARY = "#2563EB"
-ALERT = "#DC2626"
-UP = "#15803D"
+# Couleurs, style « journal financier » : papier crème, encre presque noire, filets fins, un
+# seul accent (bleu encre) pour les liens. Rouge et vert restent réservés au signal (demande
+# faible ou forte). Les courbes reprennent la palette validée des figures du rapport.
+PAPER = "#FAF7F2"  # fond de page
+PAPER_DARK = "#F2ECE2"  # encadrés (aide, étape suivante)
+CARD = "#FFFDF9"  # panneaux
+INK = "#1A1A1A"  # texte, filets forts
+INK_SOFT = "#4A463F"  # texte secondaire
+MUTED = "#7A746B"  # notes
+RULE = "#DDD5C7"  # filets fins
+RULE_SOFT = "#EAE4D9"  # filets entre les lignes des tableaux
+PRIMARY = "#1F4E79"  # accent : bleu encre
+NAVY = INK  # ancien nom, gardé pour les graphiques
+ALERT = "#B42318"
+UP = "#1E7A3C"
 SERIES = ("#2a78d6", "#eb6834", "#7C3AED", "#059669")
-MUTED = "#8a897f"
-GRID = "#e4e3df"
+GRID = "#E8E1D5"
 CACHE_SECONDS = 3600
 REPOSITORY_URL = f"https://github.com/{GITHUB_REPOSITORY}"
 
@@ -100,12 +107,18 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
         separators=".,",  # point décimal, virgule des milliers
         template="plotly_white",
         paper_bgcolor="rgba(0, 0, 0, 0)",  # le fond du panneau
-        plot_bgcolor="#FFFFFF",
+        plot_bgcolor=CARD,
         height=height,
         # Titre en haut, légende juste au-dessus du graphique : ils ne se chevauchent pas.
         margin={"l": 10, "r": 10, "t": 90 if figure.layout.title.text else 40, "b": 10},
-        title={"x": 0, "xanchor": "left", "y": 0.98, "yanchor": "top", "font": {"size": 15}},
-        font={"size": 13},
+        title={
+            "x": 0,
+            "xanchor": "left",
+            "y": 0.98,
+            "yanchor": "top",
+            "font": {"size": 16, "family": SERIF, "color": INK},
+        },
+        font={"size": 13, "family": "Inter, sans-serif", "color": INK_SOFT},
         hoverlabel={"font_size": 13},
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
     )
@@ -117,138 +130,159 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
 # Style du tableau de bord, en CSS : mis dans .streamlit/config.toml (polices, coins), ces
 # réglages empêchaient l'application de démarrer sur Streamlit Community Cloud. Les icônes
 # gardent leur propre police.
-FONT = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+FONT = (
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
+    "&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400"
+    "&display=swap"
+)
+SERIF = "'Source Serif 4', Georgia, 'Times New Roman', serif"
 PAGE_CSS = f"""
 <style>
 @import url('{FONT}');
-p, li, label, td, th, input, textarea, summary, small, .stCaption, h1, h2, h3, h4,
+p, li, label, td, th, input, textarea, summary, small, .stCaption,
 [data-testid="stMarkdownContainer"], button p,
 [data-testid="stNavSectionHeader"] {{ font-family: Inter, sans-serif !important; }}
-h1, h2, h3, h4 {{ font-weight: 600 !important; letter-spacing: -0.01em; }}
-h1 {{ font-size: 1.85rem !important; padding: 0.2rem 0 0.3rem 0 !important; }}
-.block-container {{ padding-top: 2.4rem; padding-left: 2rem; padding-right: 2rem; }}
+/* Titres : à empattements, comme dans un journal. */
+h1, h2, h3, h4, .tr-panel-head, .tr-step-title {{ font-family: {SERIF} !important;
+  color: {INK}; }}
+h1, h2, h3, h4 {{ font-weight: 600 !important; letter-spacing: -0.005em; }}
+h1 {{ font-size: 2.1rem !important; padding: 0.2rem 0 0.3rem 0 !important; }}
+h2 {{ font-size: 1.45rem !important; border-top: 1px solid {INK}; padding-top: 0.6rem !important;
+  margin-top: 0.8rem; }}
+h3 {{ font-size: 1.2rem !important; }}
+a {{ color: {PRIMARY}; }}
+.block-container {{ padding-top: 2.4rem; padding-left: 2rem; padding-right: 2rem;
+  max-width: 1280px; }}
 /* L'en-tête de Streamlit ne garde que son menu, sans fond : l'en-tête du site est en dessous. */
 [data-testid="stHeader"] {{ background: transparent; height: 2.2rem; }}
-/* En-tête du site : nom, mise à jour, alerte, bouton, puis les onglets. */
-.st-key-topbar {{ background-color: {NAVY}; border-radius: 8px; padding: 0.6rem 1rem 0.2rem 1rem;
-  margin-bottom: 0.9rem; gap: 0.35rem; }}
-.st-key-topnav {{ border-top: 1px solid #1E293B; padding-top: 0.15rem; flex-wrap: wrap;
-  gap: 0.1rem 0.4rem !important; }}
-.st-key-topnav [data-testid="stPageLink"] a {{ padding: 0.35rem 0.6rem; border-radius: 0;
+/* En-tête du site, façon titre de journal : nom, date de mise à jour, filet double, rubriques. */
+.st-key-topbar {{ background: transparent; border-bottom: 3px double {INK}; border-radius: 0;
+  padding: 0.2rem 0 0 0; margin-bottom: 1.2rem; gap: 0.4rem; }}
+.st-key-topnav {{ border-top: 1px solid {INK}; padding-top: 0.1rem; flex-wrap: wrap;
+  gap: 0.1rem 0.6rem !important; }}
+.st-key-topnav [data-testid="stPageLink"] a {{ padding: 0.35rem 0.4rem; border-radius: 0;
   border-bottom: 2px solid transparent; background: transparent !important; }}
 .st-key-topnav [data-testid="stPageLink"] a p,
-.st-key-topnav [data-testid="stPageLink"] a span {{ color: #CBD5E1 !important;
-  font-family: Inter, sans-serif !important; font-size: 0.9rem; font-weight: 500; }}
-.st-key-topnav [data-testid="stPageLink"] a:hover p {{ color: #FFFFFF !important; }}
-.st-key-topnav [class*="st-key-nav_on_"] a {{ border-bottom-color: #60A5FA; }}
-.st-key-topnav [class*="st-key-nav_on_"] a p {{ color: #FFFFFF !important; font-weight: 600; }}
+.st-key-topnav [data-testid="stPageLink"] a span {{ color: {INK_SOFT} !important;
+  font-family: Inter, sans-serif !important; font-size: 0.8rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em; }}
+.st-key-topnav [data-testid="stPageLink"] a:hover p {{ color: {INK} !important; }}
+.st-key-topnav [class*="st-key-nav_on_"] a {{ border-bottom-color: {INK}; }}
+.st-key-topnav [class*="st-key-nav_on_"] a p {{ color: {INK} !important; }}
 .st-key-topnav [class*="st-key-nav_"],
 .st-key-topnav > [data-testid="stLayoutWrapper"] {{ width: auto !important;
   flex: 0 0 auto !important; min-width: 0 !important; }}
-.st-key-topbar button {{ background: transparent; border-color: #334155; }}
-.st-key-topbar button p, .st-key-topbar button span {{ color: #E2E8F0 !important; }}
-.st-key-topbar button:hover {{ border-color: {PRIMARY}; }}
-.tr-topline {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; }}
-.tr-topline .tr-logo {{ margin-right: -0.5rem; flex-shrink: 0; }}
-.tr-topline .tr-brand {{ color: #FFFFFF; font-weight: 700; font-size: 1.3rem;
-  letter-spacing: -0.03em; }}
-.tr-topline .tr-cast {{ color: #60A5FA; }}
-.tr-topline .tr-tagline {{ color: #CBD5E1; font-size: 0.9rem; }}
-.tr-topline .tr-meta {{ color: #94A3B8; font-size: 0.85rem; }}
-.tr-topline .tr-alert {{ color: #FBBF24; font-size: 0.85rem; text-decoration: none; }}
+.st-key-topbar button {{ background: transparent; border: 1px solid {INK}; border-radius: 2px; }}
+.st-key-topbar button p, .st-key-topbar button span {{ color: {INK} !important; }}
+.st-key-topbar button:hover {{ background: {INK}; }}
+.st-key-topbar button:hover p, .st-key-topbar button:hover span {{ color: {PAPER} !important; }}
+.tr-topline {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1rem;
+  padding-bottom: 0.45rem; }}
+.tr-topline .tr-logo {{ margin-right: -0.4rem; flex-shrink: 0; align-self: center; }}
+.tr-topline .tr-brand {{ color: {INK}; font-family: {SERIF}; font-weight: 700; font-size: 2rem;
+  letter-spacing: -0.02em; line-height: 1.1; }}
+.tr-topline .tr-cast {{ color: {INK}; font-style: italic; font-weight: 500; }}
+.tr-topline .tr-tagline {{ color: {INK_SOFT}; font-family: {SERIF}; font-style: italic;
+  font-size: 1rem; }}
+.tr-topline .tr-meta {{ color: {MUTED}; font-size: 0.8rem; text-transform: uppercase;
+  letter-spacing: 0.06em; }}
+.tr-topline .tr-alert {{ color: #9A5B00; font-size: 0.85rem; text-decoration: none; }}
 .tr-topline .tr-alert:hover {{ text-decoration: underline; }}
 /* Bandeau animé des enchères à venir : défile seul, s'arrête au survol. */
-.tr-ticker {{ overflow: hidden; background: #FFFFFF; border: 1px solid #E2E6EC;
-  border-radius: 6px; margin-bottom: 0.9rem; white-space: nowrap; }}
+.tr-ticker {{ overflow: hidden; background: {CARD}; border-top: 1px solid {RULE};
+  border-bottom: 1px solid {RULE}; margin-bottom: 0.9rem; white-space: nowrap; }}
 .tr-track {{ display: inline-flex; animation: tr-scroll var(--tr-duration, 60s) linear infinite; }}
 .tr-ticker:hover .tr-track {{ animation-play-state: paused; }}
 .tr-tick {{ display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1.1rem;
-  border-right: 1px solid #EEF1F5; font-size: 0.85rem; color: #374151;
+  border-right: 1px solid {RULE}; font-size: 0.85rem; color: {INK_SOFT};
   font-variant-numeric: tabular-nums; }}
-.tr-tick b {{ color: #111827; }}
+.tr-tick b {{ color: {INK}; }}
 @keyframes tr-scroll {{ from {{ transform: translateX(0); }}
   to {{ transform: translateX(-50%); }} }}
-/* Carte « Next auction » : glisse à l'arrivée. Seule la position bouge, jamais l'opacité :
-   si le navigateur met l'animation en pause, la carte reste visible. */
-.tr-hero {{ background: {NAVY}; color: #FFFFFF; border-radius: 6px; padding: 1.1rem 1.2rem;
+/* Carte « Next auction » : la une. Filet épais en haut, date en grand, à empattements. Seule la
+   position bouge à l'arrivée, jamais l'opacité : en pause, la carte reste visible. */
+.tr-hero {{ background: {CARD}; color: {INK}; border: 1px solid {RULE};
+  border-top: 4px solid {INK}; border-radius: 0; padding: 1rem 1.2rem 1.1rem 1.2rem;
   margin-bottom: 0.9rem; animation: tr-rise 0.6s ease-out; }}
-.tr-hero .tr-kicker {{ color: #94A3B8; font-size: 0.75rem; font-weight: 600;
-  letter-spacing: 0.08em; text-transform: uppercase; }}
-.tr-hero .tr-when {{ font-size: 2rem; font-weight: 700; letter-spacing: -0.02em;
-  margin: 0.2rem 0 0 0; line-height: 1.15; }}
-.tr-hero .tr-what {{ color: #CBD5E1; font-size: 1rem; margin-bottom: 0.7rem; }}
+.tr-hero .tr-kicker {{ color: {PRIMARY}; font-size: 0.75rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; }}
+.tr-hero .tr-when {{ font-family: {SERIF}; font-size: 2.3rem; font-weight: 700;
+  letter-spacing: -0.015em; margin: 0.15rem 0 0 0; line-height: 1.12; }}
+.tr-hero .tr-what {{ color: {INK_SOFT}; font-family: {SERIF}; font-style: italic;
+  font-size: 1.1rem; margin-bottom: 0.7rem; }}
 .tr-hero .tr-tag {{ font-size: 0.95rem; padding: 0.25rem 0.6rem; }}
-.tr-hero .tr-line {{ color: #E2E8F0; font-size: 0.9rem; margin-top: 0.7rem; line-height: 1.5; }}
-.tr-hero .tr-foot {{ color: #94A3B8; font-size: 0.8rem; margin-top: 0.7rem; line-height: 1.45;
-  border-top: 1px solid #1E293B; padding-top: 0.6rem; }}
+.tr-hero .tr-line {{ color: {INK}; font-size: 0.92rem; margin-top: 0.7rem; line-height: 1.55; }}
+.tr-hero .tr-foot {{ color: {MUTED}; font-size: 0.8rem; margin-top: 0.7rem; line-height: 1.45;
+  border-top: 1px solid {RULE}; padding-top: 0.6rem; }}
 .st-key-panel_gaps {{ animation: tr-rise 0.6s ease-out; }}
 @keyframes tr-rise {{ from {{ transform: translateY(10px); }} to {{ transform: none; }} }}
 @media (prefers-reduced-motion: reduce) {{
   .tr-track, .tr-hero, .st-key-panel_gaps {{ animation: none; }}
 }}
-.tr-intro {{ color: #4B5563; font-size: 0.95rem; margin: 0 0 0.9rem 0; }}
-/* « How it works » : les cinq étapes, en cartes numérotées. */
+.tr-intro {{ color: {INK_SOFT}; font-family: {SERIF}; font-size: 1.08rem; line-height: 1.5;
+  margin: 0 0 1rem 0; }}
+/* « How it works » : les cinq étapes, numérotées comme les chapitres d'un article. */
 .tr-steps {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 0.7rem; margin: 0.2rem 0 1rem 0; }}
-.tr-step {{ background: #FFFFFF; border: 1px solid #E2E6EC; border-radius: 8px;
-  padding: 0.8rem 0.9rem; }}
-.tr-step-n {{ display: inline-flex; width: 1.6rem; height: 1.6rem; border-radius: 50%;
-  background: {PRIMARY}; color: #FFFFFF; font-weight: 700; font-size: 0.85rem;
-  align-items: center; justify-content: center; }}
-.tr-step-title {{ font-weight: 600; color: #111827; margin: 0.4rem 0 0.2rem 0; }}
-.tr-step-text {{ color: #4B5563; font-size: 0.85rem; line-height: 1.45; }}
+  gap: 0 1.2rem; margin: 0.2rem 0 1.2rem 0; }}
+.tr-step {{ border-top: 2px solid {INK}; padding: 0.6rem 0 0.4rem 0; }}
+.tr-step-n {{ font-family: {SERIF}; font-size: 1.9rem; font-weight: 700; color: {PRIMARY};
+  line-height: 1; }}
+.tr-step-title {{ font-weight: 600; font-size: 1.05rem; margin: 0.35rem 0 0.2rem 0; }}
+.tr-step-text {{ color: {INK_SOFT}; font-size: 0.86rem; line-height: 1.5; }}
 /* Fin de page : l'étape suivante du parcours. */
-[class*="st-key-next_"] {{ background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px;
-  padding: 0.8rem 1rem; margin: 0.6rem 0 1rem 0; }}
-.tr-next-text {{ color: #1E3A8A; font-size: 0.95rem; }}
+[class*="st-key-next_"] {{ background: {PAPER_DARK}; border-left: 3px solid {PRIMARY};
+  border-radius: 0; padding: 0.8rem 1rem; margin: 1rem 0 1rem 0; }}
+.tr-next-text {{ color: {INK}; font-family: {SERIF}; font-size: 1.02rem; }}
 [class*="st-key-next_"] [data-testid="stPageLink"] a p {{ color: {PRIMARY} !important;
   font-weight: 600; }}
-/* Accueil : ce que fait le site, en une phrase, et la légende du signal. */
+/* Accueil : ce que fait le site, en une phrase (le chapeau), et la légende du signal. */
 .tr-welcome {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem;
-  margin: 0 0 0.9rem 0; }}
-.tr-welcome-text {{ flex: 1 1 32rem; color: #1F2937; font-size: 0.98rem; line-height: 1.5; }}
-.tr-legend {{ display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; color: #4B5563;
+  margin: 0 0 1rem 0; }}
+.tr-welcome-text {{ flex: 1 1 32rem; color: {INK}; font-family: {SERIF}; font-size: 1.15rem;
+  line-height: 1.5; }}
+.tr-legend {{ display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; color: {INK_SOFT};
   font-size: 0.82rem; }}
 .tr-legend span {{ display: inline-flex; align-items: center; gap: 0.35rem; }}
 /* Carte « Is the signal reliable? » sous la prochaine enchère. */
 .tr-trust {{ padding: 0 0.9rem 0.2rem 0.9rem; }}
-.tr-trust-row {{ display: flex; gap: 0.8rem; align-items: baseline; padding: 0.35rem 0;
-  font-size: 0.86rem; color: #374151; line-height: 1.45; }}
-.tr-trust-row + .tr-trust-row {{ border-top: 1px solid #F1F3F6; }}
-.tr-trust-value {{ font-size: 1.5rem; font-weight: 700; color: #111827; min-width: 3.6rem;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums; }}
-.tr-panel {{ background: #FFFFFF; border: 1px solid #E2E6EC; border-radius: 6px;
-  margin-bottom: 0.9rem; overflow-x: auto; }}
-.tr-panel-head {{ font-weight: 600; font-size: 1.05rem; padding: 0.7rem 0.9rem 0.5rem 0.9rem;
-  color: #111827; }}
-.tr-panel-note {{ color: #6B7280; font-size: 0.8rem; padding: 0.5rem 0.9rem 0.7rem 0.9rem; }}
+.tr-trust-row {{ display: flex; gap: 0.8rem; align-items: baseline; padding: 0.4rem 0;
+  font-size: 0.86rem; color: {INK_SOFT}; line-height: 1.45; }}
+.tr-trust-row + .tr-trust-row {{ border-top: 1px solid {RULE}; }}
+.tr-trust-value {{ font-family: {SERIF}; font-size: 1.7rem; font-weight: 700; color: {INK};
+  min-width: 3.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }}
+.tr-panel {{ background: {CARD}; border: 1px solid {RULE}; border-top: 2px solid {INK};
+  border-radius: 0; margin-bottom: 1rem; overflow-x: auto; }}
+.tr-panel-head {{ font-weight: 600; font-size: 1.15rem; padding: 0.65rem 0.9rem 0.45rem 0.9rem; }}
+.tr-panel-note {{ color: {MUTED}; font-size: 0.8rem; padding: 0.5rem 0.9rem 0.7rem 0.9rem; }}
 details.tr-help > summary {{ list-style: none; cursor: pointer; display: flex;
   justify-content: space-between; align-items: baseline; gap: 0.6rem; }}
 details.tr-help > summary::-webkit-details-marker {{ display: none; }}
-.tr-how {{ color: {PRIMARY}; font-size: 0.78rem; font-weight: 500; white-space: nowrap; }}
+.tr-how {{ color: {PRIMARY}; font-family: Inter, sans-serif; font-size: 0.75rem;
+  font-weight: 600; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.06em; }}
 .tr-how::before {{ content: "ⓘ "; }}
-details.tr-help[open] .tr-how {{ color: #6B7280; }}
+details.tr-help[open] .tr-how {{ color: {MUTED}; }}
 .tr-help-body {{ margin: 0 0.9rem 0.7rem 0.9rem; padding: 0.55rem 0.8rem 0.55rem 1.7rem;
-  background: #EFF6FF; border-radius: 4px; color: #1F2937; font-size: 0.82rem;
-  line-height: 1.45; }}
+  background: {PAPER_DARK}; border-left: 3px solid {PRIMARY}; color: {INK};
+  font-size: 0.82rem; line-height: 1.45; }}
 .tr-help-body li {{ margin: 0.15rem 0; font-size: 0.82rem !important; line-height: 1.45; }}
 [class*="st-key-panel"] .tr-panel-head {{ padding: 0 0 0.3rem 0; }}
 [class*="st-key-panel"] .tr-help-body {{ margin: 0.2rem 0 0.4rem 0; }}
-.tr-reading {{ font-size: 0.9rem; color: #1F2937; line-height: 1.5; margin-bottom: 0.5rem; }}
+.tr-reading {{ font-size: 0.92rem; color: {INK}; line-height: 1.55; margin-bottom: 0.5rem; }}
 .tr-reading .tr-tag {{ margin-right: 0.35rem; }}
-.tr-small {{ color: #6B7280; font-size: 0.8rem; line-height: 1.45; }}
-.tr-body {{ padding: 0 0.9rem 0.7rem 0.9rem; color: #1F2937; }}
-.tr-body p, .tr-body li {{ font-size: 0.9rem !important; line-height: 1.55; }}
+.tr-small {{ color: {MUTED}; font-size: 0.8rem; line-height: 1.45; }}
+.tr-body {{ padding: 0 0.9rem 0.7rem 0.9rem; color: {INK}; }}
+.tr-body p, .tr-body li {{ font-size: 0.92rem !important; line-height: 1.6; }}
 .tr-body p {{ margin: 0 0 0.3rem 0; }}
 .tr-body ul {{ margin: 0; padding-left: 1.2rem; }}
+/* Tableaux : sans fond, filet noir sous l'en-tête, filets fins entre les lignes. */
 table.tr-table {{ width: 100%; border-collapse: collapse; font-size: 0.88rem;
   font-variant-numeric: tabular-nums; }}
-table.tr-table th {{ background: #F3F5F8; color: #374151; font-weight: 600; font-size: 0.8rem;
-  padding: 0.45rem 0.55rem; border-top: 1px solid #E5E7EB; border-bottom: 1px solid #E5E7EB;
+table.tr-table th {{ background: {CARD}; color: {INK}; font-weight: 600; font-size: 0.72rem;
+  text-transform: uppercase; letter-spacing: 0.06em; padding: 0.5rem 0.55rem;
+  border-bottom: 1.5px solid {INK}; white-space: nowrap; }}
+table.tr-table td {{ padding: 0.45rem 0.55rem; border-bottom: 1px solid {RULE_SOFT};
   white-space: nowrap; }}
-table.tr-table td {{ padding: 0.42rem 0.55rem; border-bottom: 1px solid #F1F3F6;
-  white-space: nowrap; }}
+table.tr-table tbody tr:hover td {{ background: {PAPER}; }}
 table.tr-table td.tr-wrap {{ white-space: normal; }}
 .tr-scroll {{ max-height: 30rem; overflow-y: auto; }}
 .tr-scroll table.tr-table th {{ position: sticky; top: 0; z-index: 1; }}
@@ -256,35 +290,43 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 .tr-right {{ text-align: right; }}
 .tr-up {{ color: {UP}; }}
 .tr-down {{ color: {ALERT}; }}
-.tr-flat {{ color: #6B7280; }}
-.tr-tag {{ display: inline-block; padding: 0.1rem 0.45rem; border-radius: 3px;
-  font-size: 0.78rem; font-weight: 600; }}
-.tr-weak {{ background: #FDECEC; color: #B91C1C; }}
-.tr-strong {{ background: #E7F6EC; color: #166534; }}
-.tr-normal {{ background: #F1F3F5; color: #374151; }}
+.tr-flat {{ color: {MUTED}; }}
+.tr-tag {{ display: inline-block; padding: 0.1rem 0.45rem; border-radius: 2px;
+  font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }}
+.tr-weak {{ background: #F7E1DE; color: #8E1B13; }}
+.tr-strong {{ background: #DFEDE2; color: #1D5631; }}
+.tr-normal {{ background: #ECE7DD; color: {INK_SOFT}; }}
 .tr-grid {{ display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 4px;
   padding: 0 0.9rem 0.2rem 0.9rem; font-size: 0.82rem; font-variant-numeric: tabular-nums; }}
-.tr-grid .tr-cell {{ padding: 0.55rem 0.2rem; text-align: center; border-radius: 3px; }}
-.tr-grid .tr-label {{ padding: 0.55rem 0.2rem; color: #374151; font-weight: 500; }}
-.tr-grid .tr-colhead {{ text-align: center; color: #374151; font-weight: 600;
-  padding: 0.2rem 0; }}
-.tr-better {{ background: #DCF2E3; color: #14532D; }}
+.tr-grid .tr-cell {{ padding: 0.55rem 0.2rem; text-align: center; border-radius: 0; }}
+.tr-grid .tr-label {{ padding: 0.55rem 0.2rem; color: {INK}; font-weight: 500; }}
+.tr-grid .tr-colhead {{ text-align: center; color: {INK}; font-weight: 600; font-size: 0.72rem;
+  text-transform: uppercase; letter-spacing: 0.06em; padding: 0.2rem 0; }}
+.tr-better {{ background: #DFEDE2; color: #1D5631; }}
 .tr-better-text {{ color: {UP}; }}
 .tr-worse-text {{ color: {ALERT}; }}
-.tr-unclear-text {{ color: #374151; }}
-.tr-worse {{ background: #FBE3E3; color: #7F1D1D; }}
-.tr-unclear {{ background: #F1F3F5; color: #374151; }}
+.tr-unclear-text {{ color: {INK_SOFT}; }}
+.tr-worse {{ background: #F7E1DE; color: #8E1B13; }}
+.tr-unclear {{ background: #ECE7DD; color: {INK_SOFT}; }}
+/* Chiffres clés : grands, à empattements, séparés par des filets verticaux. */
 .tr-stats {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }}
 .tr-stats.tr-three {{ grid-template-columns: repeat(3, 1fr); }}
 .tr-stats.tr-three .tr-stat {{ padding-right: 0.3rem; }}
 .tr-stat {{ padding: 0.3rem 0.9rem 0.8rem 0.9rem; }}
-.tr-stat .tr-value {{ font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums; }}
-.tr-stat .tr-text {{ color: #6B7280; font-size: 0.82rem; line-height: 1.35; }}
+.tr-stat + .tr-stat {{ border-left: 1px solid {RULE}; }}
+.tr-stat .tr-value {{ font-family: {SERIF}; font-size: 2rem; font-weight: 700;
+  letter-spacing: -0.01em; color: {INK}; font-variant-numeric: tabular-nums; }}
+.tr-stat .tr-text {{ color: {INK_SOFT}; font-size: 0.82rem; line-height: 1.4; }}
 .tr-dot {{ display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%;
   margin-right: 0.45rem; }}
-[class*="st-key-panel"] {{ background: #FFFFFF; border: 1px solid #E2E6EC !important;
-  border-radius: 6px; }}
+[class*="st-key-panel"] {{ background: {CARD}; border: 1px solid {RULE} !important;
+  border-top: 2px solid {INK} !important; border-radius: 0; }}
+/* Composants de Streamlit dans le même esprit : coins droits, filets fins. */
+[data-testid="stExpander"] details {{ border-radius: 0; border-color: {RULE};
+  background: {CARD}; }}
+[data-testid="stExpander"] summary p {{ font-family: {SERIF} !important; font-size: 1.02rem;
+  font-weight: 600; color: {INK}; }}
+[data-testid="stPopover"] button, [data-testid="stBaseButton-secondary"] {{ border-radius: 2px; }}
 @media (max-width: 1240px) {{
   .st-key-home_grid [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap; }}
   .st-key-home_grid [data-testid="stColumn"] {{ flex: 1 1 100% !important; min-width: 100%; }}
@@ -293,8 +335,8 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   table.tr-table td, table.tr-table th {{ padding: 0.4rem 0.5rem; }}
   /* Téléphone : un en-tête court, onglets sur une ligne que l'on fait défiler au doigt. */
   .tr-topline .tr-tagline {{ display: none; }}
-  .tr-topline .tr-meta {{ font-size: 0.78rem; }}
-  .st-key-topbar {{ padding: 0.5rem 0.7rem 0.1rem 0.7rem; }}
+  .tr-topline .tr-brand {{ font-size: 1.6rem; }}
+  .tr-topline .tr-meta {{ font-size: 0.7rem; }}
   .st-key-topbar [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; gap: 0.5rem; }}
   .st-key-topbar [data-testid="stColumn"] {{ min-width: 0 !important; }}
   .st-key-topbar [data-testid="stColumn"]:last-child {{ flex: 0 0 auto !important;
@@ -302,7 +344,9 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   .st-key-topbar [data-testid="stColumn"]:last-child button p {{ display: none; }}
   .st-key-topnav {{ flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }}
   .st-key-topnav::-webkit-scrollbar {{ display: none; }}
-  .tr-welcome-text {{ font-size: 0.92rem; }}
+  .tr-welcome-text {{ font-size: 1rem; }}
+  .tr-hero .tr-when {{ font-size: 1.8rem; }}
+  .tr-stat + .tr-stat {{ border-left: none; }}
 }}
 </style>
 """
@@ -317,7 +361,7 @@ def page_style() -> None:
 # et une barre en pointillés pour la prévision.
 LOGO = (
     '<svg class="tr-logo" aria-label="CoverCast logo" width="30" height="30" viewBox="0 0 76 76">'
-    '<rect x="0" y="0" width="76" height="76" rx="18" fill="#2563EB"/>'
+    '<rect x="0" y="0" width="76" height="76" rx="18" fill="#1A1A1A"/>'
     '<rect x="15" y="40" width="12" height="22" rx="2" fill="#FFFFFF"/>'
     '<rect x="32" y="28" width="12" height="34" rx="2" fill="#FFFFFF"/>'
     '<rect x="50.5" y="17.5" width="11" height="43" rx="2" fill="none" stroke="#FFFFFF"'
