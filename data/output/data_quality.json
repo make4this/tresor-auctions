@@ -65,10 +65,12 @@
       "last_date": "2026-10-22",
       "last_published": "2026-10-22",
       "business_days_since_last": 32,
-      "alerts": [
+      "alerts": [],
+      "status": "orange",
+      "relayed_by_treasurydirect": "Fiscal Data n'a plus de résultat depuis le 2026-10-22 ; TreasuryDirect couvre sans trou du 2026-05-18 au 2026-12-08",
+      "warnings": [
         "dernière donnée du 2026-10-22 : 32 jours ouvrés de retard"
-      ],
-      "status": "rouge"
+      ]
     },
     "treasurydirect_recent": {
       "rows": 168,
@@ -3464,9 +3466,9 @@
     "warnings": [],
     "status": "vert"
   },
-  "alerts": [
-    "fiscaldata_auctions : dernière donnée du 2026-10-22 : 32 jours ouvrés de retard"
+  "alerts": [],
+  "warnings": [
+    "fiscaldata_auctions : Fiscal Data n'a plus de résultat depuis le 2026-10-22 ; TreasuryDirect couvre sans trou du 2026-05-18 au 2026-12-08"
   ],
-  "warnings": [],
-  "status": "rouge"
+  "status": "orange"
 }

@@ -286,6 +286,31 @@ def check_market(market: pd.DataFrame, today: date) -> dict[str, Any]:
     }
 
 
+def relay_by_treasurydirect(report_sources: dict[str, dict[str, Any]], today: date) -> str | None:
+    """Fiscal Data en retard, mais TreasuryDirect prend le relais sans trou : un avertissement.
+
+    Les résultats récents viennent de TreasuryDirect quand Fiscal Data tarde (les deux sont du
+    Trésor). Le retard de Fiscal Data n'est grave que si TreasuryDirect ne couvre pas la période
+    depuis sa dernière donnée, ou n'est plus à jour lui-même : l'alerte reste alors rouge.
+    """
+    fiscal = report_sources.get("fiscaldata_auctions")
+    recent = report_sources.get("treasurydirect_recent")
+    if not fiscal or not recent or not fiscal["alerts"] or recent["alerts"]:
+        return None
+    # Seul le retard est compensé : une baisse du nombre de lignes reste une vraie alerte.
+    if not all(alert.startswith("dernière donnée") for alert in fiscal["alerts"]):
+        return None
+    fiscal_last = pd.Timestamp(fiscal["last_date"])
+    covered_from = pd.Timestamp(recent["first_date"])
+    up_to_date = recent["business_days_since_last"] <= MAX_DELAY_BUSINESS_DAYS
+    if covered_from > fiscal_last or not up_to_date:
+        return None
+    return (
+        f"Fiscal Data n'a plus de résultat depuis le {fiscal_last:%Y-%m-%d} ; TreasuryDirect"
+        f" couvre sans trou du {covered_from:%Y-%m-%d} au {recent['last_date']}"
+    )
+
+
 def run_checks(
     raw_tables: Mapping[str, pd.DataFrame],
     sources: Sequence[RawSource],
@@ -308,11 +333,21 @@ def run_checks(
         "auctions": check_auctions(auctions, today, recent_without_results),
         "market": check_market(market, today),
     }
+    relay = relay_by_treasurydirect(report_sources, today)
+    if relay is not None:  # retard compensé : avertissement, plus alerte
+        report_sources["fiscaldata_auctions"]["relayed_by_treasurydirect"] = relay
+        report_sources["fiscaldata_auctions"]["warnings"] = report_sources["fiscaldata_auctions"][
+            "alerts"
+        ]
+        report_sources["fiscaldata_auctions"]["alerts"] = []
+        report_sources["fiscaldata_auctions"]["status"] = "orange"
     alerts = [
         f"{name} : {alert}" for name, part in report_sources.items() for alert in part["alerts"]
     ]
     alerts += [f"{name} : {alert}" for name, part in sections.items() for alert in part["alerts"]]
     warnings = [f"{name} : {w}" for name, part in sections.items() for w in part["warnings"]]
+    if relay is not None:
+        warnings.append(f"fiscaldata_auctions : {relay}")
     return {
         "today_new_york": today.isoformat(),
         "sources": report_sources,

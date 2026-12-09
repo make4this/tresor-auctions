@@ -1564,3 +1564,11 @@ L'aide « How to read » explique ces réglages.
 **Résultats (2014-2026)** : 64 combinaisons triées (8 groupes × 2 familles × 4 cibles), 22 survivantes. Confirmées avec les 5 modèles, les gains se réduisent (les arbres diluent les nouvelles variables) et **aucun ne tient après la correction de Holm** (meilleure probabilité corrigée : 0,25). Six restent « prometteuses » (intervalle à 90 % entièrement positif), dont les surprises récentes sur la part des indirects des notes et bonds (+1,59 point [+0,76 ; +2,54], 10 années sur 13) et la part des fonds pour la part des dealers des notes et bonds (+2,32 points [+0,74 ; +4,37]). Le modèle du site ne change pas.
 
 **Corrigé en route :** le calcul de la taille rapportée à l'année écoulée était une boucle lente (3,5 s par construction des variables) : vectorisé, mêmes valeurs, construction complète en 2 s.
+
+## Fausse alerte rouge du passage du soir (9 décembre 2026)
+
+**Ma demande :** je reçois des e-mails d'erreur de GitHub ; corriger ces erreurs.
+
+**Diagnostic du LLM :** les passages du 8 et du 9 décembre ont tout réussi (téléchargement, prévisions, modèles, données enregistrées) ; seule la dernière étape, « Signaler un problème à corriger », passait en rouge, parce que le contrôle qualité était rouge : Fiscal Data n'a publié aucune enchère depuis le 22 octobre (32 jours ouvrés de retard, pour une tolérance de 30). Vérifié directement sur l'API du Trésor : c'est un arrêt de la source, pas un bug du projet. Aucun résultat ne manquait : TreasuryDirect couvre les enchères sans trou depuis le 18 mai (5 à 10 enchères chaque semaine jusqu'au 8 décembre).
+
+**Correction :** quand Fiscal Data est seulement en retard et que TreasuryDirect couvre, sans trou, toute la période depuis sa dernière donnée tout en restant à jour, l'alerte devient un avertissement (orange) qui le dit. Elle reste rouge s'il y a un trou, si TreasuryDirect est lui-même en retard, ou si Fiscal Data perd des lignes. Tests ajoutés pour les quatre cas.

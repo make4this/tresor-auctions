@@ -199,3 +199,39 @@ def test_series_ended_by_its_producer_is_not_flagged_as_stale() -> None:
     result = checks.check_market(market_series("fred_dtwexb", dates), TODAY)
 
     assert result["status"] == "vert"
+
+
+def _source(first: str, last: str, delay: int, alerts: list[str]) -> dict:
+    return {"first_date": first, "last_date": last, "business_days_since_last": delay,
+            "alerts": alerts, "status": "rouge" if alerts else "vert"}  # fmt: skip
+
+
+def test_a_late_fiscal_data_relayed_by_treasurydirect_is_only_a_warning() -> None:
+    late = ["dernière donnée du 2026-10-22 : 32 jours ouvrés de retard"]
+    sources = {
+        "fiscaldata_auctions": _source("2000-01-04", "2026-10-22", 32, late),
+        "treasurydirect_recent": _source("2026-05-18", "2026-12-08", 1, []),
+    }
+
+    message = checks.relay_by_treasurydirect(sources, date(2026, 12, 9))
+
+    assert message is not None and "2026-05-18" in message
+
+
+def test_a_gap_or_a_late_treasurydirect_keeps_the_alert() -> None:
+    late = ["dernière donnée du 2026-10-22 : 32 jours ouvrés de retard"]
+    gap = {
+        "fiscaldata_auctions": _source("2000-01-04", "2026-10-22", 32, late),
+        "treasurydirect_recent": _source("2026-11-02", "2026-12-08", 1, []),  # trou
+    }
+    stale = {
+        "fiscaldata_auctions": _source("2000-01-04", "2026-10-22", 32, late),
+        "treasurydirect_recent": _source("2026-05-18", "2026-11-20", 12, []),
+    }
+    dropped = {
+        "fiscaldata_auctions": _source("2000-01-04", "2026-10-22", 32, [*late, "2025 : 10 lignes"]),
+        "treasurydirect_recent": _source("2026-05-18", "2026-12-08", 1, []),
+    }
+
+    for sources in (gap, stale, dropped):
+        assert checks.relay_by_treasurydirect(sources, date(2026, 12, 9)) is None

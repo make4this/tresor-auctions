@@ -4,7 +4,7 @@ Tous les chiffres du rapport et de l'oral, recalculés depuis les fichiers de `d
 
 Les chiffres marqués « du jour » changent chaque soir avec le passage automatique. Les chiffres marqués « figé » ne changent que si l'on relance `python -m tresor.pipeline --backtest --strategy` (ou `--new-data` pour les nouvelles données).
 
-Données utilisées : contrôle qualité du 06/12/2026 (date de New York), dernière prévision le 05/12/2026 à 04:24 UTC.
+Données utilisées : contrôle qualité du 09/12/2026 (date de New York), dernière prévision le 09/12/2026 à 07:44 UTC.
 
 **Petit glossaire.**
 
@@ -24,19 +24,19 @@ Données utilisées : contrôle qualité du 06/12/2026 (date de New York), derni
 |---|---|---|---|---|
 | Tables brutes collectées (Trésor américain, Fed de New York, FRED, CFTC, CBOE, Bundesbank, ministère des Finances du Japon) | 17 | du jour | [data_quality.json](../data/output/data_quality.json) | nombre d'entrées de sources |
 | Enchères reçues de Fiscal Data (depuis 2000) | 7 905 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_in.fiscaldata |
-| Résultats récents reçus de TreasuryDirect | 163 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_in.treasurydirect |
-| Enchères annoncées reçues de TreasuryDirect (calendrier) | 12 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_in.treasurydirect_upcoming |
+| Résultats récents reçus de TreasuryDirect | 168 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_in.treasurydirect |
+| Enchères annoncées reçues de TreasuryDirect (calendrier) | 7 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_in.treasurydirect_upcoming |
 | Enchères présentes dans Fiscal Data et TreasuryDirect, fusionnées | 108 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.duplicates_removed |
 | Enchères exclues au total | 13 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | somme des auctions.excluded.*.rows |
 | dont petites émissions hors calendrier (moins de 1 Md$) | 12 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.excluded.petite_emission_hors_calendrier.rows |
 | Enchères gardées après nettoyage, annoncées comprises | 7 959 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_out |
-| dont enchères annoncées, pas encore réalisées | 12 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_out_by_status.upcoming |
+| dont enchères annoncées, pas encore réalisées | 7 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_out_by_status.upcoming |
 | dont bills | 5 127 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_out_by_family.bill |
 | dont notes et bonds | 1 653 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | auctions.rows_out_by_family.nominal_coupon |
 | dont TIPS, FRN et CMB (non modélisés) | 1 179 | du jour | [cleaning_report.json](../data/output/cleaning_report.json) | somme des autres familles de auctions.rows_out_by_family |
-| Échantillon des modèles : bills, notes et bonds réalisés depuis 2009 | 5 142 | du jour | [features.parquet](../data/clean/features.parquet) | lignes de model_sample (status=completed, depuis 2009), family ∈ [bill, nominal_coupon] |
-| dont bills dans l'échantillon des modèles | 3 776 | du jour | [features.parquet](../data/clean/features.parquet) | même calcul, family=bill |
-| dont notes et bonds dans l'échantillon des modèles | 1 366 | du jour | [features.parquet](../data/clean/features.parquet) | même calcul, family=nominal_coupon |
+| Échantillon des modèles : bills, notes et bonds réalisés depuis 2009 | 5 147 | du jour | [features.parquet](../data/clean/features.parquet) | lignes de model_sample (status=completed, depuis 2009), family ∈ [bill, nominal_coupon] |
+| dont bills dans l'échantillon des modèles | 3 779 | du jour | [features.parquet](../data/clean/features.parquet) | même calcul, family=bill |
+| dont notes et bonds dans l'échantillon des modèles | 1 368 | du jour | [features.parquet](../data/clean/features.parquet) | même calcul, family=nominal_coupon |
 | Variables explicatives point-in-time de chaque modèle | 46 | figé | [feature_importance.csv](../data/output/feature_importance.csv) | variables distinctes (le même nombre pour chaque famille, cible et modèle) |
 | dont variables des nouvelles sources (dealers, CFTC, liquidité) | 9 | figé | [feature_importance.csv](../data/output/feature_importance.csv) | variables distinctes dont group ∈ ['liquidity', 'positioning'] |
 
@@ -51,7 +51,7 @@ Données utilisées : contrôle qualité du 06/12/2026 (date de New York), derni
 | Délai médian de publication, CFTC : positions sur les futures | 3 j (9 sur 10 : 6 j) | du jour | [market.parquet](../data/clean/market.parquet) | available_at − date en jours, depuis 2014 ; médiane (9e décile) |
 | Délai médian de publication, New York Fed : positions des dealers | 8 j (9 sur 10 : 8 j) | du jour | [market.parquet](../data/clean/market.parquet) | available_at − date en jours, depuis 2014 ; médiane (9e décile) |
 | Délai médian de publication, FRED : autres séries | 1 j (9 sur 10 : 3 j) | du jour | [market.parquet](../data/clean/market.parquet) | available_at − date en jours, depuis 2014 ; médiane (9e décile) |
-| Délai médian de publication, FRED : indice dollar | 6 j (9 sur 10 : 1 167 j) | du jour | [market.parquet](../data/clean/market.parquet) | available_at − date en jours, depuis 2014 ; médiane (9e décile) |
+| Délai médian de publication, FRED : indice dollar | 6 j (9 sur 10 : 1 166 j) | du jour | [market.parquet](../data/clean/market.parquet) | available_at − date en jours, depuis 2014 ; médiane (9e décile) |
 
 ## Validation walk-forward (`--backtest`)
 
@@ -155,7 +155,7 @@ Données utilisées : contrôle qualité du 06/12/2026 (date de New York), derni
 
 | Chiffre | Valeur | Nature | Fichier | Calcul |
 |---|---|---|---|---|
-| Enchères à venir prévues au dernier passage (bills, notes et bonds) | 12 | du jour | [live_status.json](../data/output/live_status.json) | upcoming_auctions |
+| Enchères à venir prévues au dernier passage (bills, notes et bonds) | 6 | du jour | [live_status.json](../data/output/live_status.json) | upcoming_auctions |
 | Lignes du journal des prévisions | 840 | du jour | [predictions_log.parquet](../data/output/predictions_log.parquet) | nombre de lignes |
-| Enchères du journal déjà figées (jour de l'enchère atteint) | 23 | du jour | [predictions_log.parquet](../data/output/predictions_log.parquet) | enchères distinctes dont auction_date ≤ today_new_york de live_status.json |
-| Enchères du journal dont le résultat est publié | 23 | du jour | [live_tracking.parquet](../data/output/live_tracking.parquet) | enchères distinctes dont status=realisee |
+| Enchères du journal déjà figées (jour de l'enchère atteint) | 29 | du jour | [predictions_log.parquet](../data/output/predictions_log.parquet) | enchères distinctes dont auction_date ≤ today_new_york de live_status.json |
+| Enchères du journal dont le résultat est publié | 28 | du jour | [live_tracking.parquet](../data/output/live_tracking.parquet) | enchères distinctes dont status=realisee |
