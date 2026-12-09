@@ -853,3 +853,89 @@ def column_guide(frame: pd.DataFrame, meanings: dict[str, str]) -> pd.DataFrame:
                 meaning = "–"
         rows.append({"column": column, "meaning": meaning})
     return pd.DataFrame(rows, columns=["column", "meaning"])
+
+
+# --- Jeu « Beat the model » -----------------------------------------------------------------
+# Le visiteur voit une vraie enchère passée (notes et bonds) avec ce qui était connu la veille,
+# devine le bid-to-cover, puis découvre le résultat et la prévision du modèle faite à l'époque
+# (backtest : le modèle n'avait appris que sur les trimestres précédents).
+
+GAME_ROUNDS = 10
+GAME_YOU, GAME_MODEL, GAME_TIE = "you", "model", "tie"
+GAME_CLUES = (
+    "btc_lag1",
+    "btc_lag2",
+    "btc_lag3",
+    "offering_amt",
+    "offering_estimated",
+    "offering_change",
+    "is_reopening",
+    "vix",
+    "rate_level",
+    "rate_chg_since_announce",
+)
+
+
+def game_pool(backtest: pd.DataFrame, features: pd.DataFrame) -> pd.DataFrame:
+    """Enchères jouables : notes et bonds du backtest (moyenne des 5, bid-to-cover), avec les
+    indices connus la veille. Une enchère sans ses 3 résultats précédents n'est pas jouable."""
+    data = backtest[
+        (backtest["model"] == md.ENSEMBLE)
+        & (backtest["target"] == "btc")
+        & (backtest["feature_set"] == "toutes")
+        & (backtest["family"] == "nominal_coupon")
+    ].dropna(subset=["actual", "prediction", "mean3"])
+    clues = features[["cusip", "auction_date", *GAME_CLUES]]
+    pool = data.merge(clues, on=["cusip", "auction_date"], how="inner")
+    pool = pool.dropna(subset=["btc_lag1", "btc_lag2", "btc_lag3"])
+    keep = ["cusip", "auction_date", "family", "maturity_bucket", "actual", "prediction", "mean3"]
+    return pool[keep + list(GAME_CLUES)].sort_values(["auction_date", "cusip"], ignore_index=True)
+
+
+def game_draw(pool: pd.DataFrame, seed: int, rounds: int = GAME_ROUNDS) -> pd.DataFrame:
+    """Les enchères d'une partie, tirées au hasard sans remise (même graine, même partie)."""
+    rng = np.random.default_rng(seed)
+    picked = rng.choice(len(pool), size=min(rounds, len(pool)), replace=False)
+    return pool.iloc[picked].reset_index(drop=True)
+
+
+def game_round(guess: float, row: pd.Series) -> dict[str, object]:
+    """Résultat d'une manche : les erreurs (arrondies à 2 décimales, comme affichées) du joueur,
+    du modèle et de la règle simple, et le vainqueur entre le joueur et le modèle."""
+    you = round(abs(float(guess) - float(row["actual"])), 2)
+    model = round(abs(float(row["prediction"]) - float(row["actual"])), 2)
+    rule = round(abs(float(row["mean3"]) - float(row["actual"])), 2)
+    winner = GAME_YOU if you < model else GAME_MODEL if model < you else GAME_TIE
+    return {"guess": guess, "you": you, "model": model, "rule": rule, "winner": winner}
+
+
+def game_summary(results: list[dict[str, object]]) -> dict[str, object]:
+    """Bilan d'une partie : manches gagnées, perdues, nulles, erreur moyenne de chacun et un
+    verdict en une phrase."""
+    if not results:
+        return {"wins": 0, "losses": 0, "ties": 0, "you": np.nan, "model": np.nan,
+                "rule": np.nan, "verdict": "No auction played yet."}  # fmt: skip
+    frame = pd.DataFrame(results)
+    wins = int((frame["winner"] == GAME_YOU).sum())
+    losses = int((frame["winner"] == GAME_MODEL).sum())
+    you, model, rule = (float(frame[name].mean()) for name in ("you", "model", "rule"))
+    if wins > losses:
+        verdict = "You beat the model. Treasury desks are hiring."
+    elif wins < losses:
+        verdict = "The model wins this one. Demand is harder to call than it looks."
+    else:
+        verdict = "A draw: you read the auctions as well as the model."
+    return {"wins": wins, "losses": losses, "ties": len(frame) - wins - losses, "you": you,
+            "model": model, "rule": rule, "verdict": verdict}  # fmt: skip
+
+
+def game_history(auctions: pd.DataFrame, row: pd.Series, count: int = 8) -> pd.DataFrame:
+    """Les `count` derniers bid-to-cover de la même maturité avant l'enchère jouée (connus la
+    veille), du plus ancien au plus récent."""
+    past = auctions[
+        (auctions["family"] == row["family"])
+        & (auctions["maturity_bucket"] == row["maturity_bucket"])
+        & (auctions["auction_date"] < row["auction_date"])
+    ].dropna(subset=["btc"])
+    past = past.sort_values("auction_date", kind="stable").tail(count)
+    return past[["auction_date", "btc"]].reset_index(drop=True)

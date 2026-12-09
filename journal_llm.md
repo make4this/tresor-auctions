@@ -1609,3 +1609,11 @@ Dates de publication prudentes : le surlendemain pour le premier, le mercredi qu
 **Écarté :** GDELT (articles de presse mondiale, avec leur ton, horodatés à la minute) aurait permis une mesure propre aux enchères du Trésor ; son API a refusé toutes les requêtes (limite de débit), donc inutilisable pour la collecte du soir.
 
 **Design, choix validé avec moi : style « journal financier ».** Fond crème, titres à empattements (Source Serif), encre presque noire, filets fins à la place des ombres, un seul accent bleu encre pour les liens ; rouge et vert restent réservés au signal. En-tête comme le titre d'un journal (nom, date de mise à jour, filet double, rubriques en petites capitales) ; la prochaine enchère devient la « une », avec un filet épais en haut et la date en grand. Vérifié sur les 4 pages, sur ordinateur et sur téléphone.
+
+## Un jeu : « Beat the model » (9 décembre 2026)
+
+**Ma demande :** ajouter quelque chose comme un jeu. Parmi trois idées proposées par le LLM (battre le modèle sur des enchères passées, parier sur la prochaine enchère, quiz), j'ai choisi la première.
+
+**Ce qui a été fait :** une cinquième page. Dix vraies enchères de notes et bonds (2014-2026), tirées au hasard, une à la fois. Le visiteur voit ce qui était connu la veille : les 3 derniers bid-to-cover, le montant offert et sa variation, le VIX, le mouvement du taux depuis l'annonce, et un graphique des 8 dernières enchères de la maturité. Il devine le bid-to-cover, puis découvre le résultat, la prévision faite à l'époque par le modèle (celle du backtest, apprise seulement sur les trimestres précédents) et la règle simple. Le plus proche gagne la manche ; à la fin, le score et l'erreur moyenne de chacun.
+
+**Choix :** rien n'est enregistré côté serveur (l'état de la partie reste dans la session du navigateur) ; la valeur proposée au départ est la règle simple, ce que le bilan dit, car la garder bat souvent le modèle : son avance est petite, et le jeu le montre honnêtement. Logique du jeu dans `app_data` (testée sans Streamlit), page dans `app/vues/jeu.py`, une partie complète jouée par les tests et dans le navigateur, sur ordinateur et sur téléphone.

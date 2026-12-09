@@ -24,12 +24,14 @@ from tresor.app_ui import page_style, top_bar  # noqa: E402
 
 st.set_page_config(page_title="CoverCast · US Treasury auctions", page_icon="📈", layout="wide")
 
-# Quatre pages, dans l'ordre des questions d'un visiteur : quelles enchères arrivent, est-ce que
-# ça marche, comment ça marche, d'où viennent les données. Les anciennes pages détaillées
-# (suivi, scores, historique, qualité) sont affichées dans ces pages, à la demande.
+# Cinq pages, dans l'ordre des questions d'un visiteur : quelles enchères arrivent, est-ce que
+# ça marche (puis le jeu, pour essayer soi-même), comment ça marche, d'où viennent les données.
+# Les anciennes pages détaillées (suivi, scores, historique, qualité) sont affichées dans ces
+# pages, à la demande.
 PAGES = [
     st.Page("vues/accueil.py", title="This week", default=True),
     st.Page("vues/fiabilite.py", title="Does it work?"),
+    st.Page("vues/jeu.py", title="Beat the model"),
     st.Page("vues/methodologie.py", title="How it works"),
     st.Page("vues/donnees.py", title="Data"),
 ]

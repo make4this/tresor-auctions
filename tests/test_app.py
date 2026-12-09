@@ -20,10 +20,11 @@ from tresor.config import CLEAN_DIR, OUTPUT_DIR
 from tresor.formats import en
 
 APP = Path(__file__).resolve().parents[1] / "app"
-# Les quatre pages du menu, puis les pages détaillées qu'elles affichent à la demande (chacune
+# Les cinq pages du menu, puis les pages détaillées qu'elles affichent à la demande (chacune
 # tourne aussi seule).
 PAGES = {
     "fiabilite": "Does it work?",
+    "jeu": "Beat the model",
     "methodologie": "How it works",
     "donnees": "Data",
     "prochaines": "Upcoming auctions",
@@ -588,7 +589,25 @@ def test_the_site_header_links_every_page_and_marks_the_current_one() -> None:
     app = main().run()
 
     links = [link.label for link in app.get("page_link")]
-    assert links[:4] == ["This week", "Does it work?", "How it works", "Data"]
+    assert links[:5] == ["This week", "Does it work?", "Beat the model", "How it works", "Data"]
     html = home_html(app)
     assert "Every weekday evening, CoverCast forecasts" in html  # phrase d'accueil
     assert "Is the signal reliable?" in html
+
+
+def test_a_full_game_of_beat_the_model() -> None:
+    app = page("jeu").run()
+    assert not app.exception, app.exception
+    assert "Auction 1 of 10" in " ".join(m.value for m in app.markdown)
+    for _ in range(10):
+        app.number_input[0].set_value(2.5)
+        next(b for b in app.button if b.label == "Lock in my guess").click().run()
+        assert not app.exception, app.exception
+        assert any("The result" in m.value for m in app.markdown)
+        label = next(b.label for b in app.button if b.label in ("Next auction", "See my score"))
+        next(b for b in app.button if b.label == label).click().run()
+    assert not app.exception, app.exception
+    html = " ".join(m.value for m in app.markdown)
+    assert "your average miss" in html and "Closest" in html
+    next(b for b in app.button if b.label == "Play again").click().run()
+    assert "Auction 1 of 10" in " ".join(m.value for m in app.markdown)
