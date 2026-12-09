@@ -24,16 +24,14 @@ from tresor.app_ui import page_style, top_bar  # noqa: E402
 
 st.set_page_config(page_title="CoverCast · US Treasury auctions", page_icon="📈", layout="wide")
 
-# Pages du site, dans l'ordre des onglets : l'accueil d'abord, puis les pages détaillées.
+# Quatre pages, dans l'ordre des questions d'un visiteur : quelles enchères arrivent, est-ce que
+# ça marche, comment ça marche, d'où viennent les données. Les anciennes pages détaillées
+# (suivi, scores, historique, qualité) sont affichées dans ces pages, à la demande.
 PAGES = [
-    st.Page("vues/accueil.py", title="Home", default=True),
-    st.Page("vues/prochaines.py", title="Upcoming auctions"),
-    st.Page("vues/suivi.py", title="Live track record"),
-    st.Page("vues/backtest.py", title="Model performance"),
-    st.Page("vues/explorer.py", title="History"),
-    st.Page("vues/donnees.py", title="Dataset"),
-    st.Page("vues/qualite.py", title="Data quality"),
-    st.Page("vues/methodologie.py", title="Methodology"),
+    st.Page("vues/accueil.py", title="This week", default=True),
+    st.Page("vues/fiabilite.py", title="Does it work?"),
+    st.Page("vues/methodologie.py", title="How it works"),
+    st.Page("vues/donnees.py", title="Data"),
 ]
 
 # Les onglets sont dessinés dans le bandeau du site (app_ui.top_bar), pas par Streamlit.

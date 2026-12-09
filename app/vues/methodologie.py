@@ -21,8 +21,30 @@ loss_all = en(-summary.loc[("2014-2026", "strategie"), "mean_bp"], 1)
 loss_recent = en(-summary.loc[("2020-2026", "strategie"), "mean_bp"], 1)
 
 ui.page_header(
-    "Methodology",
-    "How the forecasts are made and tested, what they show, and their limits.",
+    "How it works",
+    "Five steps, every weekday evening. The details, the limits and a glossary follow.",
+)
+STEPS = [
+    ("Collect", "Free public data: auction results, yields, Fed and Treasury figures, market"
+                " positioning (17 tables)."),
+    ("Keep only the past", "Each number carries the date it became public; a forecast only uses"
+                           " what was public the evening before the auction."),
+    ("Learn", "Five models (Ridge, Lasso, ElasticNet, Random Forest, LightGBM) learn from every"
+              " past auction since 2009; their average is the forecast."),
+    ("Compare", "The forecast bid-to-cover is compared with the usual level: the average of the"
+                " last 3 auctions of the same maturity."),
+    ("Flag", f"{ad.WEAK.capitalize()} if the forecast is at least 0.08 below usual,"
+             f" {ad.STRONG} if 0.08 above, otherwise {ad.NORMAL}."),
+]  # fmt: skip
+st.markdown(
+    '<div class="tr-steps">'
+    + "".join(
+        f'<div class="tr-step"><div class="tr-step-n">{i}</div><div class="tr-step-title">'
+        f'{escape(title)}</div><div class="tr-step-text">{escape(text)}</div></div>'
+        for i, (title, text) in enumerate(STEPS, start=1)
+    )
+    + "</div>",
+    unsafe_allow_html=True,
 )
 
 
@@ -60,7 +82,9 @@ SECTIONS = [
             "<b>Collected and tested, not in the model</b>: foreign central banks' Treasuries"
             " held at the Fed and the dates of inflation and jobs releases (FRED), the dates of"
             " Fed decisions (federalreserve.gov), German (Bundesbank) and Japanese (Ministry of"
-            " Finance) 10-year yields.",
+            " Finance) 10-year yields, Treasury volatility (Cboe VXTLT), the ACM term premium"
+            " (New York Fed) and the buyer mix at past auctions (Treasury). See the research"
+            " notes at the bottom.",
         ],
     ),
     section(
@@ -224,14 +248,18 @@ def screened_panel() -> str | None:
     return ui.panel("Other ideas screened (December 2026)", body, note)
 
 
-for panel in (new_data_panel(), screened_panel()):
-    if panel is not None:
-        st.markdown(panel, unsafe_allow_html=True)
-
 st.markdown(
     section(
         "Glossary",
         [
+            "<b>Bid-to-cover</b>: amount bid ÷ amount sold; 2.5 means investors asked for 2.5"
+            " times what was sold. Low = weak demand.",
+            "<b>Usual level</b>: the average bid-to-cover of the last 3 auctions of the same"
+            " maturity, the simple rule the forecast must beat.",
+            "<b>Bills / notes and bonds</b>: Treasury debt of 4 to 52 weeks / of 2 to 30 years.",
+            "<b>Dealer share</b>: what the primary dealers, banks required to bid, end up buying;"
+            " <b>indirect share</b>: bidders such as foreign central banks and funds.",
+            "<b>Tail</b>: the auction yield minus the market yield of the day before.",
             "<b>bp</b>: basis point, 0.01 percentage point of yield.",
             "<b>R² against the last-3 average</b>: 1 − (model squared error / squared error of"
             " the last-3 average); above 0, the model does better.",
@@ -242,4 +270,20 @@ st.markdown(
         ],
     ),
     unsafe_allow_html=True,
+)
+
+# --- Recherche : les données testées et écartées, repliées pour ne pas noyer l'essentiel -------
+with st.expander("Research notes: new data tested, none added so far"):
+    ui.small(
+        "Each idea is added to the site's model and tested on the same auctions; it joins only"
+        " if the gain holds after correcting for the number of ideas tried."
+    )
+    for panel in (new_data_panel(), screened_panel()):
+        if panel is not None:
+            st.markdown(panel, unsafe_allow_html=True)
+
+ui.next_step(
+    "vues/donnees.py",
+    "Data",
+    "Download the database, and check that every source is up to date.",
 )

@@ -20,14 +20,17 @@ from tresor.config import CLEAN_DIR, OUTPUT_DIR
 from tresor.formats import en
 
 APP = Path(__file__).resolve().parents[1] / "app"
+# Les quatre pages du menu, puis les pages détaillées qu'elles affichent à la demande (chacune
+# tourne aussi seule).
 PAGES = {
+    "fiabilite": "Does it work?",
+    "methodologie": "How it works",
+    "donnees": "Data",
     "prochaines": "Upcoming auctions",
     "suivi": "Live track record",
     "backtest": "Model performance",
     "explorer": "History",
-    "donnees": "Dataset",
     "qualite": "Data quality",
-    "methodologie": "Methodology",
 }
 TODAY = pd.Timestamp("2026-11-13")
 pytestmark = pytest.mark.skipif(
@@ -93,7 +96,7 @@ def html_table(app: AppTest, title: str) -> pd.DataFrame:
     return pd.DataFrame(rows[1:], columns=rows[0])
 
 
-def test_the_home_page_lists_the_next_upcoming_auctions(today: pd.Timestamp) -> None:
+def test_the_home_page_lists_every_upcoming_auction_once(today: pd.Timestamp) -> None:
     log = pd.read_parquet(OUTPUT_DIR / "predictions_log.parquet")
     auctions = pd.read_parquet(CLEAN_DIR / "auctions.parquet")
     upcoming = ad.upcoming_table(log, auctions, today)
@@ -103,8 +106,8 @@ def test_the_home_page_lists_the_next_upcoming_auctions(today: pd.Timestamp) -> 
     panel = html.split("Upcoming auctions", 1)[1].split("</table>", 1)[0]
 
     assert not app.exception, app.exception
-    assert panel.count("<tr>") == min(10, len(upcoming)) + 1  # en-tête et 10 enchères au plus
-    for row in upcoming.head(10).itertuples():
+    assert panel.count("<tr>") == len(upcoming) + 1  # en-tête et toutes les enchères
+    for row in upcoming.itertuples():
         assert f"<b>{row.title}</b>" in panel
         assert app_ui.signed_number(row.gap_btc, 3) in panel
     counts = ad.demand_counts(upcoming)
@@ -116,8 +119,7 @@ def test_the_home_page_lists_the_next_upcoming_auctions(today: pd.Timestamp) -> 
     hero = html.split('class="tr-hero"', 1)[1].split('class="tr-foot"', 1)[0]
     assert escape(app_ui.date_en(first["auction_date"], year=False)) in hero
     assert en(first["pred_btc"], 2) in hero and en(first["gap_btc"], 3, sign=True) in hero
-    ticker = html.split('class="tr-track"', 1)[1].split("</div></div>", 1)[0]
-    assert ticker.count('class="tr-tick"') == 2 * len(upcoming)  # deux fois, pour boucler
+    assert 'class="tr-track"' not in html  # plus de bandeau défilant : une seule liste
     gaps = json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]["y"]
     if isinstance(gaps, dict):  # Plotly encode les valeurs en binaire
         gaps = np.frombuffer(base64.b64decode(gaps["bdata"]), dtype=gaps["dtype"])
@@ -196,32 +198,49 @@ def test_a_panel_title_opens_its_guide() -> None:
     assert "<details" not in plain and "How to read" not in plain
 
 
-def test_the_home_page_panels_come_from_the_files() -> None:
+def test_the_data_page_shows_the_market_and_the_sources() -> None:
     market = ad.market_snapshot(pd.read_parquet(CLEAN_DIR / "market.parquet"))
-    card = ad.scorecard(pd.read_csv(OUTPUT_DIR / "backtest_metrics.csv"))
 
-    html = home_html(main().run())
+    app = page("donnees").run()
+    html = home_html(app)
 
+    assert not app.exception, app.exception
     ten_year = market.set_index("series").loc["yield_10y"]
     assert f"{en(ten_year['value'], 2)}%" in html
-    for row in card.itertuples():
-        value = en(row.r2_vs_mean3 * 100, 0, sign=True) + "%"
-        assert f'tr-cell tr-{row.verdict}">{value}</div>' in html
+    assert "Are the sources up to date?" in html
+    app.toggle(key="quality_report").set_value(True).run()  # rapport complet, à la demande
+    assert not app.exception, app.exception
+    assert "Auction cleaning" in home_html(app)
 
 
-def test_the_home_page_numbers_come_from_the_files() -> None:
+def test_does_it_work_gives_the_answer_from_the_files() -> None:
     facts = ad.key_facts(
         pd.read_csv(OUTPUT_DIR / "backtest_metrics.csv"),
         pd.read_csv(OUTPUT_DIR / "strategy_summary.csv"),
         pd.read_csv(OUTPUT_DIR / "quintiles.csv"),
     )
+    record = ad.signal_track_record(pd.read_parquet(OUTPUT_DIR / "backtest_predictions.parquet"))
+    coupons = record.set_index("family").loc["nominal_coupon"]
+    card = ad.scorecard(pd.read_csv(OUTPUT_DIR / "backtest_metrics.csv"))
 
-    html = home_html(main().run())
+    app = page("fiabilite").run()
+    html = home_html(app)
 
+    assert not app.exception, app.exception
+    assert f"{en(coupons['weak_then_below'] * 100, 0)}%" in app.markdown[0].value or (
+        f"{en(coupons['weak_then_below'] * 100, 0)}% of the time" in html
+    )
     assert en(-facts["r2_coupons"] * 100, 0, sign=True, suffix="%") in html
-    assert en(-facts["r2_bills"] * 100, 0, sign=True, suffix="%") in html
-    assert f"{en(facts['weak_move_bp'], 1, sign=True)} bp" in html
     assert f"{en(facts['strategy_bp'], 1, sign=True)} bp" in html
+    assert "Tracking so far" in html  # le direct, intégré
+    # Les parties pour experts s'ouvrent à la demande, sans erreur.
+    for part in ("scores", "models", "history"):
+        app.segmented_control(key="expert_part").set_value(part).run()
+        assert not app.exception, (part, app.exception)
+    app.segmented_control(key="expert_part").set_value("scores").run()
+    for row in card.itertuples():
+        value = en(row.r2_vs_mean3 * 100, 0, sign=True) + "%"
+        assert f'tr-cell tr-{row.verdict}">{value}</div>' in home_html(app)
 
 
 def test_the_home_page_without_upcoming_auction(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -471,7 +490,7 @@ def test_the_update_button_shows_a_provisional_prediction(
 
     app = click_update(main().run())
     assert any("Provisional forecast ready" in s.value for s in app.success)
-    app.switch_page("vues/prochaines.py").run()  # la prévision provisoire est sur cette page
+    # La prévision provisoire est affichée sur l'accueil, sous la liste des enchères.
 
     assert not app.exception, app.exception
     assert "provisional" in app.session_state
@@ -569,16 +588,7 @@ def test_the_site_header_links_every_page_and_marks_the_current_one() -> None:
     app = main().run()
 
     links = [link.label for link in app.get("page_link")]
-    assert links[:8] == [
-        "Home",
-        "Upcoming auctions",
-        "Live track record",
-        "Model performance",
-        "History",
-        "Dataset",
-        "Data quality",
-        "Methodology",
-    ]
+    assert links[:4] == ["This week", "Does it work?", "How it works", "Data"]
     html = home_html(app)
     assert "Every weekday evening, CoverCast forecasts" in html  # phrase d'accueil
     assert "Is the signal reliable?" in html

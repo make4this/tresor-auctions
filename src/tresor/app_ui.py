@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import contextvars
 import json
+import runpy
 from html import escape
 from pathlib import Path
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from streamlit.errors import StreamlitAPIException
 
 from tresor import app_data as ad
 from tresor import live
@@ -184,6 +187,22 @@ h1 {{ font-size: 1.85rem !important; padding: 0.2rem 0 0.3rem 0 !important; }}
   .tr-track, .tr-hero, .st-key-panel_gaps {{ animation: none; }}
 }}
 .tr-intro {{ color: #4B5563; font-size: 0.95rem; margin: 0 0 0.9rem 0; }}
+/* « How it works » : les cinq étapes, en cartes numérotées. */
+.tr-steps {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.7rem; margin: 0.2rem 0 1rem 0; }}
+.tr-step {{ background: #FFFFFF; border: 1px solid #E2E6EC; border-radius: 8px;
+  padding: 0.8rem 0.9rem; }}
+.tr-step-n {{ display: inline-flex; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  background: {PRIMARY}; color: #FFFFFF; font-weight: 700; font-size: 0.85rem;
+  align-items: center; justify-content: center; }}
+.tr-step-title {{ font-weight: 600; color: #111827; margin: 0.4rem 0 0.2rem 0; }}
+.tr-step-text {{ color: #4B5563; font-size: 0.85rem; line-height: 1.45; }}
+/* Fin de page : l'étape suivante du parcours. */
+[class*="st-key-next_"] {{ background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px;
+  padding: 0.8rem 1rem; margin: 0.6rem 0 1rem 0; }}
+.tr-next-text {{ color: #1E3A8A; font-size: 0.95rem; }}
+[class*="st-key-next_"] [data-testid="stPageLink"] a p {{ color: {PRIMARY} !important;
+  font-weight: 600; }}
 /* Accueil : ce que fait le site, en une phrase, et la légende du signal. */
 .tr-welcome {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem;
   margin: 0 0 0.9rem 0; }}
@@ -318,7 +337,7 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
     if quality and quality.get("status") == "rouge":
         problems.append("data check failed")
     alert = (
-        f'<a class="tr-alert" href="qualite" target="_self">⚠ {escape("; ".join(problems))}</a>'
+        f'<a class="tr-alert" href="donnees" target="_self">⚠ {escape("; ".join(problems))}</a>'
         if problems
         else ""
     )
@@ -427,10 +446,42 @@ def demand_tag(signal: str) -> str:
     return f'<span class="tr-tag {css}">{label}</span>'
 
 
+# Une page détaillée peut être affichée dans une autre (parties « For experts ») : son titre
+# devient alors un simple intertitre.
+_EMBEDDED: contextvars.ContextVar[bool] = contextvars.ContextVar("embedded", default=False)
+VIEWS_DIR = Path(__file__).resolve().parents[2] / "app" / "vues"
+
+
 def page_header(title: str, intro: str) -> None:
     """Titre de la page et une phrase d'introduction (HTML déjà échappé par l'appelant)."""
-    st.title(title)
+    if not _EMBEDDED.get():
+        st.title(title)
     st.markdown(f'<p class="tr-intro">{intro}</p>', unsafe_allow_html=True)
+
+
+def embed(name: str) -> None:
+    """Affiche ici la page détaillée app/vues/<name>.py, sans son titre."""
+    token = _EMBEDDED.set(True)
+    try:
+        runpy.run_path(str(VIEWS_DIR / f"{name}.py"), run_name=f"embedded_{name}")
+    finally:
+        _EMBEDDED.reset(token)
+
+
+def link(page: str, label: str) -> None:
+    """Lien vers une autre page du site. Une page lancée seule (tests, aperçu d'une page) n'a pas
+    de menu : le lien est alors omis au lieu de faire échouer la page."""
+    try:
+        st.page_link(page, label=label, icon=":material/arrow_forward:")
+    except StreamlitAPIException:
+        pass
+
+
+def next_step(page: str, label: str, text: str) -> None:
+    """Fin de page : une phrase et le lien vers l'étape suivante du parcours."""
+    with st.container(key=f"next_{page.rsplit('/', 1)[-1].removesuffix('.py')}"):
+        st.markdown(f'<div class="tr-next-text">{text}</div>', unsafe_allow_html=True)
+        link(page, label)
 
 
 def box(name: str, title: str, guide: list[str] | None = None) -> object:
@@ -470,7 +521,7 @@ def upcoming_guide(more: bool = False) -> list[str]:
     if more:
         guide.append(
             "<b>Dealer share, Indirect share, Tail</b>: forecasts of the other measures. The"
-            " Model scorecard on Home shows how reliable each one is; the signal uses the"
+            " Does it work? page shows how reliable each one is; the signal uses the"
             " bid-to-cover only."
         )
     return guide

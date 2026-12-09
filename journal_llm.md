@@ -1572,3 +1572,20 @@ L'aide « How to read » explique ces réglages.
 **Diagnostic du LLM :** les passages du 8 et du 9 décembre ont tout réussi (téléchargement, prévisions, modèles, données enregistrées) ; seule la dernière étape, « Signaler un problème à corriger », passait en rouge, parce que le contrôle qualité était rouge : Fiscal Data n'a publié aucune enchère depuis le 22 octobre (32 jours ouvrés de retard, pour une tolérance de 30). Vérifié directement sur l'API du Trésor : c'est un arrêt de la source, pas un bug du projet. Aucun résultat ne manquait : TreasuryDirect couvre les enchères sans trou depuis le 18 mai (5 à 10 enchères chaque semaine jusqu'au 8 décembre).
 
 **Correction :** quand Fiscal Data est seulement en retard et que TreasuryDirect couvre, sans trou, toute la période depuis sa dernière donnée tout en restant à jour, l'alerte devient un avertissement (orange) qui le dit. Elle reste rouge s'il y a un trou, si TreasuryDirect est lui-même en retard, ou si Fiscal Data perd des lignes. Tests ajoutés pour les quatre cas.
+
+## Parcours du visiteur, refait de A à Z (9 décembre 2026)
+
+**Ma demande :** le chemin du visiteur est compliqué ; le regarder ensemble et le simplifier de A à Z.
+
+**Diagnostic du LLM, page par page :** 8 onglets ; l'accueil avait 8 panneaux et montrait les enchères à venir 5 fois (bandeau, carte, graphique, tableau, détail) ; la question « est-ce que ça marche ? » était répartie sur 4 pages ; Methodology faisait 1 650 mots, recherche comprise ; Dataset et Data quality parlaient du même sujet sur deux pages ; aucune page ne menait à la suivante.
+
+**Choix validés avec moi :** 4 pages, pour un visiteur prof ou recruteur, dans l'ordre de ses questions.
+
+- **This week** : une phrase et la légende du signal, la prochaine enchère, la fiabilité du signal, le graphique, toutes les enchères annoncées une seule fois (les autres mesures dans une partie repliée), puis le détail d'une enchère.
+- **Does it work?** : la réponse en une phrase et quatre chiffres (77 % de « weaker » justes contre 52 %, erreurs −10 % contre la règle simple, résultats en direct, stratégie qui perd 1,4 pb), le tableau du signal, le suivi en direct, puis « For experts » : précision par mesure, modèles et stratégie, historique, chacun ouvert à la demande.
+- **How it works** : les 5 étapes en cartes, le détail, un glossaire complet, et les notes de recherche (nouvelles données testées) repliées en bas.
+- **Data** : l'état de chaque source en une ligne colorée, la base à télécharger, les taux du jour, et le rapport de qualité complet à la demande.
+
+Chaque page finit par un lien vers la suivante. Les anciennes pages détaillées sont gardées et affichées dans les nouvelles (`ui.embed`), sans leur titre : leur code et leurs tests restent les mêmes.
+
+**Vérifié :** les 4 pages et chaque partie à la demande dans le navigateur, sur ordinateur et sur téléphone ; tests du site réécrits pour la nouvelle organisation.

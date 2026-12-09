@@ -1,4 +1,5 @@
-"""Page « Dataset » : la base du site, téléchargeable en CSV, avec le sens de chaque colonne."""
+"""Page « Data » : l'état des sources en un coup d'œil, la base du site téléchargeable en CSV
+avec le sens de chaque colonne, les taux du jour et, à la demande, le rapport de qualité."""
 
 from __future__ import annotations
 
@@ -12,10 +13,38 @@ from tresor import app_ui as ui
 from tresor.formats import en
 
 ui.page_header(
-    "Dataset",
+    "Data",
     "The site's own database, rebuilt every weekday evening from public sources and free to"
     " download. Every predictor carries only information published before the auction it"
     " describes.",
+)
+
+# --- Les sources sont-elles à jour ? Une ligne par source, en couleur -------------------------
+quality_report = ui.json_file("data_quality.json")
+quality = ad.quality_table(quality_report)
+colours = {"vert": ui.UP, "orange": "#D97706", "rouge": ui.ALERT}
+words = {"vert": "up to date", "orange": "to check", "rouge": "problem"}
+source_rows = [
+    [
+        f'<span class="tr-dot" style="background:{colours.get(item.status, ui.MUTED)}"></span>'
+        f"{escape(ad.SOURCE_LABELS.get(item.source, item.source))}",
+        escape(words.get(item.status, item.status)),
+        escape(ui.day_en(item.last_date, year=False)),
+    ]
+    for item in quality.itertuples()
+]
+status_line = {
+    "vert": "Every source is up to date.",
+    "orange": "Everything works; one point is worth checking (see the full report below).",
+    "rouge": "A problem needs fixing: the forecasts use each source's latest saved data.",
+}.get(str(quality_report.get("status", "")), "")
+st.markdown(
+    ui.panel(
+        "Are the sources up to date?",
+        ui.table(["Source", "Status", "Latest data"], source_rows, right={2}, wrap={0}),
+        escape(status_line),
+    ),
+    unsafe_allow_html=True,
 )
 
 DATASETS = [
@@ -104,12 +133,45 @@ st.markdown(
         "Sources and reuse",
         '<div class="tr-body"><ul>'
         "<li>Auction data: US Treasury (Fiscal Data, TreasuryDirect). Market and macro data:"
-        " Treasury.gov, FRED (St. Louis Fed), New York Fed, CFTC.</li>"
-        f"<li>Columns based on data from {escape(restricted)} (the VIX and the Baa credit"
-        " spread) are used by the models but left out of the downloads, because their providers"
+        " Treasury.gov, FRED (St. Louis Fed), New York Fed (including the ACM term premium), CFTC,"
+        " Cboe, Bundesbank, Japan Ministry of Finance; investor class allotments from the"
+        " Treasury.</li>"
+        f"<li>Columns based on data from {escape(restricted)} (the VIX, the VXTLT and the"
+        " Baa credit spread) are used by the models but left out of the downloads, because"
+        " their providers"
         " restrict redistribution.</li>"
         "<li>Dates are New York dates; amounts are in dollars, rates in %, the tail in basis"
         " points.</li></ul></div>",
     ),
     unsafe_allow_html=True,
+)
+
+# --- Les taux du jour, qui servent aux prévisions ------------------------------------------
+market = ad.market_snapshot(ui.parquet("market.parquet", folder="clean"))
+market_rows = [
+    [
+        escape(row.label),
+        en(row.value, 2) + ("%" if row.unit == "bp" else ""),
+        ui.signed_number(row.change, 0 if row.unit == "bp" else 2, f" {row.unit}"),
+    ]
+    for row in market.itertuples()
+]
+when = ui.day_en(market["date"].max()) if not market.empty else "–"
+st.markdown(
+    ui.panel(
+        "Market today",
+        ui.table(["Series", "Level", "Change"], market_rows, right={1, 2}, wrap={0}),
+        f"Close of {when}; change since the previous close (1 bp = 0.01 percentage point).",
+    ),
+    unsafe_allow_html=True,
+)
+
+# --- Le rapport de qualité complet, à la demande ---------------------------------------------
+if st.toggle("Show the full data quality report", key="quality_report"):
+    ui.embed("qualite")
+
+ui.next_step(
+    "vues/accueil.py",
+    "This week",
+    "Back to the upcoming auctions and their forecast.",
 )

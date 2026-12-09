@@ -74,7 +74,7 @@ if done.empty:
         when = f" ({ui.date_en(first)})" if pd.notna(first) else ""
         message = (
             f"No tracked auction has taken place yet. Results will appear here after the first"
-            f" one{when}, with the evening update. The Model performance page shows the same"
+            f" one{when}, with the evening update. The tests below (For experts) show the same"
             " comparison over 2014-2026."
         )
     st.markdown(

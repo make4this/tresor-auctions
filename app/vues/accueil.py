@@ -18,7 +18,6 @@ from tresor import app_ui as ui
 from tresor.config import SIGNAL_THRESHOLD
 from tresor.formats import en
 
-ROWS = 10  # enchères affichées dans le panneau ; toutes sont sur la page « Upcoming auctions »
 PERIODS = {"6M": 6, "1Y": 12, "3Y": 36, "All": None}  # en mois
 # Vue par défaut : 6 mois pour les bills (une enchère par semaine), 3 ans pour les coupons.
 DEFAULT_PERIOD = {"bill": "6M", "nominal_coupon": "3Y"}
@@ -75,21 +74,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- Bandeau animé : toutes les enchères annoncées défilent (deux fois, pour boucler) ---------
-if not upcoming.empty:
-    ticks = "".join(
-        f'<span class="tr-tick"><b>{escape(ui.date_en(row.auction_date, year=False))}</b>'
-        f"{escape(row.title)} · {en(row.pred_btc, 2)} vs {en(row.bench_mean3_btc, 2)}"
-        f" {ui.demand_tag(row.signal)}</span>"
-        for row in upcoming.itertuples()
-    )
-    seconds = max(30, 5 * len(upcoming))  # vitesse de lecture constante
-    st.markdown(
-        f'<div class="tr-ticker" aria-label="Upcoming auctions"><div class="tr-track"'
-        f' style="--tr-duration: {seconds}s">{ticks}{ticks}</div></div>',
-        unsafe_allow_html=True,
-    )
-
 # --- L'essentiel en 2 secondes : la prochaine enchère et la demande attendue ------------------
 hero, chart = st.columns([1, 1.8], gap="medium")
 with hero:
@@ -117,9 +101,6 @@ with hero:
             f" weaker, {counts[ad.NORMAL]} normal, {counts[ad.STRONG]} stronger.</div></div>",
             unsafe_allow_html=True,
         )
-        st.page_link(
-            "vues/prochaines.py", label="See all upcoming auctions", icon=":material/arrow_forward:"
-        )
     # Fiabilité du signal, en une phrase par famille : ce qui permet de lui faire confiance.
     lines = []
     for family, label in ad.FAMILY_LABELS.items():
@@ -137,10 +118,11 @@ with hero:
             ui.panel(
                 "Is the signal reliable?",
                 f'<div class="tr-trust">{"".join(lines)}</div>',
-                "Out-of-sample tests, 2014-2026. Live results: Live track record page.",
+                "Out-of-sample tests, 2014-2026.",
             ),
             unsafe_allow_html=True,
         )
+        ui.link("vues/fiabilite.py", "How we know: Does it work?")
 VIEWS = {"gap": "Difference", "levels": "Forecast vs usual"}
 STYLES = {"bars": "Bars", "dots": "Dots", "line": "Line"}
 AXES = {"auction": "By auction", "date": "By date"}
@@ -279,45 +261,35 @@ with (
         else:
             ui.chart(expected_chart(shown.reset_index(drop=True), view, style, axis), height=380)
 
-# --- Deux colonnes : à gauche les enchères, à droite les panneaux courts ---------------------
-# Conteneur nommé : sous 1 240 px de large, le CSS empile les deux colonnes (app_ui.PAGE_CSS).
-left, right = st.container(key="home_grid").columns([1.8, 1], gap="medium")
-with left:
-    if upcoming.empty:
-        body = (
-            '<div class="tr-panel-note">No bill, note or bond auction has been announced yet.</div>'
-        )
-        note = ""
-    else:
-        body = ui.upcoming_html(upcoming.head(ROWS))
-        note = (
-            f"Next {min(ROWS, len(upcoming))} of {len(upcoming)} announced auctions. All of them,"
-            " with the other measures, are on the Upcoming auctions page."
-        )
-    st.markdown(
-        ui.panel("Upcoming auctions", body, note, GUIDES["upcoming"]), unsafe_allow_html=True
+# --- Toutes les enchères annoncées, une seule fois -----------------------------------------
+if upcoming.empty:
+    body = '<div class="tr-panel-note">No bill, note or bond auction has been announced yet.</div>'
+    note = ""
+else:
+    body = ui.upcoming_html(upcoming)
+    note = (
+        f"All {len(upcoming)} announced auctions. Pick one below to see it against its own history."
     )
-
-with right:
-    market = ad.market_snapshot(ui.parquet("market.parquet", folder="clean"))
-    rows = [
-        [
-            escape(row.label),
-            en(row.value, 2) + ("%" if row.unit == "bp" else ""),
-            ui.signed_number(row.change, 0 if row.unit == "bp" else 2, f" {row.unit}"),
-        ]
-        for row in market.itertuples()
-    ]
-    when = ui.day_en(market["date"].max()) if not market.empty else "–"
-    st.markdown(
-        ui.panel(
-            "Market today",
-            ui.table(["Series", "Level", "Change"], rows, right={1, 2}, wrap={0}),
-            f"Close of {when}.",
-            GUIDES["market"],
-        ),
-        unsafe_allow_html=True,
-    )
+st.markdown(ui.panel("Upcoming auctions", body, note, GUIDES["upcoming"]), unsafe_allow_html=True)
+if not upcoming.empty:
+    with st.expander("Other forecasts for these auctions (dealer share, indirect share, tail)"):
+        st.markdown(ui.upcoming_html(upcoming, more=True), unsafe_allow_html=True)
+        ui.small(
+            "The signal uses the bid-to-cover only; how reliable the other forecasts are is on"
+            " the Does it work? page."
+        )
+provisional = st.session_state.get("provisional")
+if provisional is not None and not provisional.empty:
+    computed = pd.Timestamp(provisional["computed_at"].iloc[0])
+    with st.expander(f"Provisional forecast of {ui.moment_en(computed)} (not recorded)"):
+        fresh = ad.upcoming_table(
+            provisional.assign(predicted_at=provisional["computed_at"]), auctions,
+            ui.today_new_york(),
+        )  # fmt: skip
+        if fresh.empty:
+            st.write("No upcoming auction in this refresh.")
+        else:
+            st.markdown(ui.upcoming_html(fresh, more=True), unsafe_allow_html=True)
 
 
 def focus_chart(row: pd.Series, period: str) -> go.Figure:
@@ -363,8 +335,8 @@ def focus_chart(row: pd.Series, period: str) -> go.Figure:
     return figure
 
 
-# --- Suite des deux colonnes : lecture d'une enchère | fiabilité et sources ------------------
-with left, st.container(border=True, key="panel_focus"):
+# --- Une enchère en détail : sa prévision face à son propre passé ---------------------------
+with st.container(border=True, key="panel_focus"):
     st.markdown(ui.panel_head("Auction in detail", GUIDES["focus"]), unsafe_allow_html=True)
     if upcoming.empty:
         st.markdown(
@@ -397,77 +369,9 @@ with left, st.container(border=True, key="panel_focus"):
         if sentence:
             st.markdown(f'<div class="tr-small">{escape(sentence)}</div>', unsafe_allow_html=True)
 
-with right:
-    card = ad.scorecard(ui.csv("backtest_metrics.csv")).set_index(["family", "target"])
-    cells = ["<div></div>"] + [
-        f'<div class="tr-colhead">{escape(label)}</div>' for label in ad.FAMILY_LABELS.values()
-    ]
-    for target, label in ad.TARGET_LABELS.items():
-        cells.append(f'<div class="tr-label">{escape(label)}</div>')
-        for family in ad.FAMILY_LABELS:
-            if (family, target) not in card.index:
-                cells.append('<div class="tr-cell tr-unclear">–</div>')
-                continue
-            score = card.loc[(family, target)]
-            value = en(score["r2_vs_mean3"] * 100, 0, sign=True) + "%"
-            cells.append(f'<div class="tr-cell tr-{score["verdict"]}">{value}</div>')
-    st.markdown(
-        ui.panel(
-            "Model scorecard",
-            f'<div class="tr-grid">{"".join(cells)}</div>',
-            "Forecast errors versus the last-3 average, 2020-2026.",
-            GUIDES["scorecard"],
-        ),
-        unsafe_allow_html=True,
-    )
-    quality = ad.quality_table(ui.json_file("data_quality.json"))
-    colours = {"vert": ui.UP, "orange": "#D97706", "rouge": ui.ALERT}
-    rows = [
-        [
-            f'<span class="tr-dot" style="background:{colours.get(item.status, ui.MUTED)}">'
-            f"</span>{escape(ad.SOURCE_LABELS.get(item.source, item.source))}",
-            escape(ui.day_en(item.last_date, year=False)),
-        ]
-        for item in quality.itertuples()
-    ]
-    st.markdown(
-        ui.panel(
-            "Data sources",
-            ui.table(["Source", "Latest data"], rows, right={1}, wrap={0}),
-            "Details on the Data quality page.",
-            GUIDES["sources"],
-        ),
-        unsafe_allow_html=True,
-    )
 
-# --- Ligne 3 : résultats clés ----------------------------------------------------------------
-facts = ad.key_facts(
-    ui.csv("backtest_metrics.csv"), ui.csv("strategy_summary.csv"), ui.csv("quintiles.csv")
-)
-# R² contre mean3 = baisse de l'erreur quadratique : écrite comme une variation de l'erreur.
-findings = [
-    (
-        en(-facts["r2_coupons"] * 100, 0, sign=True, suffix="%"),
-        'squared error versus the simple rule "same as the last 3 auctions" for notes and'
-        f" bonds ({en(-facts['r2_bills'] * 100, 0, sign=True)}% for bills), 2020-2026.",
-    ),
-    (
-        f"{en(facts['weak_move_bp'], 1, sign=True)} bp",
-        "average yield move on auction day for the 20% of note and bond auctions with the"
-        " weakest demand relative to usual, 2009-2026.",
-    ),
-    (
-        f"{en(facts['strategy_bp'], 1, sign=True)} bp",
-        "per trade after costs for a strategy that follows the signal, 2020-2026: forecasting"
-        " demand is not enough to make money.",
-    ),
-]
-stats = "".join(
-    f'<div class="tr-stat"><div class="tr-value">{escape(value)}</div>'
-    f'<div class="tr-text">{escape(text)}</div></div>'
-    for value, text in findings
-)
-st.markdown(
-    ui.panel("Key findings", f'<div class="tr-stats">{stats}</div>'),
-    unsafe_allow_html=True,
+ui.next_step(
+    "vues/fiabilite.py",
+    "Does it work?",
+    "How often the signal came true in tests since 2014, and live since November 2026.",
 )
