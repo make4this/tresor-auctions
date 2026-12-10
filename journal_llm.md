@@ -1629,3 +1629,9 @@ Dates de publication prudentes : le surlendemain pour le premier, le mercredi qu
 **Lecture :** pour les notes et bonds, la fourchette (±0,18 en moyenne, ±0,13 aujourd'hui) est plus large que le seuil du signal (±0,08) : un signal « plus faible » penche les chances, il ne promet pas une enchère faible. C'est écrit sur le site.
 
 **Sur le site :** fourchette sous chaque prévision dans le tableau des enchères, dans la « une » et en barre grise sur le graphique d'une enchère ; panneau « How sure is a forecast? » (couverture par année et en direct) sur la page Does it work? ; une ligne dans la méthode.
+
+## Le jeu devient « plus haut ou plus bas » (10 décembre 2026)
+
+**Ma remarque :** dans la première version, la case de réponse était pré-remplie avec la moyenne des 3 dernières enchères : on avait l'impression que la réponse était donnée, et il suffisait de valider. Je voulais plutôt une carte avec l'essentiel, et dire si ça va monter ou descendre, la réponse s'affichant juste après.
+
+**Ce qui a changé :** une carte par enchère (niveau habituel, dernière enchère, montant offert et sa variation, VIX, mouvement du taux depuis l'annonce) et deux boutons, « Higher » ou « Lower » que le niveau habituel. La réponse arrive aussitôt : le vrai résultat, et ce qu'avait annoncé le modèle à l'époque, juste ou faux ; le graphique ajoute alors le résultat. Rien à taper, et le résultat n'est jamais montré avant le choix (vérifié par les tests). Les enchères dont le résultat arrondi égale le niveau habituel sont écartées. En fin de partie, le score face au modèle et son taux de réussite sur tout 2014-2026 : 61 % pour les notes et bonds, contre 50 % à pile ou face.

@@ -600,15 +600,18 @@ def test_a_full_game_of_beat_the_model() -> None:
     app = page("jeu").run()
     assert not app.exception, app.exception
     assert "Auction 1 of 10" in " ".join(m.value for m in app.markdown)
-    for _ in range(10):
-        app.number_input[0].set_value(2.5)
-        next(b for b in app.button if b.label == "Lock in my guess").click().run()
+    assert not app.number_input  # rien à taper : le résultat n'est jamais proposé
+    for turn in range(10):
+        before = " ".join(m.value for m in app.markdown)
+        assert "The auction drew" not in before  # la réponse ne s'affiche qu'après le choix
+        choice = "Higher" if turn % 2 else "Lower"
+        next(b for b in app.button if b.label == choice).click().run()
         assert not app.exception, app.exception
-        assert any("The result" in m.value for m in app.markdown)
+        assert any("The auction drew" in m.value for m in app.markdown)
         label = next(b.label for b in app.button if b.label in ("Next auction", "See my score"))
         next(b for b in app.button if b.label == label).click().run()
     assert not app.exception, app.exception
     html = " ".join(m.value for m in app.markdown)
-    assert "your average miss" in html and "Closest" in html
+    assert "your right calls" in html and "a coin flip" in html
     next(b for b in app.button if b.label == "Play again").click().run()
     assert "Auction 1 of 10" in " ".join(m.value for m in app.markdown)

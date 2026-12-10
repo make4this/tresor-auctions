@@ -366,6 +366,10 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   .tr-welcome-text {{ font-size: 1rem; }}
   .tr-hero .tr-when {{ font-size: 1.8rem; }}
   .tr-stat + .tr-stat {{ border-left: none; }}
+  /* Carte du jeu : les chiffres deux par deux, pour garder les boutons à portée de pouce. */
+  .tr-hero .tr-stats {{ grid-template-columns: repeat(2, 1fr); }}
+  .tr-hero .tr-stat {{ padding: 0.3rem 0.4rem 0.6rem 0; }}
+  .tr-hero .tr-stat .tr-value {{ font-size: 1.5rem; }}
 }}
 </style>
 """

@@ -863,38 +863,40 @@ def column_guide(frame: pd.DataFrame, meanings: dict[str, str]) -> pd.DataFrame:
 
 
 # --- Jeu « Beat the model » -----------------------------------------------------------------
-# Le visiteur voit une vraie enchère passée (notes et bonds) avec ce qui était connu la veille,
-# devine le bid-to-cover, puis découvre le résultat et la prévision du modèle faite à l'époque
-# (backtest : le modèle n'avait appris que sur les trimestres précédents).
+# Un « plus haut ou plus bas » : le visiteur voit une vraie enchère passée (notes et bonds) avec
+# l'essentiel de ce qui était connu la veille, et dit si la demande (bid-to-cover) finira au-dessus
+# ou en dessous de son niveau habituel (moyenne des 3 dernières enchères). La réponse s'affiche
+# tout de suite, avec ce qu'avait dit le modèle à l'époque (backtest : appris seulement sur les
+# trimestres précédents). Le résultat n'est jamais montré avant la réponse.
 
 GAME_ROUNDS = 10
-GAME_YOU, GAME_MODEL, GAME_TIE = "you", "model", "tie"
+UP, DOWN = "up", "down"
 GAME_CLUES = (
     "btc_lag1",
-    "btc_lag2",
-    "btc_lag3",
     "offering_amt",
     "offering_estimated",
     "offering_change",
     "is_reopening",
     "vix",
-    "rate_level",
     "rate_chg_since_announce",
 )
 
 
 def game_pool(backtest: pd.DataFrame, features: pd.DataFrame) -> pd.DataFrame:
     """Enchères jouables : notes et bonds du backtest (moyenne des 5, bid-to-cover), avec les
-    indices connus la veille. Une enchère sans ses 3 résultats précédents n'est pas jouable."""
+    indices connus la veille. Sont écartées les enchères sans niveau habituel et celles dont le
+    résultat, arrondi comme affiché, égale ce niveau (ni plus haut ni plus bas)."""
     data = backtest[
         (backtest["model"] == md.ENSEMBLE)
         & (backtest["target"] == "btc")
         & (backtest["feature_set"] == "toutes")
         & (backtest["family"] == "nominal_coupon")
     ].dropna(subset=["actual", "prediction", "mean3"])
+    data = data[
+        (data["actual"].round(2) != data["mean3"].round(2)) & (data["prediction"] != data["mean3"])
+    ]
     clues = features[["cusip", "auction_date", *GAME_CLUES]]
     pool = data.merge(clues, on=["cusip", "auction_date"], how="inner")
-    pool = pool.dropna(subset=["btc_lag1", "btc_lag2", "btc_lag3"])
     keep = ["cusip", "auction_date", "family", "maturity_bucket", "actual", "prediction", "mean3"]
     return pool[keep + list(GAME_CLUES)].sort_values(["auction_date", "cusip"], ignore_index=True)
 
@@ -906,34 +908,28 @@ def game_draw(pool: pd.DataFrame, seed: int, rounds: int = GAME_ROUNDS) -> pd.Da
     return pool.iloc[picked].reset_index(drop=True)
 
 
-def game_round(guess: float, row: pd.Series) -> dict[str, object]:
-    """Résultat d'une manche : les erreurs (arrondies à 2 décimales, comme affichées) du joueur,
-    du modèle et de la règle simple, et le vainqueur entre le joueur et le modèle."""
-    you = round(abs(float(guess) - float(row["actual"])), 2)
-    model = round(abs(float(row["prediction"]) - float(row["actual"])), 2)
-    rule = round(abs(float(row["mean3"]) - float(row["actual"])), 2)
-    winner = GAME_YOU if you < model else GAME_MODEL if model < you else GAME_TIE
-    return {"guess": guess, "you": you, "model": model, "rule": rule, "winner": winner}
+def game_round(choice: str, row: pd.Series) -> dict[str, object]:
+    """Une manche : le choix du joueur (UP ou DOWN), le vrai sens par rapport au niveau
+    habituel, le sens annoncé par le modèle, et qui avait raison."""
+    truth = UP if row["actual"] > row["mean3"] else DOWN
+    model = UP if row["prediction"] > row["mean3"] else DOWN
+    return {"choice": choice, "truth": truth, "model": model,
+            "you_right": choice == truth, "model_right": model == truth}  # fmt: skip
 
 
 def game_summary(results: list[dict[str, object]]) -> dict[str, object]:
-    """Bilan d'une partie : manches gagnées, perdues, nulles, erreur moyenne de chacun et un
-    verdict en une phrase."""
+    """Bilan d'une partie : bonnes réponses du joueur et du modèle, et un verdict."""
+    you = sum(bool(r["you_right"]) for r in results)
+    model = sum(bool(r["model_right"]) for r in results)
     if not results:
-        return {"wins": 0, "losses": 0, "ties": 0, "you": np.nan, "model": np.nan,
-                "rule": np.nan, "verdict": "No auction played yet."}  # fmt: skip
-    frame = pd.DataFrame(results)
-    wins = int((frame["winner"] == GAME_YOU).sum())
-    losses = int((frame["winner"] == GAME_MODEL).sum())
-    you, model, rule = (float(frame[name].mean()) for name in ("you", "model", "rule"))
-    if wins > losses:
+        verdict = "No auction played yet."
+    elif you > model:
         verdict = "You beat the model. Treasury desks are hiring."
-    elif wins < losses:
+    elif you < model:
         verdict = "The model wins this one. Demand is harder to call than it looks."
     else:
         verdict = "A draw: you read the auctions as well as the model."
-    return {"wins": wins, "losses": losses, "ties": len(frame) - wins - losses, "you": you,
-            "model": model, "rule": rule, "verdict": verdict}  # fmt: skip
+    return {"played": len(results), "you": you, "model": model, "verdict": verdict}
 
 
 def game_history(auctions: pd.DataFrame, row: pd.Series, count: int = 8) -> pd.DataFrame:

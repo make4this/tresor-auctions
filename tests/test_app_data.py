@@ -510,8 +510,8 @@ def test_key_facts_refuse_unexpected_files() -> None:
 
 
 def game_inputs() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Backtest et indices de 4 enchères : une de bills (hors jeu), une sans ses 3 résultats
-    précédents (hors jeu), deux jouables."""
+    """Backtest et indices de 4 enchères : une de bills (hors jeu), une dont le résultat égale
+    le niveau habituel une fois arrondi (hors jeu), deux jouables."""
     days = pd.to_datetime(["2020-01-07", "2020-01-08", "2020-02-07", "2020-03-09"])
     backtest = pd.DataFrame(
         {
@@ -519,14 +519,13 @@ def game_inputs() -> tuple[pd.DataFrame, pd.DataFrame]:
             "target": "btc", "model": "moyenne_5", "feature_set": "toutes",
             "cusip": ["B1", "C1", "C2", "C3"], "auction_date": days,
             "maturity_bucket": ["4W", "10Y", "10Y", "10Y"],
-            "actual": [3.0, 2.5, 2.6, 2.4], "prediction": [3.1, 2.55, 2.5, 2.45],
+            "actual": [3.0, 2.501, 2.6, 2.4], "prediction": [3.1, 2.55, 2.5, 2.45],
             "mean3": [3.0, 2.5, 2.55, 2.5],
         }
     )  # fmt: skip
     features = backtest[["cusip", "auction_date"]].assign(
-        btc_lag1=[3.0, np.nan, 2.5, 2.6], btc_lag2=2.5, btc_lag3=2.5, offering_amt=4.2e10,
-        offering_estimated=0, offering_change=0.0, is_reopening=0, vix=18.0, rate_level=1.8,
-        rate_chg_since_announce=0.02,
+        btc_lag1=2.5, offering_amt=4.2e10, offering_estimated=0, offering_change=0.0,
+        is_reopening=0, vix=18.0, rate_chg_since_announce=0.02,
     )  # fmt: skip
     return backtest, features
 
@@ -535,30 +534,29 @@ def test_the_game_plays_past_notes_and_bonds_with_their_clues() -> None:
     pool = ad.game_pool(*game_inputs())
 
     assert pool["cusip"].tolist() == ["C2", "C3"]
-    assert {"btc_lag1", "vix", "prediction", "actual"} <= set(pool.columns)
+    assert {"btc_lag1", "vix", "prediction", "actual", "mean3"} <= set(pool.columns)
     first, again = ad.game_draw(pool, seed=7), ad.game_draw(pool, seed=7)
     assert first.equals(again) and sorted(first["cusip"]) == ["C2", "C3"]  # sans remise
 
 
-def test_a_game_round_compares_misses_as_shown() -> None:
+def test_a_game_round_is_higher_or_lower_than_usual() -> None:
     row = pd.Series({"actual": 2.60, "prediction": 2.50, "mean3": 2.55})
 
-    assert ad.game_round(2.62, row) == {
-        "guess": 2.62, "you": 0.02, "model": 0.1, "rule": 0.05, "winner": ad.GAME_YOU,
+    assert ad.game_round(ad.UP, row) == {
+        "choice": ad.UP, "truth": ad.UP, "model": ad.DOWN,
+        "you_right": True, "model_right": False,
     }  # fmt: skip
-    assert ad.game_round(2.40, row)["winner"] == ad.GAME_MODEL
-    assert ad.game_round(2.70, row)["winner"] == ad.GAME_TIE  # 0,10 contre 0,10
+    assert not ad.game_round(ad.DOWN, row)["you_right"]
 
 
-def test_the_game_summary_counts_rounds_and_names_the_winner() -> None:
+def test_the_game_summary_counts_right_calls_and_names_the_winner() -> None:
     row = pd.Series({"actual": 2.60, "prediction": 2.50, "mean3": 2.55})
-    results = [ad.game_round(g, row) for g in (2.62, 2.61, 2.40)]
+    results = [ad.game_round(c, row) for c in (ad.UP, ad.UP, ad.DOWN)]
 
     summary = ad.game_summary(results)
-    assert (summary["wins"], summary["losses"], summary["ties"]) == (2, 1, 0)
-    assert summary["model"] == pytest.approx(0.1)
+    assert (summary["played"], summary["you"], summary["model"]) == (3, 2, 0)
     assert "You beat the model" in summary["verdict"]
-    assert ad.game_summary([])["wins"] == 0
+    assert ad.game_summary([])["you"] == 0
 
 
 def test_the_game_history_stops_the_day_before() -> None:
