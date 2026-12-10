@@ -38,6 +38,7 @@ Les 11 phases du plan sont faites : collecte, nettoyage, variables point-in-time
 | `src/tresor/features.py` | 46 variables point-in-time (seulement des données publiées avant l'enchère), plus 24 variables candidates testées à part |
 | `src/tresor/new_data.py`, `screen.py` | test des nouvelles données (avec et sans chaque groupe) et tri rapide d'autres idées |
 | `src/tresor/models.py`, `strategy.py`, `plots.py` | validation walk-forward, interprétation, stratégie, figures |
+| `src/tresor/intervals.py` | fourchettes de prévision (méthode conforme) et leur couverture passée |
 | `src/tresor/live.py`, `check_log.py` | modèles finaux, prévisions du soir et journal figé |
 | `src/tresor/models_store.py`, `refresh.py` | modèles déposés en ligne, bouton « Mettre à jour maintenant » |
 | `src/tresor/pipeline.py` | ligne de commande : `python -m tresor.pipeline --help` |

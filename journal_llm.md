@@ -1617,3 +1617,15 @@ Dates de publication prudentes : le surlendemain pour le premier, le mercredi qu
 **Ce qui a été fait :** une cinquième page. Dix vraies enchères de notes et bonds (2014-2026), tirées au hasard, une à la fois. Le visiteur voit ce qui était connu la veille : les 3 derniers bid-to-cover, le montant offert et sa variation, le VIX, le mouvement du taux depuis l'annonce, et un graphique des 8 dernières enchères de la maturité. Il devine le bid-to-cover, puis découvre le résultat, la prévision faite à l'époque par le modèle (celle du backtest, apprise seulement sur les trimestres précédents) et la règle simple. Le plus proche gagne la manche ; à la fin, le score et l'erreur moyenne de chacun.
 
 **Choix :** rien n'est enregistré côté serveur (l'état de la partie reste dans la session du navigateur) ; la valeur proposée au départ est la règle simple, ce que le bilan dit, car la garder bat souvent le modèle : son avance est petite, et le jeu le montre honnêtement. Logique du jeu dans `app_data` (testée sans Streamlit), page dans `app/vues/jeu.py`, une partie complète jouée par les tests et dans le navigateur, sur ordinateur et sur téléphone.
+
+## Fourchettes de prévision (10 décembre 2026)
+
+**Ma demande :** après la collecte relancée à la main (verte, les trois indices de presse bien téléchargés), le LLM a proposé plusieurs suites ; j'ai choisi d'ajouter une fourchette à chaque prévision.
+
+**Méthode (module `intervals.py`) :** prédiction conforme « split ». La fourchette d'une enchère est la prévision ± l'erreur que le modèle (moyenne des 5) n'a pas dépassée dans 80 % des cas sur les 3 années précédentes, pour la même maturité ; une maturité avec moins de 20 erreurs prend la fourchette de sa famille. Le quantile est corrigé pour le petit nombre d'erreurs (⌈(n + 1) × 0,8⌉-ième plus petite). La méthode ne suppose aucune forme des erreurs.
+
+**Vérification, point-in-time :** dans le backtest, chaque trimestre reçoit des fourchettes calculées avec les seules erreurs antérieures à son début, puis on compte les résultats tombés dedans. Sur 2017-2026 (fenêtre de 3 ans pleine) : 84 % pour les notes et bonds, 82 % pour les bills, pour 80 % visés ; légèrement prudent, stable d'une année à l'autre (sauf 2020 et surtout 2021 pour les bills, années de chocs). En direct depuis novembre : 27 enchères sur 29 dans leur fourchette.
+
+**Lecture :** pour les notes et bonds, la fourchette (±0,18 en moyenne, ±0,13 aujourd'hui) est plus large que le seuil du signal (±0,08) : un signal « plus faible » penche les chances, il ne promet pas une enchère faible. C'est écrit sur le site.
+
+**Sur le site :** fourchette sous chaque prévision dans le tableau des enchères, dans la « une » et en barre grise sur le graphique d'une enchère ; panneau « How sure is a forecast? » (couverture par année et en direct) sur la page Does it work? ; une ligne dans la méthode.

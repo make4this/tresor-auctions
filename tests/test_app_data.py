@@ -576,3 +576,20 @@ def test_the_game_history_stops_the_day_before() -> None:
     )  # fmt: skip
 
     assert ad.game_history(auctions, row)["btc"].tolist() == [2.5, 2.6]
+
+
+def test_upcoming_auctions_get_their_likely_range() -> None:
+    log = log_rows()
+    auctions = pd.DataFrame(columns=["cusip", "auction_date", "reopening", "security_term"])
+    today = pd.Timestamp(log["auction_date"].min())
+    widths = pd.DataFrame(
+        {"family": ["nominal_coupon", "bill"], "maturity_bucket": [None, None],
+         "half_width": [0.1, 0.2], "errors": [100, 100], "pooled": [True, True]}
+    )  # fmt: skip
+
+    table = ad.upcoming_table(log, auctions, today, widths=widths)
+    width = table["high_btc"] - table["pred_btc"]
+    expected = table["family"].map({"nominal_coupon": 0.1, "bill": 0.2})
+    assert width.to_numpy() == pytest.approx(expected.to_numpy())
+    assert "low_btc" not in ad.upcoming_table(log, auctions, today).columns
+    assert ad.range_text(2.334, 2.566) == "2.33–2.57" and ad.range_text(np.nan, 1) == "–"

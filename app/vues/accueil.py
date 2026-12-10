@@ -15,6 +15,7 @@ import streamlit as st
 
 from tresor import app_data as ad
 from tresor import app_ui as ui
+from tresor import intervals as iv
 from tresor.config import SIGNAL_THRESHOLD
 from tresor.formats import en
 
@@ -32,6 +33,8 @@ GUIDES = {
         "<b>Dashed line</b>: their average, the usual level the forecast is compared with.",
         f"<b>Diamond</b>: the forecast. Red if at least {THRESHOLD} below the dashed line"
         f" (weaker demand), green if at least {THRESHOLD} above (stronger), grey otherwise.",
+        "<b>Grey bar</b> through the diamond: the likely range, which held the result"
+        f" {en(iv.LEVEL * 100, 0)}% of the time or more in past tests.",
         "Bills (weeks) usually draw more bids than notes and bonds (years): compare an auction"
         " with its own history, not with other maturities.",
     ],
@@ -57,7 +60,7 @@ GUIDES = {
 
 log = ui.parquet("predictions_log.parquet")
 auctions = ui.parquet("auctions.parquet", folder="clean")
-upcoming = ad.upcoming_table(log, auctions, ui.today_new_york())
+upcoming = ad.upcoming_table(log, auctions, ui.today_new_york(), widths=ui.range_widths())
 record = ad.signal_track_record(ui.parquet("backtest_predictions.parquet"))
 
 # --- En une phrase : ce que fait le site et comment lire le signal -------------------------
@@ -89,14 +92,21 @@ with hero:
         counts = ad.demand_counts(upcoming)
         family = ad.FAMILY_LABELS[first["family"]].lower()
         size = ad.amount(first["offering_amt"], bool(first["offering_estimated"]))
+        low, high = first.get("low_btc"), first.get("high_btc")
+        likely = (
+            f" (likely between {en(low, 2)} and {en(high, 2)})"
+            if low is not None and pd.notna(low) and pd.notna(high)
+            else ""
+        )
         st.markdown(
             f'<div class="tr-hero"><div class="tr-kicker">Next auction</div>'
             f'<div class="tr-when">{escape(ui.date_en(first["auction_date"], year=False))}</div>'
             f'<div class="tr-what">{escape(first["title"])} · {escape(family)} · {escape(size)}'
             f"</div>{ui.demand_tag(first['signal'])}"
-            f'<div class="tr-line">Bid-to-cover expected at <b>{en(first["pred_btc"], 2)}</b>,'
-            f" against a usual level of <b>{en(first['bench_mean3_btc'], 2)}</b> (average of the"
-            f" last 3 auctions): a difference of {en(first['gap_btc'], 3, sign=True)}.</div>"
+            f'<div class="tr-line">Bid-to-cover expected at <b>{en(first["pred_btc"], 2)}</b>'
+            f"{likely}, against a usual level of <b>{en(first['bench_mean3_btc'], 2)}</b>"
+            f" (average of the last 3 auctions): a difference of"
+            f" {en(first['gap_btc'], 3, sign=True)}.</div>"
             f'<div class="tr-foot">All {len(upcoming)} announced auctions: {counts[ad.WEAK]}'
             f" weaker, {counts[ad.NORMAL]} normal, {counts[ad.STRONG]} stronger.</div></div>",
             unsafe_allow_html=True,
@@ -284,7 +294,7 @@ if provisional is not None and not provisional.empty:
     with st.expander(f"Provisional forecast of {ui.moment_en(computed)} (not recorded)"):
         fresh = ad.upcoming_table(
             provisional.assign(predicted_at=provisional["computed_at"]), auctions,
-            ui.today_new_york(),
+            ui.today_new_york(), widths=ui.range_widths(),
         )  # fmt: skip
         if fresh.empty:
             st.write("No upcoming auction in this refresh.")
@@ -322,12 +332,21 @@ def focus_chart(row: pd.Series, period: str) -> go.Figure:
             hovertemplate=f"Last-3 average {en(mean3, 2)}<extra></extra>",
         )  # fmt: skip
     if pd.notna(pred):
+        low, high = row.get("low_btc"), row.get("high_btc")
+        ranged = low is not None and pd.notna(low) and pd.notna(high)
+        whisker = (
+            {"type": "data", "symmetric": False, "array": [high - pred],
+             "arrayminus": [pred - low], "color": ui.MUTED, "thickness": 1.5, "width": 8}
+            if ranged else None
+        )  # fmt: skip
+        span = f"<br>Likely range {ad.range_text(low, high)}" if ranged else ""
         figure.add_scatter(
             x=[row["auction_date"]], y=[pred], mode="markers", name=f"Forecast {en(pred, 2)}",
+            error_y=whisker,
             marker={"symbol": "diamond", "size": 14, "line": {"color": ui.CARD, "width": 2},
                     "color": FORECAST_COLOURS.get(row["signal"], ui.MUTED)},
             hovertemplate=f"{ui.date_en(row['auction_date'])}<br>Forecast {en(pred, 2)}"
-            "<extra></extra>",
+            f"{span}<extra></extra>",
         )  # fmt: skip
     first = past["auction_date"].min() if not past.empty else row["auction_date"]
     room = pd.Timedelta(days=max(3, (row["auction_date"] - first).days // 25))  # marge à droite

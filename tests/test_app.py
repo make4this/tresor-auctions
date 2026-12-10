@@ -505,7 +505,8 @@ def test_the_update_button_shows_a_provisional_prediction(
     )
     assert fresh.count("<tr>") == len(expected) + 1
     for value in expected["pred_btc"]:
-        assert f'<td class="tr-right">{en(value, 2)}</td>' in fresh
+        # La prévision, suivie de sa fourchette en petit (tr-range).
+        assert f'<td class="tr-right">{en(value, 2)}<div class="tr-range">' in fresh
 
 
 @pytest.mark.parametrize(

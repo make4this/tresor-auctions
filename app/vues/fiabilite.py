@@ -10,10 +10,14 @@ from __future__ import annotations
 
 from html import escape
 
+import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from tresor import app_data as ad
 from tresor import app_ui as ui
+from tresor import intervals as iv
+from tresor.config import SIGNAL_THRESHOLD
 from tresor.formats import en
 
 backtest = ui.parquet("backtest_predictions.parquet")
@@ -106,6 +110,72 @@ st.markdown(
     ),
     unsafe_allow_html=True,
 )
+
+# --- Les fourchettes : la prévision dit aussi son incertitude --------------------------------
+# Évaluées à partir de 2017 : avant, la fenêtre de 3 ans d'erreurs passées n'est pas pleine.
+RANGE_START = pd.Timestamp("2017-01-01")
+ranges = ui.backtest_ranges()
+ranges = ranges[ranges["auction_date"] >= RANGE_START]
+if not ranges.empty:
+    by_family = iv.coverage(ranges).set_index("family")
+    by_year = iv.coverage(ranges.assign(year=ranges["auction_date"].dt.year), ["family", "year"])
+    live_ranges = ad.live_ranges(tracking, backtest)
+    target = en(iv.LEVEL * 100, 0)
+    tiles = [
+        (
+            f"{en(by_family.loc[family, 'coverage'] * 100, 0)}%",
+            f"of {escape(label.lower())} results fell inside the range (target {target}%),"
+            f" 2017-2026; typical range ±{en(by_family.loc[family, 'width'] / 2, 2)}",
+        )
+        for family, label in ad.FAMILY_LABELS.items()
+        if family in by_family.index
+    ]
+    if not live_ranges.empty:
+        tiles.append(
+            (
+                f"{en(int(live_ranges['inside'].sum()), 0)} of {en(len(live_ranges), 0)}",
+                "live auctions since November 2026 inside their range",
+            )
+        )
+    with ui.box(
+        "ranges",
+        "How sure is a forecast?",
+        [
+            "Each forecast comes with a <b>likely range</b>: the forecast plus or minus the"
+            f" error the model stayed under {target}% of the time over the 3 previous years,"
+            " for the same maturity (a method called <i>split conformal prediction</i>).",
+            "Tested like the forecasts: each quarter's ranges use only earlier errors, then we"
+            " count how often the real result landed inside.",
+            "The line should sit near the dotted target: above it, the ranges are a bit wide;"
+            " below, too narrow.",
+        ],
+    ):
+        st.markdown(ui.stats(tiles, three=len(tiles) == 3), unsafe_allow_html=True)
+        figure = go.Figure()
+        for family, colour in zip(ad.FAMILY_LABELS, ui.SERIES, strict=False):
+            part = by_year[by_year["family"] == family]
+            figure.add_scatter(
+                x=part["year"], y=part["coverage"] * 100, mode="lines+markers",
+                name=ad.FAMILY_LABELS[family], line={"color": colour, "width": 2},
+                marker={"size": 8, "color": colour, "line": {"color": ui.CARD, "width": 2}},
+                customdata=part["auctions"],
+                hovertemplate="%{x}: %{y:.0f}% inside (%{customdata} auctions)<extra></extra>",
+            )  # fmt: skip
+        figure.add_hline(
+            y=iv.LEVEL * 100, line={"color": ui.MUTED, "dash": "dot", "width": 1},
+            annotation_text=f"target {target}%", annotation_position="bottom right",
+        )  # fmt: skip
+        figure.update_yaxes(title="Results inside the range (%)", range=[50, 100])
+        figure.update_xaxes(dtick=1)
+        figure.update_layout(showlegend=True)
+        ui.chart(figure, height=300)
+        if "nominal_coupon" in by_family.index:
+            half = en(by_family.loc["nominal_coupon", "width"] / 2, 2)
+            ui.small(
+                f"For notes and bonds the range (±{half} on average) is wider than the"
+                f" ±{en(SIGNAL_THRESHOLD, 2)} signal threshold: a <b>weaker</b> call tilts the"
+                " odds, it does not promise a weak auction."
+            )
 
 # --- Le direct : la preuve hors de tout test ------------------------------------------------
 st.subheader("Live results")

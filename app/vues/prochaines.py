@@ -21,7 +21,7 @@ st.caption(
 log = ui.parquet("predictions_log.parquet")
 auctions = ui.parquet("auctions.parquet", folder="clean")
 today = ui.today_new_york()
-table = ad.upcoming_table(log, auctions, today)
+table = ad.upcoming_table(log, auctions, today, widths=ui.range_widths())
 
 if table.empty:
     body = '<div class="tr-panel-note">No bill, note or bond auction has been announced yet.</div>'
@@ -37,7 +37,10 @@ if provisional is not None and not provisional.empty:
     computed = pd.Timestamp(provisional["computed_at"].iloc[0])
     with st.expander(f"Provisional forecast of {ui.moment_en(computed)} (not recorded)"):
         fresh = ad.upcoming_table(
-            provisional.assign(predicted_at=provisional["computed_at"]), auctions, today
+            provisional.assign(predicted_at=provisional["computed_at"]),
+            auctions,
+            today,
+            widths=ui.range_widths(),
         )
         if fresh.empty:
             st.write("No upcoming auction in this refresh.")

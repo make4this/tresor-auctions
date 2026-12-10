@@ -14,6 +14,7 @@ import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
 from tresor import app_data as ad
+from tresor import intervals as iv
 from tresor import live
 from tresor.config import CLEAN_DIR, GITHUB_REPOSITORY, NEW_YORK_TZ, OUTPUT_DIR, SIGNAL_THRESHOLD
 from tresor.formats import en
@@ -95,6 +96,23 @@ def json_file(name: str) -> dict[str, object]:
         return _read_json(str(path), _version(path))
     except (OSError, ValueError):
         return {}
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def _backtest_ranges(path: str, version: tuple[int, int]) -> pd.DataFrame:
+    return iv.backtest_ranges(pd.read_parquet(path))
+
+
+def backtest_ranges() -> pd.DataFrame:
+    """Fourchette de chaque enchère du backtest (intervals.backtest_ranges), recalculée
+    seulement quand le fichier du backtest change."""
+    path = OUTPUT_DIR / "backtest_predictions.parquet"
+    return _backtest_ranges(str(path), _version(path))
+
+
+def range_widths() -> pd.DataFrame:
+    """Largeurs des fourchettes des enchères à venir (erreurs des 3 dernières années)."""
+    return iv.current_widths(parquet("backtest_predictions.parquet"), today_new_york())
 
 
 def today_new_york() -> pd.Timestamp:
@@ -270,6 +288,7 @@ details.tr-help[open] .tr-how {{ color: {MUTED}; }}
 .tr-reading {{ font-size: 0.92rem; color: {INK}; line-height: 1.55; margin-bottom: 0.5rem; }}
 .tr-reading .tr-tag {{ margin-right: 0.35rem; }}
 .tr-small {{ color: {MUTED}; font-size: 0.8rem; line-height: 1.45; }}
+.tr-range {{ color: {MUTED}; font-size: 0.75rem; white-space: nowrap; }}
 .tr-body {{ padding: 0 0.9rem 0.7rem 0.9rem; color: {INK}; }}
 .tr-body p, .tr-body li {{ font-size: 0.92rem !important; line-height: 1.6; }}
 .tr-body p {{ margin: 0 0 0.3rem 0; }}
@@ -557,6 +576,8 @@ def upcoming_guide(more: bool = False) -> list[str]:
     guide = [
         "<b>Forecast</b>: bid-to-cover expected by the average of 5 models, using only data"
         " public the evening before.",
+        f"<b>Forecast</b>, small grey figures: the likely range, which held the result"
+        f" {en(iv.LEVEL * 100, 0)}% of the time or more in past tests.",
         "<b>Usual</b>: average bid-to-cover of the last 3 auctions of the same maturity.",
         f"<b>Difference</b> = Forecast − Usual. <b>Weaker</b> if −{threshold} or less,"
         f" <b>Stronger</b> if +{threshold} or more, otherwise <b>Normal</b>.",
@@ -571,6 +592,13 @@ def upcoming_guide(more: bool = False) -> list[str]:
     return guide
 
 
+def forecast_cell(prediction: float, low: float | None, high: float | None) -> str:
+    """Prévision du bid-to-cover, avec sa fourchette en petit dessous quand elle existe."""
+    if low is None or high is None or pd.isna(low) or pd.isna(high):
+        return en(prediction, 2)
+    return f'{en(prediction, 2)}<div class="tr-range">{ad.range_text(low, high)}</div>'
+
+
 def upcoming_html(frame: pd.DataFrame, more: bool = False) -> str:
     """Tableau des enchères à venir ; `more` ajoute les prévisions des trois autres mesures."""
     headers = ["Date", "Auction", "Size", "Forecast", "Usual", "Difference", "Demand"]
@@ -582,7 +610,9 @@ def upcoming_html(frame: pd.DataFrame, more: bool = False) -> str:
             escape(date_en(row.auction_date, year=False)),
             f"<b>{escape(row.title)}</b>",
             escape(ad.amount(row.offering_amt, bool(row.offering_estimated))),
-            en(row.pred_btc, 2),
+            forecast_cell(
+                row.pred_btc, getattr(row, "low_btc", None), getattr(row, "high_btc", None)
+            ),
             en(row.bench_mean3_btc, 2),
             signed_number(row.gap_btc, 3),  # 3 décimales : le signal porte sur l'écart exact
             demand_tag(row.signal),

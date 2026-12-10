@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from tresor import features as ft
+from tresor import intervals as iv
 from tresor import models as md
 from tresor.config import MODEL_SAMPLE_START, SIGNAL_THRESHOLD
 from tresor.formats import en
@@ -234,10 +235,12 @@ def upcoming_table(
     auctions: pd.DataFrame,
     today: pd.Timestamp,
     model: str = md.ENSEMBLE,
+    widths: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Une ligne par enchère du jour ou à venir : prévisions de la moyenne des 5 et signal.
 
-    Les valeurs restent numériques ; le formatage est fait à l'affichage.
+    Avec `widths` (intervals.current_widths), la fourchette du bid-to-cover : `low_btc` et
+    `high_btc`. Les valeurs restent numériques ; le formatage est fait à l'affichage.
     """
     rows = log[(log["model"] == model) & (log["auction_date"] >= today)]
     if rows.empty:
@@ -277,6 +280,10 @@ def upcoming_table(
     ]
     table["gap_btc"] = table["pred_btc"] - table["bench_mean3_btc"]
     table["signal"] = table["gap_btc"].map(signal)
+    if widths is not None and not widths.empty:
+        table = iv.attach(table, widths, "pred_btc").rename(
+            columns={"low": "low_btc", "high": "high_btc"}
+        )
     table["rank"] = _maturity_rank(table["maturity_bucket"])
     return table.sort_values(["auction_date", "rank"], ignore_index=True).drop(columns="rank")
 
@@ -939,3 +946,29 @@ def game_history(auctions: pd.DataFrame, row: pd.Series, count: int = 8) -> pd.D
     ].dropna(subset=["btc"])
     past = past.sort_values("auction_date", kind="stable").tail(count)
     return past[["auction_date", "btc"]].reset_index(drop=True)
+
+
+# --- Fourchettes de prévision (module intervals) ------------------------------------------------
+
+
+def live_ranges(tracking: pd.DataFrame, backtest: pd.DataFrame) -> pd.DataFrame:
+    """Enchères réalisées du suivi en direct (moyenne des 5, bid-to-cover), avec la fourchette
+    qu'elles avaient : erreurs du backtest connues avant chaque enchère."""
+    done = live_results(tracking, "btc").rename(columns={"pred": "prediction"})
+    if done.empty:
+        return done.assign(low=[], high=[], inside=[])
+    past = iv.errors(backtest)
+    parts = [
+        iv.attach(part, iv.half_widths(past, pd.Timestamp(day)), "prediction")
+        for day, part in done.groupby("auction_date")
+    ]
+    ranges = pd.concat(parts, ignore_index=True).dropna(subset=["low", "high"])
+    inside = (ranges["actual"] >= ranges["low"]) & (ranges["actual"] <= ranges["high"])
+    return ranges.assign(inside=inside)
+
+
+def range_text(low: float, high: float) -> str:
+    """« 2.33–2.57 », ou « – » sans fourchette."""
+    if pd.isna(low) or pd.isna(high):
+        return "–"
+    return f"{en(low, 2)}–{en(high, 2)}"

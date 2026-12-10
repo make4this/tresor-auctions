@@ -109,6 +109,9 @@ SECTIONS = [
             " Random Forest, LightGBM), chosen on principle rather than on results.",
             "<b>Pick and judge separately</b>: the best single model is picked on 2014-2019 and"
             " judged on 2020-2026, with confidence intervals.",
+            "<b>Likely range</b> (split conformal prediction): forecast ± the error the model"
+            " stayed under 80% of the time over the previous 3 years, per maturity; checked"
+            " quarter by quarter on errors known at the time.",
         ],
     ),
     section(
