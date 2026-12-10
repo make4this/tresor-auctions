@@ -55,7 +55,7 @@ bund_10y_chg_20d,foreign_rates,0.0,0.0,0.0,0.0
 jgb_10y_chg_20d,foreign_rates,0.1,0.1,0.1,0.1
 us_bund_spread_10y,foreign_rates,0.0,0.0,0.0,0.0
 fly_z1y,concession,34.7,0.0,26.1,0.0
-fly_chg_5d,concession,27.3,0.0,17.3,0.0
+fly_chg_5d,concession,27.2,0.0,17.3,0.0
 rate_chg_since_announce,concession,0.1,0.0,0.1,0.0
 recent_indirect_surprise,cross_maturity,0.0,0.0,0.0,0.0
 recent_dealer_surprise,cross_maturity,0.0,0.0,0.0,0.0
