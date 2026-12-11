@@ -50,7 +50,7 @@ foreign_custody_chg_13w,foreign_official,0.0,0.0,0.0,0.0
 days_to_fomc,calendar,0.0,0.0,0.0,0.0
 days_since_fomc,calendar,0.0,0.0,0.0,0.0
 days_to_cpi,calendar,0.0,0.0,0.0,0.0
-days_to_jobs,calendar,0.1,0.1,0.1,0.2
+days_to_jobs,calendar,0.2,0.2,0.2,0.3
 bund_10y_chg_20d,foreign_rates,0.0,0.0,0.0,0.0
 jgb_10y_chg_20d,foreign_rates,0.1,0.1,0.1,0.1
 us_bund_spread_10y,foreign_rates,0.0,0.0,0.0,0.0
@@ -65,8 +65,8 @@ vxtlt,rate_vol,0.0,0.0,0.0,0.0
 vxtlt_chg_5d,rate_vol,0.0,0.0,0.0,0.0
 acm_tp,term_premium,0.0,0.0,0.0,0.0
 acm_tp_chg_20d,term_premium,0.0,0.0,0.0,0.0
-ic_funds_share,buyer_mix,4.5,4.8,0.8,0.2
-ic_foreign_share,buyer_mix,4.5,4.8,0.8,0.2
+ic_funds_share,buyer_mix,4.5,4.7,0.7,0.2
+ic_foreign_share,buyer_mix,4.5,4.7,0.7,0.2
 bid_dispersion_lag1,bid_dispersion,0.1,0.1,0.1,0.1
 bid_dispersion_mean3,bid_dispersion,0.1,0.1,0.1,0.1
 news_epu_z1y,news_uncertainty,0.0,0.0,0.0,0.0
