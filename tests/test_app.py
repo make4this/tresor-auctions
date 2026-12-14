@@ -678,3 +678,16 @@ def test_finance_mode_puts_charts_back_on_the_light_journal_palette() -> None:
         styled = app_ui.style(figure)
     assert styled.data[0].line.color == journal_theme.PRIMARY
     assert styled.layout.plot_bgcolor == journal_theme.CARD
+
+
+def test_finance_mode_uses_plain_page_names_and_hides_the_game() -> None:
+    app = main()
+    app.session_state[app_ui.MODE_KEY] = app_ui.FINANCE
+    app.run()
+
+    assert not app.exception, app.exception
+    tabs = [link.label for link in app.get("page_link")][:6]  # les onglets du bandeau
+    assert tabs == ["Overview", "Auction replay", "Track record", "Beat the model",
+                    "Methodology", "Data"]  # fmt: skip
+    css = next(m.value for m in app.markdown if m.value.strip() == app_ui.FINANCE_CSS.strip())
+    assert "st-key-nav_off_jeu" in css  # le jeu est masqué dans ce mode

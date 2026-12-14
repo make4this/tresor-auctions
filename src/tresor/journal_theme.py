@@ -12,29 +12,26 @@ from __future__ import annotations
 
 import re
 
-PAPER = "#FAF7F2"  # fond de page
-PAPER_DARK = "#F2ECE2"  # encadrés (aide, étape suivante)
-CARD = "#FFFDF9"  # panneaux
-INK = "#1A1A1A"  # texte, filets forts
-INK_SOFT = "#4A463F"  # texte secondaire
-MUTED = "#7A746B"  # notes
-RULE = "#DDD5C7"  # filets fins
-RULE_SOFT = "#EAE4D9"  # filets entre les lignes des tableaux
-PRIMARY = "#1F4E79"  # accent : bleu encre
+PAPER = "#F5F6F8"  # fond de page : gris très clair
+PAPER_DARK = "#EEF1F5"  # encadrés
+CARD = "#FFFFFF"  # panneaux : blanc
+INK = "#111827"  # texte
+INK_SOFT = "#4B5563"  # texte secondaire
+MUTED = "#6B7280"  # notes
+RULE = "#E2E5EA"  # filets fins
+RULE_SOFT = "#EEF0F3"  # filets entre les lignes des tableaux
+PRIMARY = "#1D3F72"  # accent : bleu marine
 NAVY = INK  # ancien nom, gardé pour les graphiques
 ALERT = "#B42318"
 UP = "#1E7A3C"
 SERIES = ("#2a78d6", "#eb6834", "#7C3AED", "#059669")
-GRID = "#E8E1D5"
+GRID = "#EDEFF2"
 WARN = "#B7791F"
 SANS = "Inter, sans-serif"
 
-FONT = (
-    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
-    "&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400"
-    "&display=swap"
-)
-SERIF = "'Source Serif 4', Georgia, 'Times New Roman', serif"
+FONT = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+# Une seule police, sans empattements : plus sobre (le nom SERIF est gardé pour le CSS repris).
+SERIF = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
 JOURNAL_CSS = f"""
 <style>
 @import url('{FONT}');
@@ -46,7 +43,7 @@ h1, h2, h3, h4, .tr-panel-head, .tr-step-title {{ font-family: {SERIF} !importan
   color: {INK}; }}
 h1, h2, h3, h4 {{ font-weight: 600 !important; letter-spacing: -0.005em; }}
 h1 {{ font-size: 2.1rem !important; padding: 0.2rem 0 0.3rem 0 !important; }}
-h2 {{ font-size: 1.45rem !important; border-top: 1px solid {INK}; padding-top: 0.6rem !important;
+h2 {{ font-size: 1.45rem !important; border-top: 1px solid {RULE}; padding-top: 0.6rem !important;
   margin-top: 0.8rem; }}
 h3 {{ font-size: 1.2rem !important; }}
 a {{ color: {PRIMARY}; }}
@@ -57,7 +54,7 @@ a {{ color: {PRIMARY}; }}
 /* En-tête du site, façon titre de journal : nom, date de mise à jour, filet double, rubriques. */
 .st-key-topbar {{ background: transparent; border-bottom: 3px double {INK}; border-radius: 0;
   padding: 0.2rem 0 0 0; margin-bottom: 1.2rem; gap: 0.4rem; }}
-.st-key-topnav {{ border-top: 1px solid {INK}; padding-top: 0.1rem; flex-wrap: wrap;
+.st-key-topnav {{ border-top: 1px solid {RULE}; padding-top: 0.1rem; flex-wrap: wrap;
   gap: 0.1rem 0.6rem !important; }}
 .st-key-topnav [data-testid="stPageLink"] a {{ padding: 0.35rem 0.4rem; border-radius: 0;
   border-bottom: 2px solid transparent; background: transparent !important; }}
@@ -71,7 +68,7 @@ a {{ color: {PRIMARY}; }}
 .st-key-topnav [class*="st-key-nav_"],
 .st-key-topnav > [data-testid="stLayoutWrapper"] {{ width: auto !important;
   flex: 0 0 auto !important; min-width: 0 !important; }}
-.st-key-topbar button {{ background: transparent; border: 1px solid {INK}; border-radius: 2px; }}
+.st-key-topbar button {{ background: transparent; border: 1px solid {RULE}; border-radius: 2px; }}
 .st-key-topbar button p, .st-key-topbar button span {{ color: {INK} !important; }}
 .st-key-topbar button:hover {{ background: {INK}; }}
 .st-key-topbar button:hover p, .st-key-topbar button:hover span {{ color: {PAPER} !important; }}
@@ -101,7 +98,7 @@ a {{ color: {PRIMARY}; }}
 /* Carte « Next auction » : la une. Filet épais en haut, date en grand, à empattements. Seule la
    position bouge à l'arrivée, jamais l'opacité : en pause, la carte reste visible. */
 .tr-hero {{ background: {CARD}; color: {INK}; border: 1px solid {RULE};
-  border-top: 4px solid {INK}; border-radius: 0; padding: 1rem 1.2rem 1.1rem 1.2rem;
+  border-top: 1px solid {RULE}; border-radius: 0; padding: 1rem 1.2rem 1.1rem 1.2rem;
   margin-bottom: 0.9rem; animation: tr-rise 0.6s ease-out; }}
 .tr-hero .tr-kicker {{ color: {PRIMARY}; font-size: 0.75rem; font-weight: 700;
   letter-spacing: 0.1em; text-transform: uppercase; }}
@@ -123,7 +120,7 @@ a {{ color: {PRIMARY}; }}
 /* « How it works » : les cinq étapes, numérotées comme les chapitres d'un article. */
 .tr-steps {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: 0 1.2rem; margin: 0.2rem 0 1.2rem 0; }}
-.tr-step {{ border-top: 2px solid {INK}; padding: 0.6rem 0 0.4rem 0; }}
+.tr-step {{ border-top: 1px solid {RULE}; padding: 0.6rem 0 0.4rem 0; }}
 .tr-step-n {{ font-family: {SERIF}; font-size: 1.9rem; font-weight: 700; color: {PRIMARY};
   line-height: 1; }}
 .tr-step-title {{ font-weight: 600; font-size: 1.05rem; margin: 0.35rem 0 0.2rem 0; }}
@@ -137,7 +134,7 @@ a {{ color: {PRIMARY}; }}
 /* Accueil : ce que fait le site, en une phrase (le chapeau), et la légende du signal. */
 .tr-welcome {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem;
   margin: 0 0 1rem 0; }}
-.tr-welcome-text {{ flex: 1 1 32rem; color: {INK}; font-family: {SERIF}; font-size: 1.15rem;
+.tr-welcome-text {{ flex: 1 1 32rem; color: {INK}; font-family: {SERIF}; font-size: 0.98rem;
   line-height: 1.5; }}
 .tr-legend {{ display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; color: {INK_SOFT};
   font-size: 0.82rem; }}
@@ -149,7 +146,7 @@ a {{ color: {PRIMARY}; }}
 .tr-trust-row + .tr-trust-row {{ border-top: 1px solid {RULE}; }}
 .tr-trust-value {{ font-family: {SERIF}; font-size: 1.7rem; font-weight: 700; color: {INK};
   min-width: 3.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }}
-.tr-panel {{ background: {CARD}; border: 1px solid {RULE}; border-top: 2px solid {INK};
+.tr-panel {{ background: {CARD}; border: 1px solid {RULE}; border-top: 1px solid {RULE};
   border-radius: 0; margin-bottom: 1rem; overflow-x: auto; }}
 .tr-panel-head {{ font-weight: 600; font-size: 1.15rem; padding: 0.65rem 0.9rem 0.45rem 0.9rem; }}
 .tr-panel-note {{ color: {MUTED}; font-size: 0.8rem; padding: 0.5rem 0.9rem 0.7rem 0.9rem; }}
@@ -179,7 +176,7 @@ table.tr-table {{ width: 100%; border-collapse: collapse; font-size: 0.88rem;
   font-variant-numeric: tabular-nums; }}
 table.tr-table th {{ background: {CARD}; color: {INK}; font-weight: 600; font-size: 0.72rem;
   text-transform: uppercase; letter-spacing: 0.06em; padding: 0.5rem 0.55rem;
-  border-bottom: 1.5px solid {INK}; white-space: nowrap; }}
+  border-bottom: 1px solid {RULE}; white-space: nowrap; }}
 table.tr-table td {{ padding: 0.45rem 0.55rem; border-bottom: 1px solid {RULE_SOFT};
   white-space: nowrap; }}
 table.tr-table tbody tr:hover td {{ background: {PAPER}; }}
@@ -220,7 +217,7 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 .tr-dot {{ display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%;
   margin-right: 0.45rem; }}
 [class*="st-key-panel"] {{ background: {CARD}; border: 1px solid {RULE} !important;
-  border-top: 2px solid {INK} !important; border-radius: 0; }}
+  border-top: 1px solid {RULE} !important; border-radius: 0; }}
 /* Composants de Streamlit dans le même esprit : coins droits, filets fins. */
 [data-testid="stExpander"] details {{ border-radius: 0; border-color: {RULE};
   background: {CARD}; }}
@@ -328,6 +325,43 @@ WIDGETS_CSS = f"""
 .stApp [role="switch"] {{ border-color: {RULE}; }}
 .st-key-arena iframe {{ width: 100%; border: 0; display: block; }}
 .tr-sprite {{ display: none !important; }}
+/* Sobre et compact : pas d'italique, filets fins, titres plus petits, moins de majuscules. */
+.stApp, .stApp p, .stApp li, .stApp td, .stApp th, .stApp label {{ font-family: {SANS}; }}
+.stApp em, .stApp i, .tr-topline .tr-cast, .tr-topline .tr-tagline, .tr-hero .tr-what {{
+  font-style: normal !important; }}
+h1 {{ font-size: 1.6rem !important; font-weight: 650 !important; letter-spacing: -0.01em; }}
+h2 {{ font-size: 1.15rem !important; border-top: 1px solid {RULE}; }}
+h3 {{ font-size: 1rem !important; }}
+.st-key-topbar {{ border-bottom: 1px solid {RULE} !important; background: {CARD};
+  margin-bottom: 1rem; }}
+.st-key-topnav {{ border-top: 1px solid {RULE} !important; }}
+.st-key-topnav [data-testid="stPageLink"] a p {{ text-transform: none !important;
+  letter-spacing: 0 !important; font-size: 0.88rem !important; font-weight: 500 !important; }}
+.st-key-topnav [class*="st-key-nav_on_"] a {{ border-bottom-color: {PRIMARY} !important; }}
+.st-key-topnav [class*="st-key-nav_on_"] a p {{ color: {PRIMARY} !important; }}
+.tr-topline .tr-brand {{ font-size: 1.25rem !important; font-weight: 650;
+  letter-spacing: -0.01em; }}
+.tr-topline .tr-tagline {{ font-size: 0.85rem; color: {MUTED}; }}
+.tr-topline .tr-meta {{ text-transform: none; letter-spacing: 0; font-size: 0.78rem; }}
+.tr-intro {{ font-size: 0.92rem !important; color: {INK_SOFT} !important; max-width: 60rem;
+  margin-bottom: 0.8rem; }}
+.tr-panel, .tr-hero, .tr-stats {{ border: 1px solid {RULE} !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .04); }}
+.tr-panel-head {{ font-size: 0.98rem !important; font-weight: 600; }}
+.tr-hero .tr-kicker {{ color: {MUTED} !important; }}
+.tr-hero .tr-when {{ font-size: 1.7rem !important; font-weight: 650 !important; }}
+.tr-hero .tr-what {{ font-size: 0.92rem !important; color: {MUTED} !important; }}
+.tr-step {{ border-top: 1px solid {RULE} !important; }}
+.tr-table th {{ border-bottom: 1px solid {RULE} !important; color: {MUTED}; }}
+.tr-tag {{ border-radius: 4px; text-transform: none !important; letter-spacing: 0 !important;
+  font-weight: 600 !important; }}
+[class*="st-key-next_"] {{ background: {CARD} !important; border: 1px solid {RULE};
+  border-left: 3px solid {PRIMARY}; border-radius: 6px; }}
+.tr-next-text {{ font-size: 0.92rem !important; }}
+/* Le jeu n'a pas sa place dans ce mode : ses liens et encadrés sont masqués. */
+[class*="st-key-nav_off_jeu"], [class*="st-key-nav_on_jeu"], [class*="st-key-next_jeu"] {{
+  display: none !important; }}
 .tr-hero.tr-with-sprite .tr-when, .tr-hero.tr-with-sprite .tr-what,
 .tr-hero.tr-with-sprite .tr-kicker {{ padding-right: 0 !important; }}
 @media (max-width: 640px) {{

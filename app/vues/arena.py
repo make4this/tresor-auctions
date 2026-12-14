@@ -26,7 +26,10 @@ from tresor.formats import en
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "arena" / "arena.html"
 RECENT = 60  # adjudications passées proposées dans la liste (les plus récentes)
-MODES = {"replay": "Replay a past auction", "upcoming": "Upcoming lots"}
+MODES = {
+    "replay": ui.words("Replay a past auction", "Past auctions"),
+    "upcoming": ui.words("Upcoming lots", "Upcoming"),
+}
 
 ui.page_header(
     "Auction Arena",
@@ -106,7 +109,8 @@ else:
     if lots.empty:
         ui.small("The replays appear once the models have been tested.")
         st.stop()
-    if extra.button("Surprise me", icon=":material/casino:", width="stretch",
+    if extra.button(ui.words("Surprise me", "Random auction"),
+                    icon=ui.words(":material/casino:", ":material/shuffle:"), width="stretch",
                     help="A random auction from 2014-2026."):  # fmt: skip
         st.session_state["arena_random"] = int(secrets.randbelow(len(lots)))
     choices = list(range(min(RECENT, len(lots))))

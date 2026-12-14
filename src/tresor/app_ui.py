@@ -66,6 +66,26 @@ def site_mode() -> str:
     return mode if mode in MODES else GAME
 
 
+def words(game: str, finance: str) -> str:
+    """Le texte du mode en cours : celui du jeu, ou la version courte et sobre du mode Finance."""
+    return finance if site_mode() == FINANCE else game
+
+
+# Mode Finance : noms de pages et introductions plus courts, sans le vocabulaire du jeu.
+FINANCE_PAGES = {
+    "This week": "Overview",
+    "Auction Arena": "Auction replay",
+    "Does it work?": "Track record",
+    "How it works": "Methodology",
+}
+FINANCE_INTROS = {
+    "Auction Arena": "Replay a past auction against its pre-auction forecast, or view an upcoming"
+    " one. Totals are actual results; bid timing is illustrative.",
+    "Data": "Public sources, rebuilt every weekday evening. Each predictor uses only information"
+    " available before the auction.",
+}
+
+
 # Lecture mise en cache une heure au plus (section 11 du plan). La date de modification et la
 # taille du fichier font partie de la clé : un fichier réécrit est relu tout de suite.
 
@@ -545,13 +565,16 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
         if problems
         else ""
     )
+    tagline = words(
+        "Demand forecasts for US Treasury auctions", "US Treasury auction demand forecasts"
+    )
     with st.container(key="topbar"):
         left, middle, right = st.columns([5, 0.8, 1], vertical_alignment="center")
         logo = LOGO_FINANCE if site_mode() == FINANCE else LOGO
         left.markdown(
             f'<div class="tr-topline">{logo}'
             '<span class="tr-brand">Cover<span class="tr-cast">Cast</span></span>'
-            '<span class="tr-tagline">Demand forecasts for US Treasury auctions</span>'
+            f'<span class="tr-tagline">{tagline}</span>'
             f'<span class="tr-meta">Data updated {escape(moment_en(status.get("run_at")))}</span>'
             f"{alert}</div>",
             unsafe_allow_html=True,
@@ -577,7 +600,10 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
                     active = current is not None and item.url_path == current.url_path
                     # Onglet actif : souligné, dans un conteneur nommé que le CSS reconnaît.
                     with st.container(key=f"nav_{'on' if active else 'off'}_{item.url_path}"):
-                        st.page_link(item, label=item.title)
+                        label = item.title
+                        if site_mode() == FINANCE:
+                            label = FINANCE_PAGES.get(label, label)
+                        st.page_link(item, label=label)
     if clicked:  # les messages s'affichent sous le bandeau, pas dedans
         _refresh()
 
@@ -667,6 +693,9 @@ VIEWS_DIR = Path(__file__).resolve().parents[2] / "app" / "vues"
 
 def page_header(title: str, intro: str) -> None:
     """Titre de la page et une phrase d'introduction (HTML déjà échappé par l'appelant)."""
+    if site_mode() == FINANCE:
+        intro = FINANCE_INTROS.get(title, intro)
+        title = FINANCE_PAGES.get(title, title)
     if not _EMBEDDED.get():
         st.title(title)
     st.markdown(f'<p class="tr-intro">{intro}</p>', unsafe_allow_html=True)
@@ -694,7 +723,8 @@ def arena_link(cusip: object, day: object, label: str) -> None:
     """Lien qui ouvre la salle des ventes directement sur cette adjudication."""
     try:
         st.page_link(
-            "vues/arena.py", label=label, icon=":material/gavel:",
+            "vues/arena.py", label=words(label, "Auction replay"),
+            icon=words(":material/gavel:", ":material/show_chart:"),
             query_params={"lot": str(cusip), "date": f"{pd.Timestamp(day):%Y-%m-%d}"},
         )  # fmt: skip
     except StreamlitAPIException:

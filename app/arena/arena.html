@@ -164,6 +164,9 @@ n'est calculé ici, sauf l'animation. -->
     text-shadow: none; letter-spacing: .08em; }
   body.finance .sold-stamp .price { background: none; clip-path: none; padding: 2px 0 0; }
   body.finance .big { font: 600 28px var(--mono); }
+  body.finance .sold-stamp, body.finance .banner, body.finance #sound { display: none !important; }
+  body.finance .log li { grid-template-columns: 70px 1fr auto; }
+  body.finance .log li .pad { display: none; }
   body.finance .stack div { transition: width .8s ease; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -518,8 +521,13 @@ $('refRange').textContent = DATA.model.low == null ? '–' : `${x2(DATA.model.lo
 const closeLabel = clockText(0);
 $('coverSub').textContent = DATA.mode === 'replay' ? 'bids ÷ amount sold' : 'bidding has not started';
 
-if (FIN) document.querySelector('#soldStamp .word').textContent = 'AWARDED';
-if (DATA.mode === 'replay') {
+const STAGES = { 'Lot on view': 'Pre-auction', 'Bidding open': 'Bidding', 'Bidding closed': 'Closed',
+  'Going once': 'Closed', 'Going twice': 'Closed', 'Sold': 'Results' };  // mode Finance : mots sobres
+if (FIN) $('stage').textContent = 'Pre-auction';
+if (DATA.mode === 'replay' && FIN) {
+  $('foot').innerHTML = 'Totals, ' + DATA.rate_label.toLowerCase() + ' and allotment: Treasury results.'
+    + ' Bid timing: illustrative. ' + DATA.model.source;
+} else if (DATA.mode === 'replay') {
   $('foot').innerHTML = '<b>Replay of a past auction.</b> Real: amount offered, total bids, amount'
     + ' sold, bid-to-cover, ' + DATA.rate_label.toLowerCase() + ' and who bought the securities.'
     + ' <b>Illustrative:</b> the order, timing and size of each paddle bid, since the Treasury does'
@@ -529,7 +537,8 @@ if (DATA.mode === 'replay') {
   $('clockLabel').textContent = 'Bids close (New York)';
   $('clock').textContent = closeLabel + ', ' + DATA.date;
   $('controls').style.display = 'none';  // rien à rejouer : aucune offre n'a eu lieu
-  $('foot').innerHTML = '<b>Upcoming auction: nothing has happened yet.</b> The room shows the lot'
+  $('foot').innerHTML = FIN ? 'Upcoming auction: forecast only, no bids shown. ' + DATA.model.source
+    : '<b>Upcoming auction: nothing has happened yet.</b> The room shows the lot'
     + ' and what the model expects; no bids are shown or simulated. ' + DATA.model.source;
   $('logEmpty').textContent = `Bids open on ${DATA.date}; the result is published minutes after ${closeLabel} New York time.`;
 }
@@ -593,7 +602,7 @@ function bookDraw(bids, final) {
   const last = bids[bids.length - 1];
   const lx = Math.min(bxs(last.before_close) + 6, BW - BR - 120);
   svgAdd(bookLive, 'text', { x: lx, y: bys(last.cover) - 8, fill: '#EFE3C8', class: 'num' },
-    final ? `Awarded at ${DATA.actual.btc.toFixed(2)}×` : `#${last.paddle} +${bn(last.amount)} → ${last.cover.toFixed(2)}×`);
+    final ? `Final ${DATA.actual.btc.toFixed(2)}×` : `${FIN ? '' : '#' + last.paddle + ' '}+${bn(last.amount)} → ${last.cover.toFixed(2)}×`);
 }
 let bookBids = [];
 if (FIN) bookFrame();
@@ -669,7 +678,7 @@ const SPEEDS = [1, 2, 4];
 $('speed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; $('speed').textContent = `Speed ${speed}×`; };
 const COMPRESS = 15;  // 5 minutes d'adjudication en 20 secondes à vitesse 1
 const later = (ms, fn) => timers.push(setTimeout(fn, reduce ? 0 : ms / speed));
-function setStage(txt, kind) { const s = $('stage'); s.textContent = txt; s.className = 'stage ' + (kind || ''); }
+function setStage(txt, kind) { const s = $('stage'); s.textContent = FIN ? (STAGES[txt] || txt) : txt; s.className = 'stage ' + (kind || ''); }
 let shownCover = 0;
 function countTo(cover, total) {
   const from = shownCover, start = performance.now(), length = reduce ? 0 : 380;
@@ -710,6 +719,7 @@ function bid(bd) {
   redraw();
 }
 function banner(txt) {
+  if (FIN) return;
   const bnr = $('banner'); bnr.textContent = txt; bnr.classList.add('show');
   host.talkUntil = performance.now() + 900; tone(392, 0.12, 0.05, 'square');
   later(1050, () => bnr.classList.remove('show'));
@@ -764,7 +774,7 @@ function who(actual) {
   const lines = rows.map(r => `<i style="background:${CLASS_COLOURS[r.key]}"></i><span title="${r.note}">${r.label}</span>`
     + (actual ? `<b>${pct(r.a)}</b><em>${r.m != null && r.key !== 'direct' ? 'model ' + pct(r.m) : ''}</em>`
               : `<b>${pct(r.m)}</b><em>${r.key === 'direct' ? 'the rest' : 'expected'}</em>`)).join('');
-  return `<div class="label">${actual ? 'Who bought it' : 'Who the model expects to buy it'}</div>`
+  return `<div class="label">${FIN ? (actual ? 'Allotment' : 'Expected allotment') : actual ? 'Who bought it' : 'Who the model expects to buy it'}</div>`
     + `<div class="stack">${bars}</div><div class="who">${lines}</div>`;
 }
 function grow() { document.querySelectorAll('.stack div').forEach(d => { d.style.width = d.dataset.w + '%'; }); }
@@ -772,14 +782,14 @@ function showResult() {
   const a = DATA.actual.btc, m = DATA.model.btc, err = a - m;
   const inside = DATA.model.low != null && a >= DATA.model.low && a <= DATA.model.high;
   const vsUsual = a - DATA.usual;
-  $('resHammer').innerHTML = `<div class="label">Hammer: ${DATA.rate_label.toLowerCase()}</div>`
+  $('resHammer').innerHTML = `<div class="label">${FIN ? DATA.rate_label : 'Hammer: ' + DATA.rate_label.toLowerCase()}</div>`
     + `<div class="big">${DATA.rate == null ? '–' : DATA.rate.toFixed(3) + '%'}</div>`
     + `<div class="line">Bid-to-cover <b>${x2(a)}</b>: demand came in <b class="${vsUsual >= 0 ? 'up' : 'down'}">${signed(vsUsual)}</b> ${vsUsual >= 0 ? 'above' : 'below'} its usual level (${x2(DATA.usual)}).</div>`
     + `<div class="line">Sold ${bn(DATA.offering)}; bids ${bn(DATA.bids[DATA.bids.length - 1].total)}.</div>`;
   $('resWho').innerHTML = who(DATA.actual);
   const call = m - DATA.usual, side = call >= 0 ? 'higher' : 'lower';
   const right = (call >= 0) === (vsUsual >= 0);
-  $('resModel').innerHTML = `<div class="label">The model, before the auction</div>`
+  $('resModel').innerHTML = `<div class="label">${FIN ? 'Pre-auction forecast' : 'The model, before the auction'}</div>`
     + `<div class="big" style="color:#D9A441">${x2(m)}</div>`
     + `<div class="line">Miss <b>${signed(err)}</b>; the result ${inside ? '<b class="up">fell inside</b>' : '<b class="down">fell outside</b>'} its 80% range (${$('refRange').textContent}).</div>`
     + `<div class="line">It called demand <b>${side}</b> than usual: <b class="${right ? 'up' : 'down'}">${right ? 'right' : 'wrong'}</b>.</div>`;

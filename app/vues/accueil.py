@@ -66,10 +66,16 @@ record = ad.signal_track_record(ui.parquet("backtest_predictions.parquet"))
 
 # --- En une phrase : ce que fait le site et comment lire le signal -------------------------
 st.markdown(
-    '<div class="tr-welcome"><div class="tr-welcome-text">Every weekday evening, CoverCast'
-    " forecasts the demand at each upcoming US Treasury auction, measured by the"
-    " <b>bid-to-cover</b> (amount bid ÷ amount sold), and compares it with the <b>usual"
-    " level</b>: the average of the last 3 auctions of the same maturity.</div>"
+    '<div class="tr-welcome"><div class="tr-welcome-text">'
+    + ui.words(
+        "Every weekday evening, CoverCast forecasts the demand at each upcoming US Treasury"
+        " auction, measured by the <b>bid-to-cover</b> (amount bid ÷ amount sold), and compares"
+        " it with the <b>usual level</b>: the average of the last 3 auctions of the same"
+        " maturity.",
+        "Forecast <b>bid-to-cover</b> (bids ÷ amount sold) for each upcoming US Treasury"
+        " auction, against the <b>usual level</b> (average of the last 3 auctions).",
+    )
+    + "</div>"
     '<div class="tr-legend">'
     f"<span>{ui.demand_tag(ad.WEAK)} forecast at least {THRESHOLD} below usual</span>"
     f"<span>{ui.demand_tag(ad.NORMAL)} within {THRESHOLD}</span>"
