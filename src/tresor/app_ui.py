@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import contextvars
 import json
 import runpy
@@ -544,9 +545,16 @@ def page_style() -> None:
 
 # Logo de CoverCast : un marteau d'adjudication en pixels (tresor.pixels).
 LOGO = pixels.logo(2)
-# En mode Finance, le logo d'origine (celui des slides) : deux barres pleines pour les enchères
-# passées et une barre en pointillés pour la prévision.
-LOGO_FINANCE = jt.LOGO
+# En mode Finance, le logo complet (emblème en double C et nom « CoverCast »), une image fournie
+# par l'auteur, fond rendu transparent (app/assets/logo_finance.png).
+LOGO_FILE = Path(__file__).resolve().parents[2] / "app" / "assets" / "logo_finance.png"
+LOGO_FINANCE = (
+    f'<img class="tr-logo-full" alt="CoverCast" src="data:image/png;base64,'
+    f'{base64.b64encode(LOGO_FILE.read_bytes()).decode()}">'
+    if LOGO_FILE.exists()
+    else jt.LOGO + '<span class="tr-brand">Cover<span class="tr-cast">Cast</span></span>'
+)
+BRAND = '<span class="tr-brand">Cover<span class="tr-cast">Cast</span></span>'
 
 
 def top_bar(pages: list | None = None, current: object | None = None) -> None:
@@ -570,10 +578,9 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
     )
     with st.container(key="topbar"):
         left, middle, right = st.columns([5, 0.8, 1], vertical_alignment="center")
-        logo = LOGO_FINANCE if site_mode() == FINANCE else LOGO
+        logo = LOGO_FINANCE if site_mode() == FINANCE else LOGO + BRAND  # le nom est dans l'image
         left.markdown(
             f'<div class="tr-topline">{logo}'
-            '<span class="tr-brand">Cover<span class="tr-cast">Cast</span></span>'
             f'<span class="tr-tagline">{tagline}</span>'
             f'<span class="tr-meta">Data updated {escape(moment_en(status.get("run_at")))}</span>'
             f"{alert}</div>",

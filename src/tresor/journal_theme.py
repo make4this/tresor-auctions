@@ -325,6 +325,8 @@ WIDGETS_CSS = f"""
 .stApp [role="switch"] {{ border-color: {RULE}; }}
 .st-key-arena iframe {{ width: 100%; border: 0; display: block; }}
 .tr-sprite {{ display: none !important; }}
+.tr-logo-full {{ height: 30px; width: auto; display: block; margin-right: 0.4rem; }}
+@media (max-width: 640px) {{ .tr-logo-full {{ height: 24px; }} }}
 /* Sobre et compact : pas d'italique, filets fins, titres plus petits, moins de majuscules. */
 .stApp, .stApp p, .stApp li, .stApp td, .stApp th, .stApp label {{ font-family: {SANS}; }}
 .stApp em, .stApp i, .tr-topline .tr-cast, .tr-topline .tr-tagline, .tr-hero .tr-what {{
