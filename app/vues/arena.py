@@ -21,7 +21,7 @@ import streamlit.components.v1 as components
 
 from tresor import app_data as ad
 from tresor import app_ui as ui
-from tresor import arena, pixels
+from tresor import arena, journal_theme, pixels
 from tresor.formats import en
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "arena" / "arena.html"
@@ -130,6 +130,8 @@ html = (
     .replace("__PIXELS__", json.dumps(pixels.bundle()))
     .replace("__MODE__", json.dumps(ui.site_mode()))
 )
+if ui.site_mode() == ui.FINANCE:
+    html = journal_theme.arena(html)  # le papier clair du journal
 with st.container(key="arena"):
     components.html(html, height=860)
 

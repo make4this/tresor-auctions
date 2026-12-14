@@ -16,6 +16,7 @@ from streamlit.errors import StreamlitAPIException
 from tresor import app_data as ad
 from tresor import arena, live, pixels
 from tresor import intervals as iv
+from tresor import journal_theme as jt
 from tresor.config import CLEAN_DIR, GITHUB_REPOSITORY, NEW_YORK_TZ, OUTPUT_DIR, SIGNAL_THRESHOLD
 from tresor.formats import en
 from tresor.sources.collect import FETCH_STATUS_FILE
@@ -52,7 +53,7 @@ GAME, FINANCE = "game", "finance"
 MODES = {GAME: "Auction game", FINANCE: "Finance"}
 MODE_NOTES = {
     GAME: "Pixel-art auction room, characters, game effects.",
-    FINANCE: "Sober terminal look: no cartoons, charts only.",
+    FINANCE: "Classic financial-paper look: light, sober, no cartoons.",
 }
 
 
@@ -162,8 +163,10 @@ def today_new_york() -> pd.Timestamp:
 
 
 def style(figure: go.Figure, height: int = 380) -> go.Figure:
-    """Mise en forme commune : nombres à l'anglaise, fond clair, grille discrète."""
-    finance = site_mode() == FINANCE
+    """Mise en forme commune : nombres à l'anglaise, grille discrète ; en mode Finance, le
+    papier du journal et ses couleurs (journal_theme)."""
+    if site_mode() == FINANCE:
+        return _journal_style(figure, height)
     figure.update_layout(
         separators=".,",  # point décimal, virgule des milliers
         template="plotly_dark",
@@ -177,9 +180,9 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
             "xanchor": "left",
             "y": 0.98,
             "yanchor": "top",
-            "font": {"size": 18, "family": SANS if finance else DISPLAY, "color": INK},
+            "font": {"size": 18, "family": DISPLAY, "color": INK},
         },
-        font={"size": 12, "family": SANS if finance else MONO, "color": INK_SOFT},
+        font={"size": 12, "family": MONO, "color": INK_SOFT},
         hoverlabel={
             "font_size": 13,
             "font_family": MONO,
@@ -194,6 +197,35 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
     figure.update_yaxes(
         gridcolor=GRID, zerolinecolor=MUTED, linecolor=RULE, tickfont={"family": MONO, "size": 11}
     )
+    return figure
+
+
+def _journal_style(figure: go.Figure, height: int) -> go.Figure:
+    """Le graphique tel qu'il était sur le site d'origine : fond papier, titres à empattements,
+    couleurs claires (les couleurs sombres des pages sont traduites une à une)."""
+    figure = go.Figure(json.loads(jt.colours(figure.to_json())))
+    figure.update_layout(
+        separators=".,",
+        template="plotly_white",
+        paper_bgcolor="rgba(0, 0, 0, 0)",
+        plot_bgcolor=jt.CARD,
+        height=height,
+        margin={"l": 10, "r": 10, "t": 90 if figure.layout.title.text else 40, "b": 10},
+        title={
+            "x": 0,
+            "xanchor": "left",
+            "y": 0.98,
+            "yanchor": "top",
+            "font": {"size": 16, "family": jt.SERIF, "color": jt.INK},
+        },
+        font={"size": 13, "family": jt.SANS, "color": jt.INK_SOFT},
+        hoverlabel={"font_size": 13, "font_family": jt.SANS},
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
+    )
+    figure.update_xaxes(gridcolor=jt.GRID, zeroline=False, linecolor=jt.RULE,
+                        tickfont={"family": jt.SANS, "size": 12})  # fmt: skip
+    figure.update_yaxes(gridcolor=jt.GRID, zerolinecolor=jt.MUTED, linecolor=jt.RULE,
+                        tickfont={"family": jt.SANS, "size": 12})  # fmt: skip
     return figure
 
 
@@ -479,66 +511,22 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 """
 
 
-# Mode « Finance » : par-dessus le style de base, une police sans empattement partout, des
-# boutons plats laiton, aucun quadrillage, aucun personnage en pixels.
-FINANCE_CSS = f"""
-<style>
-p, li, label, td, th, input, textarea, summary, small, .stCaption,
-[data-testid="stMarkdownContainer"], button p {{ font-family: {SANS} !important; }}
-.stApp {{ background-image: none !important; }}
-h1, h2, h3, h4, .tr-panel-head, .tr-step-title, [data-testid="stExpander"] summary p {{
-  font-family: {SANS} !important; font-weight: 600 !important; letter-spacing: -0.01em;
-  text-transform: none !important; }}
-h1 {{ font-size: 2.1rem !important; line-height: 1.2 !important; }}
-.tr-panel-head {{ font-size: 1.1rem; }}
-.tr-topline .tr-brand {{ font-family: {SANS}; font-weight: 700; text-transform: none;
-  letter-spacing: -0.02em; font-size: 1.7rem; }}
-.tr-topline .tr-tagline, .tr-hero .tr-what, .tr-intro, .tr-welcome-text, .tr-next-text {{
-  font-family: {SANS}; }}
-.tr-next-text {{ font-weight: 500; }}
-.tr-hero .tr-when {{ font-family: {SANS}; font-weight: 700; text-transform: none;
-  letter-spacing: -0.02em; font-size: 2.1rem; }}
-.tr-hero .tr-kicker, .tr-how, table.tr-table th, .tr-tag {{ font-family: {SANS} !important;
-  font-weight: 600; letter-spacing: 0.06em; }}
-.tr-tag {{ clip-path: none; border-radius: 3px; }}
-.tr-sprite {{ display: none; }}
-.tr-hero.tr-with-sprite .tr-when, .tr-hero.tr-with-sprite .tr-what,
-.tr-hero.tr-with-sprite .tr-kicker {{ padding-right: 0 !important; }}
-.tr-step-n {{ font-family: {MONO}; border: 0; padding: 0; font-size: 1.5rem; }}
-.tr-step {{ border-top: 1px solid {BRASS_SOFT}; }}
-[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"] {{
-  clip-path: none; border-radius: 4px !important; box-shadow: none !important; }}
-[data-testid="stBaseButton-primary"] {{ background: {PRIMARY} !important; }}
-[data-testid="stBaseButton-primary"]:hover {{ background: #E6B65A !important; }}
-[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primary"] span {{
-  color: {PAPER} !important; }}
-[data-testid="stBaseButton-secondary"] {{ background: transparent !important;
-  border: 1px solid {RULE} !important; }}
-[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-secondary"] p {{
-  text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 0.88rem; }}
-</style>
-"""
+# Mode « Finance » : l'habit d'origine du site, façon journal financier, en clair
+# (journal_theme), à la place du style « Auction game ».
+FINANCE_CSS = jt.JOURNAL_CSS + jt.WIDGETS_CSS
 
 
 def page_style() -> None:
     """Style du tableau de bord pour toutes les pages, et celui du mode Finance s'il est choisi."""
-    st.markdown(PAGE_CSS, unsafe_allow_html=True)
-    if site_mode() == FINANCE:
-        st.markdown(FINANCE_CSS, unsafe_allow_html=True)
+    css = FINANCE_CSS if site_mode() == FINANCE else PAGE_CSS
+    st.markdown(css, unsafe_allow_html=True)
 
 
 # Logo de CoverCast : un marteau d'adjudication en pixels (tresor.pixels).
 LOGO = pixels.logo(2)
-# En mode Finance, le logo des slides : deux barres pleines pour les enchères passées et une
-# barre en pointillés pour la prévision.
-LOGO_FINANCE = (
-    '<svg class="tr-logo" aria-label="CoverCast logo" width="30" height="30" viewBox="0 0 76 76">'
-    f'<rect x="0" y="0" width="76" height="76" rx="14" fill="{PRIMARY}"/>'
-    f'<rect x="15" y="40" width="12" height="22" rx="2" fill="{PAPER}"/>'
-    f'<rect x="32" y="28" width="12" height="34" rx="2" fill="{PAPER}"/>'
-    '<rect x="50.5" y="17.5" width="11" height="43" rx="2" fill="none"'
-    f' stroke="{PAPER}" stroke-width="3" stroke-dasharray="5 4"/></svg>'
-)
+# En mode Finance, le logo d'origine (celui des slides) : deux barres pleines pour les enchères
+# passées et une barre en pointillés pour la prévision.
+LOGO_FINANCE = jt.LOGO
 
 
 def top_bar(pages: list | None = None, current: object | None = None) -> None:
@@ -805,7 +793,11 @@ def chart(figure: go.Figure, height: int = 380, container: object = st) -> None:
     """Affiche un graphique, sans la barre d'outils de Plotly (elle cache le titre sur
     téléphone ; le zoom à la souris et le survol restent disponibles)."""
     container.plotly_chart(  # type: ignore[attr-defined]
-        style(figure, height), width="stretch", config={"displayModeBar": False}
+        style(figure, height),
+        width="stretch",
+        config={"displayModeBar": False},
+        # En mode Finance, pas les couleurs du thème sombre de Streamlit : celles du journal.
+        theme=None if site_mode() == FINANCE else "streamlit",
     )
 
 

@@ -8,14 +8,16 @@ import json
 import re
 from html import escape, unescape
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from tresor import app_data as ad
-from tresor import app_ui, refresh
+from tresor import app_ui, journal_theme, refresh
 from tresor.config import CLEAN_DIR, OUTPUT_DIR
 from tresor.formats import en
 
@@ -665,4 +667,14 @@ def test_the_arena_turns_into_a_chart_in_finance_mode() -> None:
     app.run()
 
     assert not app.exception, app.exception
-    assert "const FIN = \"finance\" === 'finance'" in app.get("iframe")[0].proto.srcdoc
+    srcdoc = app.get("iframe")[0].proto.srcdoc
+    assert "const FIN = \"finance\" === 'finance'" in srcdoc
+    assert journal_theme.PAPER in srcdoc and "#0B1220" not in srcdoc  # le papier clair
+
+
+def test_finance_mode_puts_charts_back_on_the_light_journal_palette() -> None:
+    figure = go.Figure(go.Scatter(x=[1, 2], y=[1, 2], line={"color": app_ui.PRIMARY}))
+    with patch.object(app_ui, "site_mode", return_value=app_ui.FINANCE):
+        styled = app_ui.style(figure)
+    assert styled.data[0].line.color == journal_theme.PRIMARY
+    assert styled.layout.plot_bgcolor == journal_theme.CARD

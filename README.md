@@ -40,6 +40,7 @@ Les 11 phases du plan sont faites : collecte, nettoyage, variables point-in-time
 | `src/tresor/models.py`, `strategy.py`, `plots.py` | validation walk-forward, interprétation, stratégie, figures |
 | `src/tresor/intervals.py` | fourchettes de prévision (méthode conforme) et leur couverture passée |
 | `src/tresor/pixels.py` | pixel art du site (personnages, objets, police 3 × 5), dessiné pixel par pixel : une seule source pour la salle des ventes et les pages |
+| `src/tresor/journal_theme.py` | style du mode « Finance » : l'habit clair d'origine (journal financier) et la traduction des couleurs sombres pour les graphiques et la salle des ventes |
 | `src/tresor/arena.py` | salle des ventes : adjudications rejouables, reconstitution illustrative des offres (somme égale au total publié) |
 | `src/tresor/live.py`, `check_log.py` | modèles finaux, prévisions du soir et journal figé |
 | `src/tresor/models_store.py`, `refresh.py` | modèles déposés en ligne, bouton « Mettre à jour maintenant » |
