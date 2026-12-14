@@ -191,7 +191,7 @@ def expected_chart(table: pd.DataFrame, view: str, style: str, axis: str) -> go.
                 pairs_y += [low, high, None]
             figure.add_scatter(x=pairs_x, y=pairs_y, mode="lines", showlegend=False,
                                hoverinfo="skip", line={"color": ui.RULE, "width": 2})  # fmt: skip
-        add(table["bench_mean3_btc"], "Usual (last-3 average)", "#A39C90")
+        add(table["bench_mean3_btc"], "Usual (last-3 average)", ui.MUTED)
         add(table["pred_btc"], "Forecast", colours, "diamond")
         figure.update_yaxes(title="Bid-to-cover")
         figure.update_layout(showlegend=True, barmode="group")

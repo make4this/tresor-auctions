@@ -1,0 +1,553 @@
+<!-- Salle des ventes de CoverCast : reconstitution d'une adjudication passée, ou présentation
+d'une adjudication à venir. Les données arrivent de Python (tresor.arena) à la place de
+__ARENA_DATA__ ; rien n'est calculé ici, sauf l'animation. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;0,8..60,700;1,8..60,500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #0B1220; --card: #111B2E; --card-high: #16233A; --ink: #ECE6D8;
+    --ink-soft: #B9B2A3; --muted: #7E889A; --rule: #25334C; --brass: #C9A45C;
+    --brass-soft: rgba(201, 164, 92, 0.55); --up: #34C48B; --down: #E0675C; --blue: #4F9BE8;
+    --serif: 'Source Serif 4', Georgia, serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; color: var(--ink);
+    font-family: Inter, system-ui, sans-serif; font-size: 14px; }
+  .arena { border: 1px solid var(--rule); border-top: 2px solid var(--brass-soft);
+    background: var(--card); }
+  /* --- Barre du haut : le lot, l'horloge, l'étape, les commandes ------------------------ */
+  .hud { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+  .badge { font: 700 11px var(--mono); letter-spacing: .12em; padding: 4px 8px;
+    border: 1px solid var(--brass); color: var(--brass); }
+  .badge.preview { border-color: var(--blue); color: var(--blue); }
+  .lot { display: flex; flex-direction: column; min-width: 0; }
+  .lot .name { font: 700 19px var(--serif); color: var(--ink); white-space: nowrap; }
+  .lot .meta { color: var(--muted); font-size: 12px; }
+  .clock { font: 500 22px var(--mono); color: var(--ink); letter-spacing: .02em; }
+  .clock small { display: block; font: 500 10px Inter, sans-serif; color: var(--muted);
+    letter-spacing: .1em; text-transform: uppercase; }
+  .stage { font: 700 11px var(--mono); letter-spacing: .12em; text-transform: uppercase;
+    padding: 5px 9px; background: var(--card-high); color: var(--ink-soft); }
+  .stage.bidding { color: var(--up); }
+  .stage.going { color: var(--brass); }
+  .stage.sold { background: var(--brass); color: var(--paper); }
+  .spacer { flex: 1 1 auto; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button { font: 600 12px Inter, sans-serif; color: var(--ink); background: transparent;
+    border: 1px solid var(--rule); padding: 7px 11px; cursor: pointer; border-radius: 2px; }
+  button:hover { border-color: var(--brass); }
+  button.primary { background: var(--brass); color: var(--paper); border-color: var(--brass); }
+  button.primary:hover { background: #D9B872; }
+  button[aria-pressed="true"] { border-color: var(--brass); color: var(--brass); }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  /* --- La salle et le tableau ----------------------------------------------------------- */
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; }
+  .room { position: relative; border-right: 1px solid var(--rule); overflow: hidden; }
+  .room svg { display: block; width: 100%; height: auto; }
+  .banner { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%) scale(.96);
+    font: italic 500 34px var(--serif); color: var(--ink); text-shadow: 0 2px 18px #000;
+    opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
+    white-space: nowrap; }
+  .banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .sold-stamp { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%)
+    rotate(-4deg) scale(1.4); opacity: 0; pointer-events: none; text-align: center;
+    border: 3px double var(--brass); padding: 10px 26px 12px; background: rgba(11, 18, 32, .88);
+    transition: opacity .2s, transform .35s cubic-bezier(.2, 1.6, .4, 1); }
+  .sold-stamp.show { opacity: 1; transform: translate(-50%, -50%) rotate(-4deg) scale(1); }
+  .sold-stamp .word { font: 700 40px var(--serif); letter-spacing: .18em; color: var(--brass); }
+  .sold-stamp .price { font: 500 15px var(--mono); color: var(--ink); margin-top: 2px; }
+  .board { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .label { font: 600 10px Inter, sans-serif; color: var(--muted); letter-spacing: .12em;
+    text-transform: uppercase; }
+  .cover { font: 500 44px var(--mono); line-height: 1; color: var(--ink);
+    font-variant-numeric: tabular-nums; }
+  .cover span { font-size: 22px; color: var(--muted); }
+  .sub { color: var(--ink-soft); font-size: 12px; font-family: var(--mono); }
+  .refs { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12px;
+    border-top: 1px solid var(--rule); padding-top: 8px; }
+  .refs b { font: 500 12px var(--mono); color: var(--ink); text-align: right; }
+  .refs .brass { color: var(--brass); }
+  .log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule);
+    font: 12px var(--mono); max-height: 188px; overflow: hidden; }
+  .log li { display: grid; grid-template-columns: 62px 36px 1fr auto; gap: 6px;
+    padding: 5px 0; border-bottom: 1px solid #1B2740; color: var(--ink-soft);
+    animation: slide .35s ease-out; }
+  .log li:first-child { color: var(--ink); }
+  .log li .pad { color: var(--brass); }
+  .log .empty { display: block; color: var(--muted); font-family: Inter, sans-serif;
+    animation: none; border: 0; }
+  @keyframes slide { from { transform: translateY(-6px); opacity: 0; } to { transform: none; } }
+  /* --- La jauge : couverture en cours, niveau habituel, prévision et sa fourchette ------- */
+  .gauge { padding: 10px 14px 4px; border-top: 1px solid var(--rule); }
+  .gauge svg { width: 100%; height: 64px; display: block; overflow: visible; }
+  .gauge text { font: 11px var(--mono); fill: var(--ink-soft); }
+  /* --- Le résultat, une fois l'adjudication adjugée ------------------------------------- */
+  .result { display: grid; grid-template-columns: 1.1fr 1.3fr 1fr; border-top: 1px solid var(--rule);
+    max-height: 0; overflow: hidden; transition: max-height .6s ease; }
+  .result.show { max-height: 520px; }
+  .result > div { padding: 12px 14px; min-width: 0; }
+  .result > div + div { border-left: 1px solid var(--rule); }
+  .big { font: 500 30px var(--mono); color: var(--ink); }
+  .line { font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; margin-top: 4px; }
+  .line b { color: var(--ink); font-family: var(--mono); font-weight: 500; }
+  .up { color: var(--up) !important; } .down { color: var(--down) !important; }
+  .stack { display: flex; height: 16px; margin: 8px 0 6px; background: var(--card-high); }
+  .stack div { height: 100%; transition: width .8s ease; width: 0; }
+  .stack div + div { border-left: 2px solid var(--card); }
+  .who { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 4px 8px;
+    align-items: center; font-size: 12px; color: var(--ink-soft); }
+  .who i { width: 10px; height: 10px; display: inline-block; }
+  .who b { font: 500 12px var(--mono); color: var(--ink); text-align: right; }
+  .who em { font: 12px var(--mono); color: var(--muted); font-style: normal; text-align: right; }
+  .foot { padding: 8px 14px 10px; border-top: 1px solid var(--rule); color: var(--muted);
+    font-size: 11.5px; line-height: 1.5; }
+  .foot b { color: var(--ink-soft); }
+  /* --- Animations de la salle ----------------------------------------------------------- */
+  .paddle { transition: transform .32s cubic-bezier(.3, 1.5, .5, 1); transform-box: fill-box; }
+  .bidder.up .paddle { transform: translate(0, -48px) rotate(-6deg); }
+  .bidder .halo { opacity: 0; transition: opacity .3s; }
+  .bidder.lead .halo { opacity: 1; }
+  .bidder.lead .head { stroke: var(--brass); }
+  .bidder.winner .halo { opacity: .55; }
+  #arm { transition: transform .18s ease-in; transform-origin: 506px 170px; }
+  #arm.raised { transform: rotate(-38deg); transition: transform .5s ease-out; }
+  #arm.strike { transform: rotate(14deg); }
+  .led { font-family: var(--mono); }
+  @media (max-width: 760px) {
+    .main { grid-template-columns: 1fr; }
+    .room { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .result { grid-template-columns: 1fr; }
+    .result.show { max-height: 900px; }
+    .result > div + div { border-left: 0; border-top: 1px solid var(--rule); }
+    .banner { font-size: 24px; }
+    .sold-stamp .word { font-size: 28px; }
+    .lot .name { font-size: 16px; white-space: normal; }
+    .cover { font-size: 36px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="arena" id="arena">
+  <div class="hud">
+    <span class="badge" id="badge">REPLAY</span>
+    <div class="lot"><span class="name" id="lotName"></span><span class="meta" id="lotMeta"></span></div>
+    <div class="clock" id="clockBox"><small id="clockLabel">New York time</small><span id="clock">--:--:--</span></div>
+    <span class="stage" id="stage">Lot on view</span>
+    <span class="spacer"></span>
+    <div class="controls" id="controls">
+      <button class="primary" id="play">▶ Start replay</button>
+      <button id="skip">Skip to result</button>
+      <button id="speed" aria-label="Replay speed">Speed 1×</button>
+      <button id="sound" aria-pressed="false" aria-label="Sound">Sound off</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="room">
+      <svg viewBox="0 0 960 440" role="img" aria-labelledby="roomTitle">
+        <title id="roomTitle">Stylised auction room: an auctioneer at the podium, the lot on an easel, a bid board and six bidders with numbered paddles.</title>
+        <defs>
+          <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#0E1728"/><stop offset="1" stop-color="#131F35"/>
+          </linearGradient>
+          <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3D2A19"/><stop offset="1" stop-color="#251810"/>
+          </linearGradient>
+          <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#F3D9A0" stop-opacity=".16"/>
+            <stop offset="1" stop-color="#F3D9A0" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="halo" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#C9A45C" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#C9A45C" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
+            <feGaussianBlur stdDeviation="2.2" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <!-- Mur, boiseries, sol -->
+        <rect width="960" height="300" fill="url(#wall)"/>
+        <g stroke="#1A2740" stroke-width="1">
+          <line x1="0" y1="40" x2="960" y2="40"/>
+        </g>
+        <rect y="206" width="960" height="94" fill="url(#wood)"/>
+        <rect y="203" width="960" height="3" fill="#C9A45C" opacity=".7"/>
+        <g stroke="#4A3422" stroke-width="2" opacity=".8">
+          <line x1="80" y1="214" x2="80" y2="296"/><line x1="200" y1="214" x2="200" y2="296"/>
+          <line x1="320" y1="214" x2="320" y2="296"/><line x1="640" y1="214" x2="640" y2="296"/>
+          <line x1="760" y1="214" x2="760" y2="296"/><line x1="880" y1="214" x2="880" y2="296"/>
+        </g>
+        <rect y="300" width="960" height="140" fill="#0A0F1A"/>
+        <g stroke="#131C2C" stroke-width="1">
+          <line x1="480" y1="300" x2="40" y2="440"/><line x1="480" y1="300" x2="920" y2="440"/>
+          <line x1="480" y1="300" x2="260" y2="440"/><line x1="480" y1="300" x2="700" y2="440"/>
+          <line x1="0" y1="340" x2="960" y2="340"/><line x1="0" y1="390" x2="960" y2="390"/>
+        </g>
+        <!-- Lumières -->
+        <polygon points="440,0 520,0 610,300 350,300" fill="url(#cone)"/>
+        <polygon points="150,0 190,0 280,230 60,230" fill="url(#cone)" opacity=".7"/>
+        <polygon points="770,0 810,0 900,200 680,200" fill="url(#cone)" opacity=".55"/>
+
+        <!-- Le lot, sur son chevalet -->
+        <g id="easel">
+          <line x1="120" y1="200" x2="100" y2="300" stroke="#8A6A3A" stroke-width="4"/>
+          <line x1="220" y1="200" x2="240" y2="300" stroke="#8A6A3A" stroke-width="4"/>
+          <line x1="170" y1="60" x2="170" y2="300" stroke="#6E5430" stroke-width="3"/>
+          <rect x="72" y="72" width="196" height="138" fill="#EFE6D2" stroke="#C9A45C" stroke-width="4"/>
+          <rect x="80" y="80" width="180" height="122" fill="none" stroke="#B89650" stroke-width="1"/>
+          <text x="162" y="100" text-anchor="middle" font-family="Source Serif 4, serif" font-size="8.5" letter-spacing="1.4" fill="#5B4A2C">UNITED STATES TREASURY</text>
+          <text x="170" y="130" text-anchor="middle" font-family="Source Serif 4, serif" font-weight="700" font-size="19" fill="#141C2B" id="cardTitle"></text>
+          <text x="170" y="150" text-anchor="middle" font-family="Source Serif 4, serif" font-style="italic" font-size="12" fill="#3B3426" id="cardSub"></text>
+          <text x="170" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" fill="#141C2B" id="cardAmount"></text>
+          <text x="170" y="195" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#6B5D44" id="cardCusip"></text>
+          <circle cx="250" cy="97" r="10" fill="none" stroke="#B89650" stroke-width="1.5"/>
+          <text x="250" y="100.5" text-anchor="middle" font-family="Source Serif 4, serif" font-size="8" fill="#8A6A3A">US</text>
+        </g>
+
+        <!-- Le tableau lumineux des offres -->
+        <g id="ledBoard">
+          <rect x="688" y="58" width="214" height="128" fill="#05080E" stroke="#C9A45C" stroke-width="2"/>
+          <rect x="694" y="64" width="202" height="116" fill="none" stroke="#1C2638"/>
+          <text x="704" y="84" class="led" font-size="9.5" letter-spacing="1.6" fill="#7E889A">BIDS RECEIVED</text>
+          <text x="704" y="116" class="led" font-size="27" fill="#F0C674" filter="url(#glow)" id="ledBids">—</text>
+          <text x="704" y="140" class="led" font-size="9.5" letter-spacing="1.6" fill="#7E889A">COVER</text>
+          <text x="704" y="168" class="led" font-size="23" fill="#F0C674" filter="url(#glow)" id="ledCover">—</text>
+          <text x="890" y="168" class="led" font-size="10" text-anchor="end" fill="#7E889A" id="ledOffer"></text>
+        </g>
+
+        <!-- Le commissaire-priseur, derrière son pupitre -->
+        <g id="auctioneer">
+          <path d="M440 236 Q442 176 480 168 Q518 176 520 236 Z" fill="#1A2234"/>
+          <path d="M471 170 L480 196 L489 170 Z" fill="#EDE6D6"/>
+          <path d="M478 176 L482 176 L484 202 L480 208 L476 202 Z" fill="#C9A45C"/>
+          <circle cx="480" cy="140" r="21" fill="#B98F6E"/>
+          <path d="M459 138 Q462 114 482 116 Q500 118 501 136 Q494 126 480 127 Q467 127 459 138 Z" fill="#2B211B"/>
+          <rect x="474" y="158" width="12" height="12" fill="#B98F6E"/>
+          <g id="arm">
+            <path d="M506 172 L548 150" stroke="#1A2234" stroke-width="13" stroke-linecap="round"/>
+            <circle cx="550" cy="149" r="6" fill="#B98F6E"/>
+            <g transform="rotate(-20 550 149)">
+              <rect x="546" y="118" width="7" height="34" rx="2" fill="#6B4A2A"/>
+              <rect x="536" y="110" width="28" height="14" rx="3" fill="#8A5E33" stroke="#C9A45C" stroke-width="1.2"/>
+            </g>
+          </g>
+        </g>
+        <!-- Pupitre -->
+        <polygon points="398,212 562,212 578,300 382,300" fill="url(#wood)" stroke="#5A3F27"/>
+        <rect x="390" y="204" width="180" height="11" fill="#4E3622"/>
+        <rect x="390" y="203" width="180" height="2" fill="#C9A45C" opacity=".8"/>
+        <rect x="447" y="236" width="66" height="24" fill="none" stroke="#C9A45C" stroke-width="1.3"/>
+        <text x="480" y="252" text-anchor="middle" font-family="Source Serif 4, serif" font-size="9.5" letter-spacing="1.8" fill="#C9A45C">COVERCAST</text>
+        <rect x="532" y="196" width="22" height="8" rx="2" fill="#5A3B20" stroke="#8A6A3A"/>
+
+        <!-- Les six enchérisseurs, vus de dos -->
+        <g id="bidders"></g>
+      </svg>
+      <div class="banner" id="banner"></div>
+      <div class="sold-stamp" id="soldStamp"><div class="word">SOLD</div><div class="price" id="soldPrice"></div></div>
+    </div>
+
+    <div class="board">
+      <div>
+        <div class="label" id="coverLabel">Cover so far</div>
+        <div class="cover" id="cover">0.00<span>×</span></div>
+        <div class="sub" id="coverSub"></div>
+      </div>
+      <div class="refs">
+        <span>Usual level <span class="label">(last 3)</span></span><b id="refUsual">–</b>
+        <span class="brass">Model forecast</span><b class="brass" id="refModel">–</b>
+        <span>Model's likely range <span class="label">(80%)</span></span><b id="refRange">–</b>
+      </div>
+      <div>
+        <div class="label">Bid log</div>
+        <ul class="log" id="log"><li class="empty" id="logEmpty">No bids yet.</li></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="gauge">
+    <div class="label" id="gaugeLabel">Cover against the model</div>
+    <svg id="gauge" viewBox="0 0 900 64"></svg>
+  </div>
+
+  <div class="result" id="result">
+    <div id="resHammer"></div>
+    <div id="resWho"></div>
+    <div id="resModel"></div>
+  </div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+(() => {
+const DATA = __ARENA_DATA__;
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const CLASS_COLOURS = { indirect: '#4F9BE8', direct: '#A58BF0', dealer: '#E3A04F' };
+
+const bn = v => v == null ? '–' : '$' + (v / 1e9).toFixed(1) + 'bn';
+const x2 = v => v == null ? '–' : v.toFixed(2);
+const pct = v => v == null ? '–' : (v * 100).toFixed(1) + '%';
+const signed = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+
+// --- Horloge : les dernières minutes avant la clôture des offres -------------------------
+const [closeH, closeM] = DATA.close.split(':').map(Number);
+const closeSeconds = closeH * 3600 + closeM * 60;
+function clockText(before) {
+  const t = Math.max(0, closeSeconds - before);
+  let h = Math.floor(t / 3600); const m = Math.floor((t % 3600) / 60); const s = Math.floor(t % 60);
+  const suffix = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} ${suffix}`;
+}
+
+// --- Les enchérisseurs --------------------------------------------------------------------
+const SEATS = [[160, 360, 1.05], [355, 360, 1.05], [605, 360, 1.05], [800, 360, 1.05], [255, 428, 1.25], [705, 428, 1.25]];
+const bidderNodes = {};
+DATA.paddles.forEach((number, i) => {
+  const [x, y, k] = SEATS[i];
+  const g = document.createElementNS(NS, 'g');
+  g.setAttribute('class', 'bidder');
+  g.setAttribute('transform', `translate(${x} ${y}) scale(${k})`);
+  g.innerHTML = `
+    <ellipse class="halo" cx="0" cy="-10" rx="70" ry="54" fill="url(#halo)"/>
+    <rect x="-34" y="-6" width="68" height="40" rx="4" fill="#141D2E"/>
+    <g class="paddle"><line x1="26" y1="14" x2="32" y2="-14" stroke="#8A6A3A" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="16" y="-40" width="34" height="27" rx="4" fill="#EFE6D2" stroke="#C9A45C" stroke-width="1.4"/>
+      <text x="33" y="-21" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13" fill="#141C2B">${number}</text></g>
+    <path d="M-30 18 Q-29 -14 0 -18 Q29 -14 30 18 Z" fill="#1C2538"/>
+    <circle class="head" cx="0" cy="-30" r="14" fill="#232E44" stroke="#33415C" stroke-width="1.5"/>`;
+  $('bidders').appendChild(g);
+  bidderNodes[number] = g;
+});
+
+// --- Remplissage fixe : le lot, les repères du modèle, la note de bas -----------------------
+$('lotName').textContent = DATA.title;
+$('lotMeta').textContent = `${DATA.family_label} · ${DATA.date} · CUSIP ${DATA.cusip}`;
+const words = DATA.title.replace(/ \(.*\)/, '').toUpperCase();
+$('cardTitle').textContent = words;
+$('cardSub').textContent = /reopening/.test(DATA.title) ? 'reopening' : DATA.family_label.toLowerCase();
+$('cardAmount').textContent = bn(DATA.offering) + (DATA.offering_estimated ? ' (est.)' : '') + ' offered';
+$('cardCusip').textContent = 'CUSIP ' + DATA.cusip;
+$('ledOffer').textContent = 'of ' + bn(DATA.offering);
+$('refUsual').textContent = x2(DATA.usual);
+$('refModel').textContent = x2(DATA.model.btc);
+$('refRange').textContent = DATA.model.low == null ? '–' : `${x2(DATA.model.low)}–${x2(DATA.model.high)}`;
+const closeLabel = clockText(0);
+$('coverSub').textContent = DATA.mode === 'replay' ? 'bids ÷ amount sold' : 'bidding has not started';
+
+if (DATA.mode === 'replay') {
+  $('foot').innerHTML = '<b>Replay of a past auction.</b> Real: amount offered, total bids, amount'
+    + ' sold, bid-to-cover, ' + DATA.rate_label.toLowerCase() + ' and who bought the securities.'
+    + ' <b>Illustrative:</b> the order, timing and size of each paddle bid, since the Treasury does'
+    + ' not publish individual bids (they add up exactly to the real total). ' + DATA.model.source;
+} else {
+  $('badge').textContent = 'UPCOMING'; $('badge').classList.add('preview');
+  $('stage').textContent = 'Lot on view';
+  $('clockLabel').textContent = 'Bids close (New York)';
+  $('clock').textContent = closeLabel + ', ' + DATA.date;
+  $('controls').style.display = 'none';  // rien à rejouer : aucune offre n'a eu lieu
+  $('foot').innerHTML = '<b>Upcoming auction: nothing has happened yet.</b> The room shows the lot'
+    + ' and what the model expects; no bids are shown or simulated. ' + DATA.model.source;
+  $('logEmpty').textContent = `Bids open on ${DATA.date}; the result is published minutes after ${closeLabel} New York time.`;
+}
+
+// --- La jauge -------------------------------------------------------------------------------
+const marks = [DATA.usual, DATA.model.btc, DATA.model.high, DATA.actual && DATA.actual.btc].filter(v => v != null);
+const scaleTop = Math.max(1.5, ...marks) * 1.12;
+let gaugeWidth = 900;
+const gx = v => 20 + (v / scaleTop) * (gaugeWidth - 40);
+let lastGauge = [null, false];
+function drawGauge(cover, final) {
+  lastGauge = [cover, final];
+  const g = $('gauge'); g.innerHTML = '';
+  gaugeWidth = Math.max(300, Math.round(g.getBoundingClientRect().width) || 900);  // à la taille réelle : texte jamais déformé
+  g.setAttribute('viewBox', `0 0 ${gaugeWidth} 64`);
+  const narrow = gaugeWidth < 560;
+  const add = (tag, attrs, text) => { const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; g.appendChild(e); return e; };
+  add('rect', { x: 20, y: 22, width: gaugeWidth - 40, height: 12, fill: '#16233A' });
+  if (DATA.model.low != null)
+    add('rect', { x: gx(DATA.model.low), y: 16, width: gx(DATA.model.high) - gx(DATA.model.low), height: 24, fill: 'rgba(201,164,92,.18)', stroke: 'rgba(201,164,92,.5)' });
+  if (cover != null) add('rect', { x: 20, y: 22, width: Math.max(0, gx(cover) - 20), height: 12, fill: final ? (DATA.actual.btc >= DATA.usual ? '#34C48B' : '#E0675C') : '#4F9BE8' });
+  for (let t = 0; t <= scaleTop; t += narrow ? 1 : 0.5) {
+    add('line', { x1: gx(t), x2: gx(t), y1: 36, y2: 41, stroke: '#3A4862' });
+    add('text', { x: gx(t), y: 54, 'text-anchor': 'middle' }, t.toFixed(1) + '×');
+  }
+  add('line', { x1: gx(1), x2: gx(1), y1: 12, y2: 44, stroke: '#7E889A', 'stroke-dasharray': '2 3' });
+  if (!narrow) add('text', { x: gx(1) + 4, y: 11 }, 'fully covered');
+  if (DATA.usual != null) {
+    add('line', { x1: gx(DATA.usual), x2: gx(DATA.usual), y1: 12, y2: 44, stroke: '#ECE6D8', 'stroke-width': 2 });
+    add('text', { x: gx(DATA.usual), y: 9, 'text-anchor': 'end', fill: '#ECE6D8' }, 'usual ' + x2(DATA.usual) + ' ');
+  }
+  if (DATA.model.btc != null) {
+    const m = gx(DATA.model.btc);
+    add('path', { d: `M${m} 20 L${m + 7} 28 L${m} 36 L${m - 7} 28 Z`, fill: '#C9A45C', stroke: '#0B1220', 'stroke-width': 1.5 });
+    add('text', { x: m + 6, y: 9, fill: '#C9A45C' }, ' model ' + x2(DATA.model.btc));
+  }
+}
+drawGauge(DATA.mode === 'replay' ? 0 : null, false);
+
+// --- Son (désactivé par défaut) --------------------------------------------------------------
+let audio = null, soundOn = false;
+function ctx() { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); return audio; }
+function tone(freq, length, gain, type = 'sine', drop = 1) {
+  if (!soundOn) return;
+  const a = ctx(), t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(freq * drop, t + length);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + length + 0.02);
+}
+function knock() {  // marteau en bois sur le bloc : un choc grave, un claquement bref
+  tone(190, 0.28, 0.55, 'sine', 0.32); tone(900, 0.05, 0.12, 'triangle', 0.5);
+}
+$('sound').onclick = () => {
+  soundOn = !soundOn; $('sound').setAttribute('aria-pressed', soundOn);
+  $('sound').textContent = soundOn ? 'Sound on' : 'Sound off'; if (soundOn) ctx().resume();
+};
+
+// --- Le déroulé ---------------------------------------------------------------------------
+let speed = 1, timers = [], running = false;
+const SPEEDS = [1, 2, 4];
+$('speed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; $('speed').textContent = `Speed ${speed}×`; };
+const COMPRESS = 15;  // 5 minutes d'adjudication en 20 secondes à vitesse 1
+const later = (ms, fn) => timers.push(setTimeout(fn, reduce ? 0 : ms / speed));
+function setStage(text, kind) { const s = $('stage'); s.textContent = text; s.className = 'stage ' + (kind || ''); }
+let shownCover = 0;
+function countTo(cover, total) {
+  const from = shownCover, start = performance.now(), length = reduce ? 0 : 380;
+  const step = now => {
+    const k = length ? Math.min(1, (now - start) / length) : 1, e = 1 - Math.pow(1 - k, 3);
+    const v = from + (cover - from) * e;
+    $('cover').innerHTML = v.toFixed(2) + '<span>×</span>';
+    $('ledCover').textContent = v.toFixed(2) + '×';
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step); shownCover = cover;
+  $('ledBids').textContent = bn(total);
+}
+function lower() { Object.values(bidderNodes).forEach(n => n.classList.remove('up', 'lead')); }
+function reset() {
+  timers.forEach(clearTimeout); timers = []; lower(); shownCover = 0;
+  Object.values(bidderNodes).forEach(n => n.classList.remove('winner'));
+  $('log').innerHTML = '<li class="empty">No bids yet.</li>';
+  $('cover').innerHTML = '0.00<span>×</span>'; $('ledBids').textContent = '$0.0bn'; $('ledCover').textContent = '0.00×';
+  $('banner').classList.remove('show'); $('soldStamp').classList.remove('show');
+  $('result').classList.remove('show'); $('arm').className.baseVal = '';
+  $('clock').textContent = clockText(300); drawGauge(0, false);
+}
+function bid(b) {
+  lower(); const node = bidderNodes[b.paddle]; node.classList.add('up', 'lead');
+  later(900, () => node.classList.remove('up'));
+  $('clock').textContent = clockText(b.before_close);
+  countTo(b.cover, b.total); drawGauge(b.cover, false);
+  const empty = $('log').querySelector('.empty'); if (empty) empty.remove();
+  const li = document.createElement('li');
+  li.innerHTML = `<span>${clockText(b.before_close).replace(/ [AP]M/, '')}</span><span class="pad">#${b.paddle}</span><span>+${bn(b.amount)}</span><span>${b.cover.toFixed(2)}×</span>`;
+  $('log').prepend(li); tone(1350, 0.05, 0.05, 'sine');
+}
+function banner(text) { const b = $('banner'); b.textContent = text; b.classList.add('show'); later(1050, () => b.classList.remove('show')); }
+function sold() {
+  const arm = $('arm'); arm.className.baseVal = 'raised';
+  later(650, () => { arm.className.baseVal = 'strike'; knock(); });
+  later(820, () => {
+    arm.className.baseVal = ''; lower(); setStage('Sold', 'sold');
+    const rate = DATA.rate == null ? '' : `${DATA.rate_label} ${DATA.rate.toFixed(3)}%`;
+    $('soldPrice').textContent = rate; $('soldStamp').classList.add('show');
+    $('clock').textContent = clockText(0);
+    countTo(DATA.actual.btc, DATA.bids[DATA.bids.length - 1].total); drawGauge(DATA.actual.btc, true);
+    showResult(); running = false; $('play').textContent = '↻ Replay'; $('play').disabled = false;
+  });
+}
+function play() {
+  reset(); running = true; $('play').disabled = true; setStage('Bidding open', 'bidding');
+  DATA.bids.forEach(b => later((300 - b.before_close) * 1000 / COMPRESS, () => bid(b)));
+  const end = 300 * 1000 / COMPRESS;
+  later(end, () => { lower(); setStage('Bidding closed', 'going'); $('clock').textContent = clockText(0); });
+  later(end + 500, () => { setStage('Going once', 'going'); banner('Going once…'); });
+  later(end + 1800, () => { setStage('Going twice', 'going'); banner('Going twice…'); });
+  later(end + 3100, sold);
+  $('clock').textContent = clockText(300);
+}
+$('play').onclick = () => { if (!running) play(); };
+$('skip').onclick = () => { reset(); const last = DATA.bids[DATA.bids.length - 1];
+  $('log').innerHTML = DATA.bids.slice().reverse().slice(0, 8).map(b => `<li><span>${clockText(b.before_close).replace(/ [AP]M/, '')}</span><span class="pad">#${b.paddle}</span><span>+${bn(b.amount)}</span><span>${b.cover.toFixed(2)}×</span></li>`).join('');
+  shownCover = last.cover; const saved = speed; speed = 1000; sold(); speed = saved; };
+
+// --- Le résultat ------------------------------------------------------------------------------
+function who(actual) {
+  const rows = DATA.classes.map(c => {
+    const a = actual ? actual[c.key] : null, m = DATA.model[c.key];
+    return { ...c, a, m };
+  });
+  const shares = actual ? rows.map(r => r.a) : rows.map(r => r.m != null ? r.m : null);
+  if (!actual && DATA.model.dealer != null && DATA.model.indirect != null)
+    rows.find(r => r.key === 'direct').m = Math.max(0, 1 - DATA.model.dealer - DATA.model.indirect);
+  const bars = rows.map(r => `<div style="background:${CLASS_COLOURS[r.key]}" data-w="${((actual ? r.a : r.m) || 0) * 100}"></div>`).join('');
+  const lines = rows.map(r => `<i style="background:${CLASS_COLOURS[r.key]}"></i><span title="${r.note}">${r.label}</span>`
+    + (actual ? `<b>${pct(r.a)}</b><em>${r.m != null && r.key !== 'direct' ? 'model ' + pct(r.m) : ''}</em>`
+              : `<b>${pct(r.m)}</b><em>${r.key === 'direct' ? 'the rest' : 'expected'}</em>`)).join('');
+  return `<div class="label">${actual ? 'Who bought it' : 'Who the model expects to buy it'}</div>`
+    + `<div class="stack">${bars}</div><div class="who">${lines}</div>`;
+}
+function grow() { document.querySelectorAll('.stack div').forEach(d => { d.style.width = d.dataset.w + '%'; }); }
+function showResult() {
+  const a = DATA.actual.btc, m = DATA.model.btc, err = a - m;
+  const inside = DATA.model.low != null && a >= DATA.model.low && a <= DATA.model.high;
+  const vsUsual = a - DATA.usual;
+  $('resHammer').innerHTML = `<div class="label">Hammer: ${DATA.rate_label.toLowerCase()}</div>`
+    + `<div class="big">${DATA.rate == null ? '–' : DATA.rate.toFixed(3) + '%'}</div>`
+    + `<div class="line">Bid-to-cover <b>${x2(a)}</b>: demand came in <b class="${vsUsual >= 0 ? 'up' : 'down'}">${signed(vsUsual)}</b> ${vsUsual >= 0 ? 'above' : 'below'} its usual level (${x2(DATA.usual)}).</div>`
+    + `<div class="line">Sold ${bn(DATA.offering)}; bids ${bn(DATA.bids[DATA.bids.length - 1].total)}.</div>`;
+  $('resWho').innerHTML = who(DATA.actual);
+  const call = m - DATA.usual, side = call >= 0 ? 'higher' : 'lower';
+  const right = (call >= 0) === (vsUsual >= 0);
+  $('resModel').innerHTML = `<div class="label">The model, before the auction</div>`
+    + `<div class="big" style="color:#C9A45C">${x2(m)}</div>`
+    + `<div class="line">Miss <b>${signed(err)}</b>; the result ${inside ? '<b class="up">fell inside</b>' : '<b class="down">fell outside</b>'} its 80% range (${$('refRange').textContent}).</div>`
+    + `<div class="line">It called demand <b>${side}</b> than usual: <b class="${right ? 'up' : 'down'}">${right ? 'right' : 'wrong'}</b>.</div>`;
+  $('result').classList.add('show'); setTimeout(grow, 60); fit();
+}
+function showPreview() {
+  const m = DATA.model.btc, call = m - DATA.usual;
+  $('resHammer').innerHTML = `<div class="label">Model forecast: bid-to-cover</div><div class="big" style="color:#C9A45C">${x2(m)}</div>`
+    + `<div class="line">Likely between <b>${$('refRange').textContent.replace('–', '</b> and <b>')}</b> (80% of past results fell inside such ranges).</div>`;
+  $('resWho').innerHTML = who(null);
+  $('resModel').innerHTML = `<div class="label">Against the usual level</div><div class="big">${signed(call, 3)}</div>`
+    + `<div class="line">Forecast minus the average of the last 3 auctions (${x2(DATA.usual)}). CoverCast's signal: <b>${DATA.signal}</b> demand.</div>`;
+  $('result').classList.add('show'); setTimeout(grow, 60);
+}
+if (DATA.mode === 'preview') { showPreview(); $('cover').textContent = '–'; $('coverLabel').textContent = 'Cover'; }
+else { $('clock').textContent = clockText(300); $('ledBids').textContent = '$0.0bn'; $('ledCover').textContent = '0.00×'; }
+
+// --- Hauteur du cadre : suit le contenu (téléphone, résultat qui s'ouvre) --------------------
+function fit() {
+  const frame = window.frameElement; if (!frame) return;
+  const h = document.getElementById('arena').getBoundingClientRect().height + 4;
+  frame.style.height = h + 'px'; frame.setAttribute('height', Math.ceil(h));
+  // Streamlit fixe aussi la hauteur des conteneurs du cadre : on les ajuste de même.
+  let box = frame.parentElement;
+  for (let i = 0; i < 3 && box; i++, box = box.parentElement) {
+    if (box.style.height || box.clientHeight > h + 8) box.style.height = h + 'px';
+  }
+}
+new ResizeObserver(fit).observe(document.getElementById('arena'));
+new ResizeObserver(() => drawGauge(...lastGauge)).observe($('gauge'));
+$('result').addEventListener('transitionend', fit);
+window.addEventListener('load', fit);
+})();
+</script>
+</body>
+</html>

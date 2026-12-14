@@ -39,10 +39,11 @@ Les 11 phases du plan sont faites : collecte, nettoyage, variables point-in-time
 | `src/tresor/new_data.py`, `screen.py` | test des nouvelles données (avec et sans chaque groupe) et tri rapide d'autres idées |
 | `src/tresor/models.py`, `strategy.py`, `plots.py` | validation walk-forward, interprétation, stratégie, figures |
 | `src/tresor/intervals.py` | fourchettes de prévision (méthode conforme) et leur couverture passée |
+| `src/tresor/arena.py` | salle des ventes : adjudications rejouables, reconstitution illustrative des offres (somme égale au total publié) |
 | `src/tresor/live.py`, `check_log.py` | modèles finaux, prévisions du soir et journal figé |
 | `src/tresor/models_store.py`, `refresh.py` | modèles déposés en ligne, bouton « Mettre à jour maintenant » |
 | `src/tresor/pipeline.py` | ligne de commande : `python -m tresor.pipeline --help` |
-| `app/` | application Streamlit, en anglais, en 5 pages qui suivent les questions d'un visiteur : This week (les enchères à venir et leur signal), Does it work? (fiabilité, direct et détail pour experts), Beat the model (un jeu : deviner 10 enchères passées contre le modèle), How it works (méthode en 5 étapes, glossaire, notes de recherche) et Data (sources, téléchargement de la base, qualité) |
+| `app/` | application Streamlit, en anglais, en 6 pages qui suivent les questions d'un visiteur : This week (les enchères à venir et leur signal), Auction Arena (une adjudication rejouée comme une vente aux enchères, ou une à venir avec sa prévision ; page animée dans `app/arena/arena.html`), Does it work? (fiabilité, direct et détail pour experts), Beat the model (un jeu : deviner 10 enchères passées contre le modèle), How it works (méthode en 5 étapes, glossaire, notes de recherche) et Data (sources, téléchargement de la base, qualité) |
 | `data/raw/`, `data/clean/`, `data/output/` | données brutes, nettoyées, et résultats, mis à jour chaque soir |
 | `data/static/` | calendrier des réunions de la Fed depuis 2000, relu une fois par an (`python -m tresor.sources.fed_calendar`) |
 | `reports/` | figures et chiffres clés pour le rapport et l'oral (`python reports/make_figures.py`) |

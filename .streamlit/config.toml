@@ -1,12 +1,13 @@
-# Couleurs du site, style « journal financier » : papier crème, encre noire, accent bleu encre.
-# Les polices (titres à empattements), les filets et les panneaux sont en CSS
-# (app_ui.page_style) : ici, seules les couleurs simples, que Streamlit Community Cloud accepte.
+# Couleurs du site, style « terminal de marché et salle des ventes » : bleu nuit, ivoire, laiton.
+# Les polices (titres à empattements, chiffres à chasse fixe), les filets et les panneaux sont en
+# CSS (app_ui.page_style) : ici, seules les couleurs simples, que Streamlit Community Cloud
+# accepte.
 [theme]
-base = "light"
-primaryColor = "#1F4E79"
-backgroundColor = "#FAF7F2"
-secondaryBackgroundColor = "#F2ECE2"
-textColor = "#1A1A1A"
+base = "dark"
+primaryColor = "#C9A45C"
+backgroundColor = "#0B1220"
+secondaryBackgroundColor = "#111B2E"
+textColor = "#ECE6D8"
 
 [server]
 headless = true

@@ -20,9 +20,10 @@ from tresor.config import CLEAN_DIR, OUTPUT_DIR
 from tresor.formats import en
 
 APP = Path(__file__).resolve().parents[1] / "app"
-# Les cinq pages du menu, puis les pages détaillées qu'elles affichent à la demande (chacune
+# Les six pages du menu, puis les pages détaillées qu'elles affichent à la demande (chacune
 # tourne aussi seule).
 PAGES = {
+    "arena": "Auction Arena",
     "fiabilite": "Does it work?",
     "jeu": "Beat the model",
     "methodologie": "How it works",
@@ -266,7 +267,8 @@ def test_the_upcoming_page_shows_every_auction_and_the_track_record(
 
     assert not app.exception, app.exception
     rows = table.count("<tr>") - 1  # sans l'en-tête
-    assert rows == len(expected) == log.loc[log["auction_date"] >= today, "cusip"].nunique()
+    coming = log.loc[log["auction_date"] >= today, ["cusip", "auction_date"]]
+    assert rows == len(expected) == len(coming.drop_duplicates())  # un même CUSIP peut revenir
     css = {ad.WEAK: "weak", ad.NORMAL: "normal", ad.STRONG: "strong"}
     assert re.findall(r"tr-tag tr-(\w+)", table) == [css[s] for s in expected["signal"]]
     for row in expected.itertuples():
@@ -590,7 +592,9 @@ def test_the_site_header_links_every_page_and_marks_the_current_one() -> None:
     app = main().run()
 
     links = [link.label for link in app.get("page_link")]
-    assert links[:5] == ["This week", "Does it work?", "Beat the model", "How it works", "Data"]
+    assert links[:6] == [
+        "This week", "Auction Arena", "Does it work?", "Beat the model", "How it works", "Data",
+    ]  # fmt: skip
     html = home_html(app)
     assert "Every weekday evening, CoverCast forecasts" in html  # phrase d'accueil
     assert "Is the signal reliable?" in html
@@ -615,3 +619,16 @@ def test_a_full_game_of_beat_the_model() -> None:
     assert "your right calls" in html and "a coin flip" in html
     next(b for b in app.button if b.label == "Play again").click().run()
     assert "Auction 1 of 10" in " ".join(m.value for m in app.markdown)
+
+
+def test_the_arena_replays_a_real_past_auction() -> None:
+    app = page("arena").run()
+
+    assert not app.exception, app.exception
+    frame = app.get("iframe")[0].proto.srcdoc
+    lot = app_ui.arena_lots().iloc[0]
+    assert '"mode": "replay"' in frame and f'"cusip": "{lot["cusip"]}"' in frame
+    assert "__ARENA_DATA__" not in frame
+    assert "Illustrative" in frame  # la part reconstituée est dite telle quelle
+    text = " ".join(m.value for m in app.markdown)
+    assert "Model vs market" in text and "What the model leans on" in text

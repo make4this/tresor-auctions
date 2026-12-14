@@ -14,29 +14,32 @@ import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
 from tresor import app_data as ad
+from tresor import arena, live
 from tresor import intervals as iv
-from tresor import live
 from tresor.config import CLEAN_DIR, GITHUB_REPOSITORY, NEW_YORK_TZ, OUTPUT_DIR, SIGNAL_THRESHOLD
 from tresor.formats import en
 from tresor.sources.collect import FETCH_STATUS_FILE
 
-# Couleurs, style « journal financier » : papier crème, encre presque noire, filets fins, un
-# seul accent (bleu encre) pour les liens. Rouge et vert restent réservés au signal (demande
-# faible ou forte). Les courbes reprennent la palette validée des figures du rapport.
-PAPER = "#FAF7F2"  # fond de page
-PAPER_DARK = "#F2ECE2"  # encadrés (aide, étape suivante)
-CARD = "#FFFDF9"  # panneaux
-INK = "#1A1A1A"  # texte, filets forts
-INK_SOFT = "#4A463F"  # texte secondaire
-MUTED = "#7A746B"  # notes
-RULE = "#DDD5C7"  # filets fins
-RULE_SOFT = "#EAE4D9"  # filets entre les lignes des tableaux
-PRIMARY = "#1F4E79"  # accent : bleu encre
-NAVY = INK  # ancien nom, gardé pour les graphiques
-ALERT = "#B42318"
-UP = "#1E7A3C"
-SERIES = ("#2a78d6", "#eb6834", "#7C3AED", "#059669")
-GRID = "#E8E1D5"
+# Couleurs : terminal de marché (fond bleu nuit, chiffres en police à chasse fixe), salle des
+# ventes (titres à empattements ivoire, accent laiton). Vert émeraude et rouge éteint restent
+# réservés au signal (demande plus forte ou plus faible) ; bleu acier et ambre pour les courbes.
+PAPER = "#0B1220"  # fond de page : bleu nuit
+PAPER_DARK = "#0F1828"  # encadrés (aide, étape suivante)
+CARD = "#111B2E"  # panneaux
+CARD_HIGH = "#16233A"  # survol, cases en relief
+INK = "#ECE6D8"  # texte : ivoire
+INK_SOFT = "#B9B2A3"  # texte secondaire
+MUTED = "#7E889A"  # notes : ardoise
+RULE = "#25334C"  # filets fins
+RULE_SOFT = "#1B2740"  # filets entre les lignes des tableaux
+PRIMARY = "#C9A45C"  # accent : laiton
+BRASS_SOFT = "rgba(201, 164, 92, 0.55)"
+NAVY = INK  # ancien nom, gardé pour les graphiques (lignes de référence)
+ALERT = "#E0675C"  # rouge éteint
+UP = "#34C48B"  # vert émeraude
+WARN = "#E0A646"
+SERIES = ("#4F9BE8", "#E3A04F", "#A58BF0", "#3CC5A8")
+GRID = "#1D2A42"
 CACHE_SECONDS = 3600
 REPOSITORY_URL = f"https://github.com/{GITHUB_REPOSITORY}"
 
@@ -110,6 +113,23 @@ def backtest_ranges() -> pd.DataFrame:
     return _backtest_ranges(str(path), _version(path))
 
 
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def _arena_lots(paths: tuple[str, str, str], versions: tuple) -> pd.DataFrame:
+    auctions, backtest, tracking = (pd.read_parquet(path) for path in paths)
+    return arena.realised_lots(auctions, backtest, tracking)
+
+
+def arena_lots() -> pd.DataFrame:
+    """Adjudications passées rejouables dans la salle (arena.realised_lots), recalculées
+    seulement quand un des trois fichiers change."""
+    paths = (
+        CLEAN_DIR / "auctions.parquet",
+        OUTPUT_DIR / "backtest_predictions.parquet",
+        OUTPUT_DIR / live.TRACKING_FILE,
+    )
+    return _arena_lots(tuple(map(str, paths)), tuple(_version(path) for path in paths))
+
+
 def range_widths() -> pd.DataFrame:
     """Largeurs des fourchettes des enchères à venir (erreurs des 3 dernières années)."""
     return iv.current_widths(parquet("backtest_predictions.parquet"), today_new_york())
@@ -123,7 +143,7 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
     """Mise en forme commune : nombres à l'anglaise, fond clair, grille discrète."""
     figure.update_layout(
         separators=".,",  # point décimal, virgule des milliers
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor="rgba(0, 0, 0, 0)",  # le fond du panneau
         plot_bgcolor=CARD,
         height=height,
@@ -137,11 +157,20 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
             "font": {"size": 16, "family": SERIF, "color": INK},
         },
         font={"size": 13, "family": "Inter, sans-serif", "color": INK_SOFT},
-        hoverlabel={"font_size": 13},
+        hoverlabel={
+            "font_size": 13,
+            "font_family": MONO,
+            "bgcolor": CARD_HIGH,
+            "bordercolor": PRIMARY,
+        },
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
     )
-    figure.update_xaxes(gridcolor=GRID, zeroline=False)
-    figure.update_yaxes(gridcolor=GRID, zerolinecolor=MUTED)
+    figure.update_xaxes(
+        gridcolor=GRID, zeroline=False, linecolor=RULE, tickfont={"family": MONO, "size": 11}
+    )
+    figure.update_yaxes(
+        gridcolor=GRID, zerolinecolor=MUTED, linecolor=RULE, tickfont={"family": MONO, "size": 11}
+    )
     return figure
 
 
@@ -151,9 +180,10 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
 FONT = (
     "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
     "&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400"
-    "&display=swap"
+    "&family=JetBrains+Mono:wght@400;500;700&display=swap"
 )
 SERIF = "'Source Serif 4', Georgia, 'Times New Roman', serif"
+MONO = "'JetBrains Mono', ui-monospace, Menlo, monospace"
 PAGE_CSS = f"""
 <style>
 @import url('{FONT}');
@@ -165,7 +195,7 @@ h1, h2, h3, h4, .tr-panel-head, .tr-step-title {{ font-family: {SERIF} !importan
   color: {INK}; }}
 h1, h2, h3, h4 {{ font-weight: 600 !important; letter-spacing: -0.005em; }}
 h1 {{ font-size: 2.1rem !important; padding: 0.2rem 0 0.3rem 0 !important; }}
-h2 {{ font-size: 1.45rem !important; border-top: 1px solid {INK}; padding-top: 0.6rem !important;
+h2 {{ font-size: 1.45rem !important; border-top: 1px solid {RULE}; padding-top: 0.6rem !important;
   margin-top: 0.8rem; }}
 h3 {{ font-size: 1.2rem !important; }}
 a {{ color: {PRIMARY}; }}
@@ -174,9 +204,9 @@ a {{ color: {PRIMARY}; }}
 /* L'en-tête de Streamlit ne garde que son menu, sans fond : l'en-tête du site est en dessous. */
 [data-testid="stHeader"] {{ background: transparent; height: 2.2rem; }}
 /* En-tête du site, façon titre de journal : nom, date de mise à jour, filet double, rubriques. */
-.st-key-topbar {{ background: transparent; border-bottom: 3px double {INK}; border-radius: 0;
+.st-key-topbar {{ background: transparent; border-bottom: 1px solid {PRIMARY}; border-radius: 0;
   padding: 0.2rem 0 0 0; margin-bottom: 1.2rem; gap: 0.4rem; }}
-.st-key-topnav {{ border-top: 1px solid {INK}; padding-top: 0.1rem; flex-wrap: wrap;
+.st-key-topnav {{ border-top: 1px solid {RULE}; padding-top: 0.1rem; flex-wrap: wrap;
   gap: 0.1rem 0.6rem !important; }}
 .st-key-topnav [data-testid="stPageLink"] a {{ padding: 0.35rem 0.4rem; border-radius: 0;
   border-bottom: 2px solid transparent; background: transparent !important; }}
@@ -185,26 +215,27 @@ a {{ color: {PRIMARY}; }}
   font-family: Inter, sans-serif !important; font-size: 0.8rem; font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.08em; }}
 .st-key-topnav [data-testid="stPageLink"] a:hover p {{ color: {INK} !important; }}
-.st-key-topnav [class*="st-key-nav_on_"] a {{ border-bottom-color: {INK}; }}
+.st-key-topnav [class*="st-key-nav_on_"] a {{ border-bottom-color: {PRIMARY}; }}
 .st-key-topnav [class*="st-key-nav_on_"] a p {{ color: {INK} !important; }}
 .st-key-topnav [class*="st-key-nav_"],
 .st-key-topnav > [data-testid="stLayoutWrapper"] {{ width: auto !important;
   flex: 0 0 auto !important; min-width: 0 !important; }}
-.st-key-topbar button {{ background: transparent; border: 1px solid {INK}; border-radius: 2px; }}
+.st-key-topbar button {{ background: transparent; border: 1px solid {BRASS_SOFT};
+  border-radius: 2px; }}
 .st-key-topbar button p, .st-key-topbar button span {{ color: {INK} !important; }}
-.st-key-topbar button:hover {{ background: {INK}; }}
+.st-key-topbar button:hover {{ background: {PRIMARY}; }}
 .st-key-topbar button:hover p, .st-key-topbar button:hover span {{ color: {PAPER} !important; }}
 .tr-topline {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1rem;
   padding-bottom: 0.45rem; }}
 .tr-topline .tr-logo {{ margin-right: -0.4rem; flex-shrink: 0; align-self: center; }}
 .tr-topline .tr-brand {{ color: {INK}; font-family: {SERIF}; font-weight: 700; font-size: 2rem;
   letter-spacing: -0.02em; line-height: 1.1; }}
-.tr-topline .tr-cast {{ color: {INK}; font-style: italic; font-weight: 500; }}
+.tr-topline .tr-cast {{ color: {PRIMARY}; font-style: italic; font-weight: 500; }}
 .tr-topline .tr-tagline {{ color: {INK_SOFT}; font-family: {SERIF}; font-style: italic;
   font-size: 1rem; }}
 .tr-topline .tr-meta {{ color: {MUTED}; font-size: 0.8rem; text-transform: uppercase;
   letter-spacing: 0.06em; }}
-.tr-topline .tr-alert {{ color: #9A5B00; font-size: 0.85rem; text-decoration: none; }}
+.tr-topline .tr-alert {{ color: {WARN}; font-size: 0.85rem; text-decoration: none; }}
 .tr-topline .tr-alert:hover {{ text-decoration: underline; }}
 /* Bandeau animé des enchères à venir : défile seul, s'arrête au survol. */
 .tr-ticker {{ overflow: hidden; background: {CARD}; border-top: 1px solid {RULE};
@@ -212,6 +243,7 @@ a {{ color: {PRIMARY}; }}
 .tr-track {{ display: inline-flex; animation: tr-scroll var(--tr-duration, 60s) linear infinite; }}
 .tr-ticker:hover .tr-track {{ animation-play-state: paused; }}
 .tr-tick {{ display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1.1rem;
+  font-family: {MONO};
   border-right: 1px solid {RULE}; font-size: 0.85rem; color: {INK_SOFT};
   font-variant-numeric: tabular-nums; }}
 .tr-tick b {{ color: {INK}; }}
@@ -220,7 +252,8 @@ a {{ color: {PRIMARY}; }}
 /* Carte « Next auction » : la une. Filet épais en haut, date en grand, à empattements. Seule la
    position bouge à l'arrivée, jamais l'opacité : en pause, la carte reste visible. */
 .tr-hero {{ background: {CARD}; color: {INK}; border: 1px solid {RULE};
-  border-top: 4px solid {INK}; border-radius: 0; padding: 1rem 1.2rem 1.1rem 1.2rem;
+  border-top: 2px solid {PRIMARY}; box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  border-radius: 0; padding: 1rem 1.2rem 1.1rem 1.2rem;
   margin-bottom: 0.9rem; animation: tr-rise 0.6s ease-out; }}
 .tr-hero .tr-kicker {{ color: {PRIMARY}; font-size: 0.75rem; font-weight: 700;
   letter-spacing: 0.1em; text-transform: uppercase; }}
@@ -242,8 +275,8 @@ a {{ color: {PRIMARY}; }}
 /* « How it works » : les cinq étapes, numérotées comme les chapitres d'un article. */
 .tr-steps {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: 0 1.2rem; margin: 0.2rem 0 1.2rem 0; }}
-.tr-step {{ border-top: 2px solid {INK}; padding: 0.6rem 0 0.4rem 0; }}
-.tr-step-n {{ font-family: {SERIF}; font-size: 1.9rem; font-weight: 700; color: {PRIMARY};
+.tr-step {{ border-top: 1px solid {BRASS_SOFT}; padding: 0.6rem 0 0.4rem 0; }}
+.tr-step-n {{ font-family: {MONO}; font-size: 1.6rem; font-weight: 500; color: {PRIMARY};
   line-height: 1; }}
 .tr-step-title {{ font-weight: 600; font-size: 1.05rem; margin: 0.35rem 0 0.2rem 0; }}
 .tr-step-text {{ color: {INK_SOFT}; font-size: 0.86rem; line-height: 1.5; }}
@@ -266,9 +299,9 @@ a {{ color: {PRIMARY}; }}
 .tr-trust-row {{ display: flex; gap: 0.8rem; align-items: baseline; padding: 0.4rem 0;
   font-size: 0.86rem; color: {INK_SOFT}; line-height: 1.45; }}
 .tr-trust-row + .tr-trust-row {{ border-top: 1px solid {RULE}; }}
-.tr-trust-value {{ font-family: {SERIF}; font-size: 1.7rem; font-weight: 700; color: {INK};
+.tr-trust-value {{ font-family: {MONO}; font-size: 1.5rem; font-weight: 500; color: {PRIMARY};
   min-width: 3.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }}
-.tr-panel {{ background: {CARD}; border: 1px solid {RULE}; border-top: 2px solid {INK};
+.tr-panel {{ background: {CARD}; border: 1px solid {RULE}; border-top: 2px solid {BRASS_SOFT};
   border-radius: 0; margin-bottom: 1rem; overflow-x: auto; }}
 .tr-panel-head {{ font-weight: 600; font-size: 1.15rem; padding: 0.65rem 0.9rem 0.45rem 0.9rem; }}
 .tr-panel-note {{ color: {MUTED}; font-size: 0.8rem; padding: 0.5rem 0.9rem 0.7rem 0.9rem; }}
@@ -298,10 +331,11 @@ table.tr-table {{ width: 100%; border-collapse: collapse; font-size: 0.88rem;
   font-variant-numeric: tabular-nums; }}
 table.tr-table th {{ background: {CARD}; color: {INK}; font-weight: 600; font-size: 0.72rem;
   text-transform: uppercase; letter-spacing: 0.06em; padding: 0.5rem 0.55rem;
-  border-bottom: 1.5px solid {INK}; white-space: nowrap; }}
+  border-bottom: 1px solid {BRASS_SOFT}; white-space: nowrap; }}
+table.tr-table td.tr-right {{ font-family: {MONO}; font-size: 0.84rem; }}
 table.tr-table td {{ padding: 0.45rem 0.55rem; border-bottom: 1px solid {RULE_SOFT};
   white-space: nowrap; }}
-table.tr-table tbody tr:hover td {{ background: {PAPER}; }}
+table.tr-table tbody tr:hover td {{ background: {CARD_HIGH}; }}
 table.tr-table td.tr-wrap {{ white-space: normal; }}
 .tr-scroll {{ max-height: 30rem; overflow-y: auto; }}
 .tr-scroll table.tr-table th {{ position: sticky; top: 0; z-index: 1; }}
@@ -312,34 +346,43 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 .tr-flat {{ color: {MUTED}; }}
 .tr-tag {{ display: inline-block; padding: 0.1rem 0.45rem; border-radius: 2px;
   font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }}
-.tr-weak {{ background: #F7E1DE; color: #8E1B13; }}
-.tr-strong {{ background: #DFEDE2; color: #1D5631; }}
-.tr-normal {{ background: #ECE7DD; color: {INK_SOFT}; }}
+.tr-weak {{ background: rgba(224, 103, 92, 0.16); color: #F2A39B; }}
+.tr-strong {{ background: rgba(52, 196, 139, 0.15); color: #7FE0B6; }}
+.tr-normal {{ background: {CARD_HIGH}; color: {INK_SOFT}; }}
 .tr-grid {{ display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 4px;
   padding: 0 0.9rem 0.2rem 0.9rem; font-size: 0.82rem; font-variant-numeric: tabular-nums; }}
 .tr-grid .tr-cell {{ padding: 0.55rem 0.2rem; text-align: center; border-radius: 0; }}
 .tr-grid .tr-label {{ padding: 0.55rem 0.2rem; color: {INK}; font-weight: 500; }}
 .tr-grid .tr-colhead {{ text-align: center; color: {INK}; font-weight: 600; font-size: 0.72rem;
   text-transform: uppercase; letter-spacing: 0.06em; padding: 0.2rem 0; }}
-.tr-better {{ background: #DFEDE2; color: #1D5631; }}
+.tr-better {{ background: rgba(52, 196, 139, 0.15); color: #7FE0B6; }}
 .tr-better-text {{ color: {UP}; }}
 .tr-worse-text {{ color: {ALERT}; }}
 .tr-unclear-text {{ color: {INK_SOFT}; }}
-.tr-worse {{ background: #F7E1DE; color: #8E1B13; }}
-.tr-unclear {{ background: #ECE7DD; color: {INK_SOFT}; }}
+.tr-worse {{ background: rgba(224, 103, 92, 0.16); color: #F2A39B; }}
+.tr-unclear {{ background: {CARD_HIGH}; color: {INK_SOFT}; }}
 /* Chiffres clés : grands, à empattements, séparés par des filets verticaux. */
 .tr-stats {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }}
 .tr-stats.tr-three {{ grid-template-columns: repeat(3, 1fr); }}
 .tr-stats.tr-three .tr-stat {{ padding-right: 0.3rem; }}
 .tr-stat {{ padding: 0.3rem 0.9rem 0.8rem 0.9rem; }}
 .tr-stat + .tr-stat {{ border-left: 1px solid {RULE}; }}
-.tr-stat .tr-value {{ font-family: {SERIF}; font-size: 2rem; font-weight: 700;
+.tr-stat .tr-value {{ font-family: {MONO}; font-size: 1.75rem; font-weight: 500;
   letter-spacing: -0.01em; color: {INK}; font-variant-numeric: tabular-nums; }}
 .tr-stat .tr-text {{ color: {INK_SOFT}; font-size: 0.82rem; line-height: 1.4; }}
 .tr-dot {{ display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%;
   margin-right: 0.45rem; }}
 [class*="st-key-panel"] {{ background: {CARD}; border: 1px solid {RULE} !important;
-  border-top: 2px solid {INK} !important; border-radius: 0; }}
+  border-top: 2px solid {BRASS_SOFT} !important; border-radius: 0; }}
+/* Boutons principaux : laiton, texte bleu nuit. */
+[data-testid="stBaseButton-primary"] {{ background: {PRIMARY} !important;
+  border: 1px solid {PRIMARY} !important; border-radius: 2px; }}
+[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primary"] span {{
+  color: {PAPER} !important; font-weight: 600; }}
+[data-testid="stBaseButton-primary"]:hover {{ background: #D9B872 !important; }}
+.tr-mono {{ font-family: {MONO}; }}
+/* Salle des ventes : le cadre prend toute la largeur, sa hauteur suit son contenu. */
+.st-key-arena iframe {{ width: 100%; border: 0; display: block; }}
 /* Composants de Streamlit dans le même esprit : coins droits, filets fins. */
 [data-testid="stExpander"] details {{ border-radius: 0; border-color: {RULE};
   background: {CARD}; }}
@@ -384,10 +427,10 @@ def page_style() -> None:
 # et une barre en pointillés pour la prévision.
 LOGO = (
     '<svg class="tr-logo" aria-label="CoverCast logo" width="30" height="30" viewBox="0 0 76 76">'
-    '<rect x="0" y="0" width="76" height="76" rx="18" fill="#1A1A1A"/>'
-    '<rect x="15" y="40" width="12" height="22" rx="2" fill="#FFFFFF"/>'
-    '<rect x="32" y="28" width="12" height="34" rx="2" fill="#FFFFFF"/>'
-    '<rect x="50.5" y="17.5" width="11" height="43" rx="2" fill="none" stroke="#FFFFFF"'
+    '<rect x="0" y="0" width="76" height="76" rx="14" fill="#C9A45C"/>'
+    '<rect x="15" y="40" width="12" height="22" rx="2" fill="#0B1220"/>'
+    '<rect x="32" y="28" width="12" height="34" rx="2" fill="#0B1220"/>'
+    '<rect x="50.5" y="17.5" width="11" height="43" rx="2" fill="none" stroke="#0B1220"'
     ' stroke-width="3" stroke-dasharray="5 4"/></svg>'
 )
 
