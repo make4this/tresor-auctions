@@ -118,7 +118,7 @@ def test_the_home_page_lists_every_upcoming_auction_once(today: pd.Timestamp) ->
         f" {counts[ad.NORMAL]} normal, {counts[ad.STRONG]} stronger." in html
     )
     first = upcoming.iloc[0]
-    hero = html.split('class="tr-hero"', 1)[1].split('class="tr-foot"', 1)[0]
+    hero = html.split('class="tr-hero', 1)[1].split('class="tr-foot"', 1)[0]
     assert escape(app_ui.date_en(first["auction_date"], year=False)) in hero
     assert en(first["pred_btc"], 2) in hero and en(first["gap_btc"], 3, sign=True) in hero
     assert 'class="tr-track"' not in html  # plus de bandeau défilant : une seule liste
@@ -628,7 +628,19 @@ def test_the_arena_replays_a_real_past_auction() -> None:
     frame = app.get("iframe")[0].proto.srcdoc
     lot = app_ui.arena_lots().iloc[0]
     assert '"mode": "replay"' in frame and f'"cusip": "{lot["cusip"]}"' in frame
-    assert "__ARENA_DATA__" not in frame
+    assert "__ARENA_DATA__" not in frame and "__PIXELS__" not in frame
     assert "Illustrative" in frame  # la part reconstituée est dite telle quelle
     text = " ".join(m.value for m in app.markdown)
     assert "Model vs market" in text and "What the model leans on" in text
+
+
+def test_a_link_opens_the_arena_on_one_auction() -> None:
+    lot = app_ui.arena_lots().iloc[5]
+    app = page("arena")
+    app.query_params["lot"] = str(lot["cusip"])
+    app.query_params["date"] = f"{lot['auction_date']:%Y-%m-%d}"
+    app.run()
+
+    assert not app.exception, app.exception
+    frame = app.get("iframe")[0].proto.srcdoc
+    assert f'"cusip": "{lot["cusip"]}"' in frame and '"mode": "replay"' in frame

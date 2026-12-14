@@ -39,6 +39,7 @@ Les 11 phases du plan sont faites : collecte, nettoyage, variables point-in-time
 | `src/tresor/new_data.py`, `screen.py` | test des nouvelles données (avec et sans chaque groupe) et tri rapide d'autres idées |
 | `src/tresor/models.py`, `strategy.py`, `plots.py` | validation walk-forward, interprétation, stratégie, figures |
 | `src/tresor/intervals.py` | fourchettes de prévision (méthode conforme) et leur couverture passée |
+| `src/tresor/pixels.py` | pixel art du site (personnages, objets, police 3 × 5), dessiné pixel par pixel : une seule source pour la salle des ventes et les pages |
 | `src/tresor/arena.py` | salle des ventes : adjudications rejouables, reconstitution illustrative des offres (somme égale au total publié) |
 | `src/tresor/live.py`, `check_log.py` | modèles finaux, prévisions du soir et journal figé |
 | `src/tresor/models_store.py`, `refresh.py` | modèles déposés en ligne, bouton « Mettre à jour maintenant » |

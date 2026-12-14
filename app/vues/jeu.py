@@ -19,6 +19,7 @@ import streamlit as st
 
 from tresor import app_data as ad
 from tresor import app_ui as ui
+from tresor import pixels
 from tresor.formats import en
 
 WORDS = {ad.UP: "higher", ad.DOWN: "lower"}
@@ -160,7 +161,8 @@ size_note = (
 )
 yield_move = row["rate_chg_since_announce"]
 st.markdown(
-    f'<div class="tr-hero"><div class="tr-kicker">Auction {step + 1} of {len(rounds)}</div>'
+    f'<div class="tr-hero tr-with-sprite">{pixels.bidder(step, 4, number=str(10 + step * 7))}'
+    f'<div class="tr-kicker">Auction {step + 1} of {len(rounds)}</div>'
     f'<div class="tr-when">{escape(title)}</div>'
     f'<div class="tr-what">{escape(ui.date_en(row["auction_date"]))}</div>'
     + ui.stats(
@@ -217,6 +219,7 @@ else:
         ),
         unsafe_allow_html=True,
     )
+    ui.arena_link(row["cusip"], row["auction_date"], "Replay this auction in the Arena")
     last = step + 1 >= len(rounds)
     if st.button(
         "See my score" if last else "Next auction",

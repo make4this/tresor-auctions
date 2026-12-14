@@ -21,7 +21,7 @@ import streamlit.components.v1 as components
 
 from tresor import app_data as ad
 from tresor import app_ui as ui
-from tresor import arena
+from tresor import arena, pixels
 from tresor.formats import en
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "arena" / "arena.html"
@@ -49,6 +49,24 @@ def label(row: pd.Series) -> str:
     origin = "live record" if row["source"] == arena.LIVE else "backtest"
     return f"{ui.date_en(row['auction_date'])} · {arena.lot_title(row)} · {origin}"
 
+
+# Arrivée par un lien (page d'accueil, jeu) : ?lot=CUSIP&date=AAAA-MM-JJ ouvre cette adjudication,
+# une seule fois, pour que le visiteur puisse ensuite en choisir une autre.
+wanted = (st.query_params.get("lot"), st.query_params.get("date"))
+if wanted[0] and st.session_state.get("arena_link") != wanted:
+    st.session_state["arena_link"] = wanted
+    day = pd.Timestamp(wanted[1]) if wanted[1] else None
+
+    def find(frame: pd.DataFrame) -> int | None:
+        hits = frame["cusip"].astype(str) == wanted[0]
+        if day is not None:
+            hits &= pd.to_datetime(frame["auction_date"]) == day
+        return int(hits.to_numpy().nonzero()[0][0]) if hits.any() else None
+
+    if not upcoming.empty and (index := find(upcoming)) is not None:
+        st.session_state["arena_mode"], st.session_state["arena_upcoming"] = "upcoming", index
+    elif not lots.empty and (index := find(lots)) is not None:
+        st.session_state["arena_mode"], st.session_state["arena_random"] = "replay", index
 
 pick, extra = st.columns([3, 1], vertical_alignment="bottom")
 mode = (
@@ -106,7 +124,11 @@ else:
     family, bucket = row["family"], row["maturity_bucket"]
     current = row
 
-html = TEMPLATE.read_text(encoding="utf-8").replace("__ARENA_DATA__", json.dumps(payload))
+html = (
+    TEMPLATE.read_text(encoding="utf-8")
+    .replace("__ARENA_DATA__", json.dumps(payload))
+    .replace("__PIXELS__", json.dumps(pixels.bundle()))
+)
 with st.container(key="arena"):
     components.html(html, height=860)
 
@@ -206,6 +228,7 @@ with (
             )
         )
         figure.update_xaxes(ticksuffix="%")
+        figure.update_yaxes(automargin=True)  # noms des variables jamais coupés
         figure.update_layout(showlegend=False, margin={"l": 10, "r": 10, "t": 10, "b": 10})
         ui.chart(figure, height=330)
         ui.small(

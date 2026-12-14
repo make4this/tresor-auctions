@@ -130,3 +130,19 @@ def test_an_upcoming_lot_has_a_forecast_but_no_bids() -> None:
     json.dumps(payload)
     assert payload["mode"] == "preview" and "bids" not in payload
     assert payload["title"] == "13-week bill" and payload["close"] == "11:30"
+
+
+def test_every_pixel_sprite_is_a_clean_grid() -> None:
+    from tresor import pixels
+
+    allowed = set(pixels.PALETTE) | set(".123456")
+    for name, grid in pixels.SPRITES.items():
+        assert len({len(row) for row in grid}) == 1, name  # lignes de même longueur
+        assert set("".join(grid)) <= allowed, name
+    for row, line in {**pixels.AUCTIONEER_TALK, **pixels.AUCTIONEER_BLINK}.items():
+        assert len(line) == len(pixels.AUCTIONEER[row])
+    for char, glyph in pixels.FONT.items():
+        assert len(glyph) == 5 and len({len(r) for r in glyph}) == 1, char
+    assert pixels.text_width("27") == 7
+    json.dumps(pixels.bundle())
+    assert pixels.logo().startswith("<svg") and 'shape-rendering="crispEdges"' in pixels.logo()

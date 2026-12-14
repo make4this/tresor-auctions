@@ -16,6 +16,7 @@ import streamlit as st
 from tresor import app_data as ad
 from tresor import app_ui as ui
 from tresor import intervals as iv
+from tresor import pixels
 from tresor.config import SIGNAL_THRESHOLD
 from tresor.formats import en
 
@@ -99,7 +100,8 @@ with hero:
             else ""
         )
         st.markdown(
-            f'<div class="tr-hero"><div class="tr-kicker">Next auction</div>'
+            f'<div class="tr-hero tr-with-sprite">{pixels.auctioneer(4)}'
+            f'<div class="tr-kicker">Next auction</div>'
             f'<div class="tr-when">{escape(ui.date_en(first["auction_date"], year=False))}</div>'
             f'<div class="tr-what">{escape(first["title"])} · {escape(family)} · {escape(size)}'
             f"</div>{ui.demand_tag(first['signal'])}"
@@ -111,6 +113,7 @@ with hero:
             f" weaker, {counts[ad.NORMAL]} normal, {counts[ad.STRONG]} stronger.</div></div>",
             unsafe_allow_html=True,
         )
+        ui.arena_link(first["cusip"], first["auction_date"], "See this lot in the Auction Arena")
     # Fiabilité du signal, en une phrase par famille : ce qui permet de lui faire confiance.
     lines = []
     for family, label in ad.FAMILY_LABELS.items():

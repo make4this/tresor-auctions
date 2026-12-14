@@ -1,134 +1,140 @@
-<!-- Salle des ventes de CoverCast : reconstitution d'une adjudication passée, ou présentation
-d'une adjudication à venir. Les données arrivent de Python (tresor.arena) à la place de
-__ARENA_DATA__ ; rien n'est calculé ici, sauf l'animation. -->
+<!-- Salle des ventes de CoverCast, en pixel art : reconstitution d'une adjudication passée, ou
+présentation d'une adjudication à venir. Les données arrivent de Python à la place de
+__ARENA_DATA__ (tresor.arena) et les dessins à la place de __PIXELS__ (tresor.pixels) ; rien
+n'est calculé ici, sauf l'animation. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;0,8..60,700;1,8..60,500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Silkscreen:wght@400;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper: #0B1220; --card: #111B2E; --card-high: #16233A; --ink: #ECE6D8;
-    --ink-soft: #B9B2A3; --muted: #7E889A; --rule: #25334C; --brass: #C9A45C;
-    --brass-soft: rgba(201, 164, 92, 0.55); --up: #34C48B; --down: #E0675C; --blue: #4F9BE8;
-    --serif: 'Source Serif 4', Georgia, serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --paper: #0B1220; --card: #0F1726; --card-high: #16213A; --ink: #EFE3C8;
+    --ink-soft: #B9B2A3; --muted: #7E889A; --rule: #1F2B40; --brass: #D9A441;
+    --red: #B4544B; --red-dark: #7A3530; --up: #34C48B; --down: #E0675C; --blue: #4F9BE8;
+    --display: 'Anton', Impact, sans-serif; --pixel: 'Silkscreen', ui-monospace, monospace;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --steps: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+      100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%,
+      4px calc(100% - 4px), 0 calc(100% - 4px));
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: transparent; color: var(--ink);
-    font-family: Inter, system-ui, sans-serif; font-size: 14px; }
-  .arena { border: 1px solid var(--rule); border-top: 2px solid var(--brass-soft);
-    background: var(--card); }
+    font-family: var(--mono); font-size: 13px; }
+  .arena { border: 1px solid var(--rule); background: var(--card); }
   /* --- Barre du haut : le lot, l'horloge, l'étape, les commandes ------------------------ */
   .hud { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
-    padding: 10px 14px; border-bottom: 1px solid var(--rule); }
-  .badge { font: 700 11px var(--mono); letter-spacing: .12em; padding: 4px 8px;
-    border: 1px solid var(--brass); color: var(--brass); }
-  .badge.preview { border-color: var(--blue); color: var(--blue); }
+    padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+  .badge { font: 700 11px var(--pixel); letter-spacing: .08em; padding: 5px 8px 4px;
+    background: var(--brass); color: var(--paper); clip-path: var(--steps); }
+  .badge.preview { background: var(--blue); }
   .lot { display: flex; flex-direction: column; min-width: 0; }
-  .lot .name { font: 700 19px var(--serif); color: var(--ink); white-space: nowrap; }
-  .lot .meta { color: var(--muted); font-size: 12px; }
-  .clock { font: 500 22px var(--mono); color: var(--ink); letter-spacing: .02em; }
-  .clock small { display: block; font: 500 10px Inter, sans-serif; color: var(--muted);
-    letter-spacing: .1em; text-transform: uppercase; }
-  .stage { font: 700 11px var(--mono); letter-spacing: .12em; text-transform: uppercase;
-    padding: 5px 9px; background: var(--card-high); color: var(--ink-soft); }
+  .lot .name { font: 400 26px/1.05 var(--display); color: var(--ink); text-transform: uppercase;
+    letter-spacing: .01em; white-space: nowrap; }
+  .lot .meta { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+  .clock { font: 500 21px var(--mono); color: var(--ink); }
+  .clock small { display: block; font: 400 10px var(--pixel); color: var(--muted);
+    letter-spacing: .06em; text-transform: uppercase; }
+  .stage { font: 700 11px var(--pixel); letter-spacing: .06em; text-transform: uppercase;
+    padding: 5px 9px 4px; background: var(--card-high); color: var(--ink-soft); }
   .stage.bidding { color: var(--up); }
   .stage.going { color: var(--brass); }
-  .stage.sold { background: var(--brass); color: var(--paper); }
+  .stage.sold { background: var(--red); color: var(--ink); }
   .spacer { flex: 1 1 auto; }
-  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  button { font: 600 12px Inter, sans-serif; color: var(--ink); background: transparent;
-    border: 1px solid var(--rule); padding: 7px 11px; cursor: pointer; border-radius: 2px; }
-  button:hover { border-color: var(--brass); }
-  button.primary { background: var(--brass); color: var(--paper); border-color: var(--brass); }
-  button.primary:hover { background: #D9B872; }
-  button[aria-pressed="true"] { border-color: var(--brass); color: var(--brass); }
-  button:disabled { opacity: .4; cursor: default; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: 700 12px var(--mono); color: var(--ink); background: var(--card-high);
+    border: 0; padding: 9px 13px 8px; cursor: pointer; clip-path: var(--steps);
+    text-transform: uppercase; letter-spacing: .04em;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .35); }
+  button:hover { background: #1F2D4A; }
+  button.primary { background: var(--red); box-shadow: inset 0 -3px 0 var(--red-dark),
+    inset 0 0 0 2px #C9685E; }
+  button.primary:hover { background: #C4625A; }
+  button:active { transform: translateY(1px); box-shadow: none; }
+  button[aria-pressed="true"] { color: var(--brass); }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
   button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-  /* --- La salle et le tableau ----------------------------------------------------------- */
-  .main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; }
-  .room { position: relative; border-right: 1px solid var(--rule); overflow: hidden; }
-  .room svg { display: block; width: 100%; height: auto; }
-  .banner { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%) scale(.96);
-    font: italic 500 34px var(--serif); color: var(--ink); text-shadow: 0 2px 18px #000;
-    opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
-    white-space: nowrap; }
+  /* --- La salle (canvas en pixels) et le tableau ---------------------------------------- */
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+  .room { position: relative; border-right: 1px solid var(--rule); overflow: hidden;
+    background: #0A0F1A; }
+  canvas { display: block; width: 100%; aspect-ratio: 240 / 136; image-rendering: pixelated;
+    image-rendering: crisp-edges; }
+  .room.shake canvas { animation: shake .22s steps(4) 1; }
+  @keyframes shake { 0% { transform: translate(3px, -2px); } 25% { transform: translate(-3px, 2px); }
+    50% { transform: translate(2px, 2px); } 75% { transform: translate(-2px, -1px); } 100% { transform: none; } }
+  .banner { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.9);
+    font: 400 54px/1 var(--display); color: var(--ink); text-transform: uppercase;
+    letter-spacing: .01em; opacity: 0; pointer-events: none; white-space: nowrap;
+    text-shadow: 3px 3px 0 #0A0E16, -2px -2px 0 #0A0E16, 2px -2px 0 #0A0E16, -2px 2px 0 #0A0E16;
+    transition: opacity .15s steps(3), transform .2s steps(3); }
   .banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  .sold-stamp { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%)
-    rotate(-4deg) scale(1.4); opacity: 0; pointer-events: none; text-align: center;
-    border: 3px double var(--brass); padding: 10px 26px 12px; background: rgba(11, 18, 32, .88);
-    transition: opacity .2s, transform .35s cubic-bezier(.2, 1.6, .4, 1); }
-  .sold-stamp.show { opacity: 1; transform: translate(-50%, -50%) rotate(-4deg) scale(1); }
-  .sold-stamp .word { font: 700 40px var(--serif); letter-spacing: .18em; color: var(--brass); }
-  .sold-stamp .price { font: 500 15px var(--mono); color: var(--ink); margin-top: 2px; }
+  .sold-stamp { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(1.6);
+    opacity: 0; pointer-events: none; text-align: center;
+    transition: opacity .12s steps(2), transform .25s steps(4); }
+  .sold-stamp.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .sold-stamp .word { font: 400 92px/.9 var(--display); color: var(--red); letter-spacing: .01em;
+    text-shadow: 4px 4px 0 #0A0E16, -3px -3px 0 #0A0E16, 3px -3px 0 #0A0E16, -3px 3px 0 #0A0E16,
+      0 0 24px rgba(180, 84, 75, .55); }
+  .sold-stamp .price { display: inline-block; margin-top: 6px; font: 700 13px var(--mono);
+    background: #0A0E16; color: var(--ink); padding: 5px 10px; clip-path: var(--steps); }
   .board { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  .label { font: 600 10px Inter, sans-serif; color: var(--muted); letter-spacing: .12em;
+  .label { font: 400 10px var(--pixel); color: var(--muted); letter-spacing: .06em;
     text-transform: uppercase; }
-  .cover { font: 500 44px var(--mono); line-height: 1; color: var(--ink);
+  .cover { font: 500 46px var(--mono); line-height: 1; color: var(--ink);
     font-variant-numeric: tabular-nums; }
   .cover span { font-size: 22px; color: var(--muted); }
-  .sub { color: var(--ink-soft); font-size: 12px; font-family: var(--mono); }
-  .refs { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12px;
-    border-top: 1px solid var(--rule); padding-top: 8px; }
+  .sub { color: var(--ink-soft); font-size: 11.5px; }
+  .refs { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; font-size: 12px;
+    border-top: 1px solid var(--rule); padding-top: 9px; color: var(--ink-soft); }
   .refs b { font: 500 12px var(--mono); color: var(--ink); text-align: right; }
   .refs .brass { color: var(--brass); }
-  .log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule);
-    font: 12px var(--mono); max-height: 188px; overflow: hidden; }
-  .log li { display: grid; grid-template-columns: 62px 36px 1fr auto; gap: 6px;
-    padding: 5px 0; border-bottom: 1px solid #1B2740; color: var(--ink-soft);
-    animation: slide .35s ease-out; }
-  .log li:first-child { color: var(--ink); }
+  .log { list-style: none; margin: 4px 0 0; padding: 0; font: 12px var(--mono);
+    max-height: 196px; overflow: hidden; }
+  .log li { display: grid; grid-template-columns: 58px 34px 1fr auto; gap: 6px;
+    padding: 5px 6px; border-left: 2px solid transparent; color: var(--ink-soft);
+    animation: slide .3s steps(3); }
+  .log li:first-child { color: var(--ink); border-left-color: var(--brass); background: #131E33; }
   .log li .pad { color: var(--brass); }
-  .log .empty { display: block; color: var(--muted); font-family: Inter, sans-serif;
-    animation: none; border: 0; }
-  @keyframes slide { from { transform: translateY(-6px); opacity: 0; } to { transform: none; } }
+  .log .empty { display: block; color: var(--muted); animation: none; border: 0; background: none !important;
+    line-height: 1.5; }
+  @keyframes slide { from { transform: translateX(-8px); opacity: 0; } to { transform: none; } }
   /* --- La jauge : couverture en cours, niveau habituel, prévision et sa fourchette ------- */
   .gauge { padding: 10px 14px 4px; border-top: 1px solid var(--rule); }
   .gauge svg { width: 100%; height: 64px; display: block; overflow: visible; }
   .gauge text { font: 11px var(--mono); fill: var(--ink-soft); }
   /* --- Le résultat, une fois l'adjudication adjugée ------------------------------------- */
   .result { display: grid; grid-template-columns: 1.1fr 1.3fr 1fr; border-top: 1px solid var(--rule);
-    max-height: 0; overflow: hidden; transition: max-height .6s ease; }
+    max-height: 0; overflow: hidden; transition: max-height .5s ease; }
   .result.show { max-height: 520px; }
   .result > div { padding: 12px 14px; min-width: 0; }
   .result > div + div { border-left: 1px solid var(--rule); }
-  .big { font: 500 30px var(--mono); color: var(--ink); }
-  .line { font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; margin-top: 4px; }
-  .line b { color: var(--ink); font-family: var(--mono); font-weight: 500; }
+  .big { font: 400 36px/1.1 var(--display); color: var(--ink); letter-spacing: .01em; }
+  .line { font-size: 12px; color: var(--ink-soft); line-height: 1.6; margin-top: 4px; }
+  .line b { color: var(--ink); font-weight: 500; }
   .up { color: var(--up) !important; } .down { color: var(--down) !important; }
-  .stack { display: flex; height: 16px; margin: 8px 0 6px; background: var(--card-high); }
-  .stack div { height: 100%; transition: width .8s ease; width: 0; }
+  .stack { display: flex; height: 14px; margin: 8px 0 6px; background: var(--card-high); }
+  .stack div { height: 100%; transition: width .8s steps(12); width: 0; }
   .stack div + div { border-left: 2px solid var(--card); }
   .who { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 4px 8px;
     align-items: center; font-size: 12px; color: var(--ink-soft); }
   .who i { width: 10px; height: 10px; display: inline-block; }
   .who b { font: 500 12px var(--mono); color: var(--ink); text-align: right; }
   .who em { font: 12px var(--mono); color: var(--muted); font-style: normal; text-align: right; }
-  .foot { padding: 8px 14px 10px; border-top: 1px solid var(--rule); color: var(--muted);
-    font-size: 11.5px; line-height: 1.5; }
+  .foot { padding: 9px 14px 11px; border-top: 1px solid var(--rule); color: var(--muted);
+    font-size: 11px; line-height: 1.6; border-left: 3px solid var(--brass); background: #0C1322; }
   .foot b { color: var(--ink-soft); }
-  /* --- Animations de la salle ----------------------------------------------------------- */
-  .paddle { transition: transform .32s cubic-bezier(.3, 1.5, .5, 1); transform-box: fill-box; }
-  .bidder.up .paddle { transform: translate(0, -48px) rotate(-6deg); }
-  .bidder .halo { opacity: 0; transition: opacity .3s; }
-  .bidder.lead .halo { opacity: 1; }
-  .bidder.lead .head { stroke: var(--brass); }
-  .bidder.winner .halo { opacity: .55; }
-  #arm { transition: transform .18s ease-in; transform-origin: 506px 170px; }
-  #arm.raised { transform: rotate(-38deg); transition: transform .5s ease-out; }
-  #arm.strike { transform: rotate(14deg); }
-  .led { font-family: var(--mono); }
   @media (max-width: 760px) {
     .main { grid-template-columns: 1fr; }
     .room { border-right: 0; border-bottom: 1px solid var(--rule); }
     .result { grid-template-columns: 1fr; }
     .result.show { max-height: 900px; }
     .result > div + div { border-left: 0; border-top: 1px solid var(--rule); }
-    .banner { font-size: 24px; }
-    .sold-stamp .word { font-size: 28px; }
-    .lot .name { font-size: 16px; white-space: normal; }
-    .cover { font-size: 36px; }
+    .banner { font-size: 30px; }
+    .sold-stamp .word { font-size: 52px; }
+    .lot .name { font-size: 21px; white-space: normal; }
+    .cover { font-size: 38px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -152,109 +158,11 @@ __ARENA_DATA__ ; rien n'est calculé ici, sauf l'animation. -->
   </div>
 
   <div class="main">
-    <div class="room">
-      <svg viewBox="0 0 960 440" role="img" aria-labelledby="roomTitle">
-        <title id="roomTitle">Stylised auction room: an auctioneer at the podium, the lot on an easel, a bid board and six bidders with numbered paddles.</title>
-        <defs>
-          <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#0E1728"/><stop offset="1" stop-color="#131F35"/>
-          </linearGradient>
-          <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#3D2A19"/><stop offset="1" stop-color="#251810"/>
-          </linearGradient>
-          <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#F3D9A0" stop-opacity=".16"/>
-            <stop offset="1" stop-color="#F3D9A0" stop-opacity="0"/>
-          </linearGradient>
-          <radialGradient id="halo" cx=".5" cy=".5" r=".5">
-            <stop offset="0" stop-color="#C9A45C" stop-opacity=".55"/>
-            <stop offset="1" stop-color="#C9A45C" stop-opacity="0"/>
-          </radialGradient>
-          <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
-            <feGaussianBlur stdDeviation="2.2" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        <!-- Mur, boiseries, sol -->
-        <rect width="960" height="300" fill="url(#wall)"/>
-        <g stroke="#1A2740" stroke-width="1">
-          <line x1="0" y1="40" x2="960" y2="40"/>
-        </g>
-        <rect y="206" width="960" height="94" fill="url(#wood)"/>
-        <rect y="203" width="960" height="3" fill="#C9A45C" opacity=".7"/>
-        <g stroke="#4A3422" stroke-width="2" opacity=".8">
-          <line x1="80" y1="214" x2="80" y2="296"/><line x1="200" y1="214" x2="200" y2="296"/>
-          <line x1="320" y1="214" x2="320" y2="296"/><line x1="640" y1="214" x2="640" y2="296"/>
-          <line x1="760" y1="214" x2="760" y2="296"/><line x1="880" y1="214" x2="880" y2="296"/>
-        </g>
-        <rect y="300" width="960" height="140" fill="#0A0F1A"/>
-        <g stroke="#131C2C" stroke-width="1">
-          <line x1="480" y1="300" x2="40" y2="440"/><line x1="480" y1="300" x2="920" y2="440"/>
-          <line x1="480" y1="300" x2="260" y2="440"/><line x1="480" y1="300" x2="700" y2="440"/>
-          <line x1="0" y1="340" x2="960" y2="340"/><line x1="0" y1="390" x2="960" y2="390"/>
-        </g>
-        <!-- Lumières -->
-        <polygon points="440,0 520,0 610,300 350,300" fill="url(#cone)"/>
-        <polygon points="150,0 190,0 280,230 60,230" fill="url(#cone)" opacity=".7"/>
-        <polygon points="770,0 810,0 900,200 680,200" fill="url(#cone)" opacity=".55"/>
-
-        <!-- Le lot, sur son chevalet -->
-        <g id="easel">
-          <line x1="120" y1="200" x2="100" y2="300" stroke="#8A6A3A" stroke-width="4"/>
-          <line x1="220" y1="200" x2="240" y2="300" stroke="#8A6A3A" stroke-width="4"/>
-          <line x1="170" y1="60" x2="170" y2="300" stroke="#6E5430" stroke-width="3"/>
-          <rect x="72" y="72" width="196" height="138" fill="#EFE6D2" stroke="#C9A45C" stroke-width="4"/>
-          <rect x="80" y="80" width="180" height="122" fill="none" stroke="#B89650" stroke-width="1"/>
-          <text x="162" y="100" text-anchor="middle" font-family="Source Serif 4, serif" font-size="8.5" letter-spacing="1.4" fill="#5B4A2C">UNITED STATES TREASURY</text>
-          <text x="170" y="130" text-anchor="middle" font-family="Source Serif 4, serif" font-weight="700" font-size="19" fill="#141C2B" id="cardTitle"></text>
-          <text x="170" y="150" text-anchor="middle" font-family="Source Serif 4, serif" font-style="italic" font-size="12" fill="#3B3426" id="cardSub"></text>
-          <text x="170" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" fill="#141C2B" id="cardAmount"></text>
-          <text x="170" y="195" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#6B5D44" id="cardCusip"></text>
-          <circle cx="250" cy="97" r="10" fill="none" stroke="#B89650" stroke-width="1.5"/>
-          <text x="250" y="100.5" text-anchor="middle" font-family="Source Serif 4, serif" font-size="8" fill="#8A6A3A">US</text>
-        </g>
-
-        <!-- Le tableau lumineux des offres -->
-        <g id="ledBoard">
-          <rect x="688" y="58" width="214" height="128" fill="#05080E" stroke="#C9A45C" stroke-width="2"/>
-          <rect x="694" y="64" width="202" height="116" fill="none" stroke="#1C2638"/>
-          <text x="704" y="84" class="led" font-size="9.5" letter-spacing="1.6" fill="#7E889A">BIDS RECEIVED</text>
-          <text x="704" y="116" class="led" font-size="27" fill="#F0C674" filter="url(#glow)" id="ledBids">—</text>
-          <text x="704" y="140" class="led" font-size="9.5" letter-spacing="1.6" fill="#7E889A">COVER</text>
-          <text x="704" y="168" class="led" font-size="23" fill="#F0C674" filter="url(#glow)" id="ledCover">—</text>
-          <text x="890" y="168" class="led" font-size="10" text-anchor="end" fill="#7E889A" id="ledOffer"></text>
-        </g>
-
-        <!-- Le commissaire-priseur, derrière son pupitre -->
-        <g id="auctioneer">
-          <path d="M440 236 Q442 176 480 168 Q518 176 520 236 Z" fill="#1A2234"/>
-          <path d="M471 170 L480 196 L489 170 Z" fill="#EDE6D6"/>
-          <path d="M478 176 L482 176 L484 202 L480 208 L476 202 Z" fill="#C9A45C"/>
-          <circle cx="480" cy="140" r="21" fill="#B98F6E"/>
-          <path d="M459 138 Q462 114 482 116 Q500 118 501 136 Q494 126 480 127 Q467 127 459 138 Z" fill="#2B211B"/>
-          <rect x="474" y="158" width="12" height="12" fill="#B98F6E"/>
-          <g id="arm">
-            <path d="M506 172 L548 150" stroke="#1A2234" stroke-width="13" stroke-linecap="round"/>
-            <circle cx="550" cy="149" r="6" fill="#B98F6E"/>
-            <g transform="rotate(-20 550 149)">
-              <rect x="546" y="118" width="7" height="34" rx="2" fill="#6B4A2A"/>
-              <rect x="536" y="110" width="28" height="14" rx="3" fill="#8A5E33" stroke="#C9A45C" stroke-width="1.2"/>
-            </g>
-          </g>
-        </g>
-        <!-- Pupitre -->
-        <polygon points="398,212 562,212 578,300 382,300" fill="url(#wood)" stroke="#5A3F27"/>
-        <rect x="390" y="204" width="180" height="11" fill="#4E3622"/>
-        <rect x="390" y="203" width="180" height="2" fill="#C9A45C" opacity=".8"/>
-        <rect x="447" y="236" width="66" height="24" fill="none" stroke="#C9A45C" stroke-width="1.3"/>
-        <text x="480" y="252" text-anchor="middle" font-family="Source Serif 4, serif" font-size="9.5" letter-spacing="1.8" fill="#C9A45C">COVERCAST</text>
-        <rect x="532" y="196" width="22" height="8" rx="2" fill="#5A3B20" stroke="#8A6A3A"/>
-
-        <!-- Les six enchérisseurs, vus de dos -->
-        <g id="bidders"></g>
-      </svg>
+    <div class="room" id="room">
+      <canvas id="scene" width="240" height="136" role="img"
+        aria-label="Pixel-art auction room: an auctioneer with a gavel at the podium, the lot on an easel, a bid board and six bidders with numbered paddles."></canvas>
       <div class="banner" id="banner"></div>
-      <div class="sold-stamp" id="soldStamp"><div class="word">SOLD</div><div class="price" id="soldPrice"></div></div>
+      <div class="sold-stamp" id="soldStamp"><div class="word">SOLD!</div><div class="price" id="soldPrice"></div></div>
     </div>
 
     <div class="board">
@@ -264,9 +172,9 @@ __ARENA_DATA__ ; rien n'est calculé ici, sauf l'animation. -->
         <div class="sub" id="coverSub"></div>
       </div>
       <div class="refs">
-        <span>Usual level <span class="label">(last 3)</span></span><b id="refUsual">–</b>
+        <span>Usual level <span class="label">last 3</span></span><b id="refUsual">–</b>
         <span class="brass">Model forecast</span><b class="brass" id="refModel">–</b>
-        <span>Model's likely range <span class="label">(80%)</span></span><b id="refRange">–</b>
+        <span>Likely range <span class="label">80%</span></span><b id="refRange">–</b>
       </div>
       <div>
         <div class="label">Bid log</div>
@@ -291,6 +199,7 @@ __ARENA_DATA__ ; rien n'est calculé ici, sauf l'animation. -->
 <script>
 (() => {
 const DATA = __ARENA_DATA__;
+const PX = __PIXELS__;
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -311,35 +220,265 @@ function clockText(before) {
   return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} ${suffix}`;
 }
 
-// --- Les enchérisseurs --------------------------------------------------------------------
-const SEATS = [[160, 360, 1.05], [355, 360, 1.05], [605, 360, 1.05], [800, 360, 1.05], [255, 428, 1.25], [705, 428, 1.25]];
-const bidderNodes = {};
-DATA.paddles.forEach((number, i) => {
-  const [x, y, k] = SEATS[i];
-  const g = document.createElementNS(NS, 'g');
-  g.setAttribute('class', 'bidder');
-  g.setAttribute('transform', `translate(${x} ${y}) scale(${k})`);
-  g.innerHTML = `
-    <ellipse class="halo" cx="0" cy="-10" rx="70" ry="54" fill="url(#halo)"/>
-    <rect x="-34" y="-6" width="68" height="40" rx="4" fill="#141D2E"/>
-    <g class="paddle"><line x1="26" y1="14" x2="32" y2="-14" stroke="#8A6A3A" stroke-width="3.5" stroke-linecap="round"/>
-      <rect x="16" y="-40" width="34" height="27" rx="4" fill="#EFE6D2" stroke="#C9A45C" stroke-width="1.4"/>
-      <text x="33" y="-21" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13" fill="#141C2B">${number}</text></g>
-    <path d="M-30 18 Q-29 -14 0 -18 Q29 -14 30 18 Z" fill="#1C2538"/>
-    <circle class="head" cx="0" cy="-30" r="14" fill="#232E44" stroke="#33415C" stroke-width="1.5"/>`;
-  $('bidders').appendChild(g);
-  bidderNodes[number] = g;
-});
+// =============================================================================================
+// La salle, en pixels : 240 × 136 pixels logiques, agrandis sans lissage.
+// =============================================================================================
+const W = 240, H = 136;
+const canvas = $('scene'), g = canvas.getContext('2d');
+g.imageSmoothingEnabled = false;
+const P = PX.palette;
+const rect = (x, y, w, h, c, ctx = g) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+function sprite(grid, x, y, pal = P, ctx = g, rows = null) {
+  for (let j = 0; j < grid.length; j++) {
+    const line = (rows && rows[j]) || grid[j];
+    let i = 0;
+    while (i < line.length) {
+      const c = line[i]; let e = i;
+      while (e < line.length && line[e] === c) e++;
+      if (c !== '.' && pal[c]) rect(x + i, y + j, e - i, 1, pal[c], ctx);
+      i = e;
+    }
+  }
+}
+function textWidth(s) {
+  const gl = [...s.toUpperCase()].map(c => PX.font[c] || PX.font[' ']);
+  return gl.reduce((a, q) => a + q[0].length, 0) + Math.max(gl.length - 1, 0);
+}
+function text(s, x, y, colour, k = 1, ctx = g, align = 'left') {
+  if (align === 'center') x = Math.round(x - textWidth(s) * k / 2);
+  if (align === 'right') x = x - textWidth(s) * k;
+  ctx.fillStyle = colour;
+  for (const c of s.toUpperCase()) {
+    const q = PX.font[c] || PX.font[' '];
+    for (let j = 0; j < 5; j++) for (let i = 0; i < q[j].length; i++)
+      if (q[j][i] === '1') ctx.fillRect(x + i * k, y + j * k, k, k);
+    x += (q[0].length + 1) * k;
+  }
+}
+function line(x0, y0, x1, y1, c, ctx = g) {  // Bresenham : traits nets, sans anticrénelage
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy;
+  for (;;) { rect(x0, y0, 1, 1, c, ctx); if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+}
+let seed = 7;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// --- Décor fixe, peint une fois dans un canvas caché --------------------------------------
+const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+const b = bg.getContext('2d');
+const STARS = [];
+(function paintRoom() {
+  // Mur : papier peint à rayures, petits losanges laiton éteint, corniche.
+  rect(0, 0, W, 86, '#111A2C', b);
+  for (let x = 2; x < W; x += 6) rect(x, 4, 1, 82, '#142036', b);
+  for (let y = 12; y < 84; y += 10) for (let x = (y / 10) % 2 ? 5 : 2; x < W; x += 6) rect(x, y, 1, 1, '#2A3347', b);
+  rect(0, 0, W, 3, '#0A0E16', b); rect(0, 3, W, 1, '#6B5530', b); rect(0, 4, W, 1, '#0D1424', b);
+  // Fenêtre en arc, ciel de nuit, lune et silhouette de la ville.
+  const cx = 120, top = 12, r = 22, base = 62;
+  for (let y = top; y < base; y++) {
+    const dy = y < top + r ? top + r - y : 0, half = Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)));
+    const band = y < 26 ? '#0D1830' : y < 40 ? '#122142' : y < 52 ? '#182A50' : '#1E3159';
+    rect(cx - half, y, half * 2, 1, band, b);
+  }
+  for (let i = 0; i < 16; i++) {
+    const x = Math.round(100 + rand() * 40), y = Math.round(16 + rand() * 26);
+    const dy = y < top + r ? top + r - y : 0;
+    if (Math.abs(x - cx) < Math.sqrt(Math.max(0, r * r - dy * dy)) - 1) STARS.push([x, y, rand() * 6.28]);
+  }
+  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++)
+    if (x * x + y * y <= 16) rect(131 + x, 24 + y, 1, 1, (x + 1) * (x + 1) + y * y <= 9 ? '#E8DFC4' : '#F6EFD9', b);
+  rect(130, 23, 2, 1, '#D3C9AC', b); rect(133, 26, 1, 1, '#D3C9AC', b);
+  const sky = '#0A1222';
+  rect(98, 56, 44, 6, sky, b);                                     // les toits
+  rect(102, 50, 6, 6, sky, b); rect(124, 52, 10, 4, sky, b); rect(136, 49, 4, 7, sky, b);
+  for (let y = -6; y <= 0; y++) { const half = Math.floor(Math.sqrt(36 - y * y)); rect(113 - half, 48 + y, half * 2 + 1, 1, sky, b); }
+  rect(112, 40, 3, 3, sky, b); rect(113, 38, 1, 2, sky, b);         // dôme et sa lanterne
+  rect(108, 48, 11, 8, sky, b);
+  rect(127, 30, 3, 22, sky, b); rect(128, 28, 1, 2, sky, b);       // obélisque
+  [[104, 52], [106, 54], [126, 54], [130, 54], [137, 51], [110, 52], [116, 52]].forEach(([x, y]) => rect(x, y, 1, 1, '#F0C674', b));
+  // Cadre de la fenêtre, croisillons, rideaux rouges.
+  for (let y = top - 2; y < base + 2; y++) {
+    const dy = y < top + r ? top + r - y : 0, half = Math.floor(Math.sqrt(Math.max(0, (r + 2) * (r + 2) - dy * dy)));
+    const inner = y < top + r ? Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy))) : r;
+    if (y < top) { rect(cx - half, y, half * 2, 1, '#3A2616', b); continue; }
+    rect(cx - half, y, half - inner, 1, '#3A2616', b); rect(cx + inner, y, half - inner, 1, '#3A2616', b);
+  }
+  rect(cx - 1, top - 1, 2, base - top, '#3A2616', b); rect(cx - r, 42, r * 2, 2, '#3A2616', b);
+  rect(cx - r - 3, base, r * 2 + 6, 3, '#6B4A2A', b); rect(cx - r - 3, base, r * 2 + 6, 1, '#8E6236', b);
+  for (const [x0, dir] of [[88, 1], [143, -1]]) {
+    for (let x = 0; x < 9; x++) {
+      const c = x % 3 === 0 ? '#5A2420' : x % 3 === 1 ? '#7A3530' : '#8F4038';
+      const len = 60 + (dir > 0 ? x : 8 - x) * 1.2;
+      rect(x0 + x, 6, 1, Math.round(len), c, b);
+    }
+    rect(x0, 6, 9, 3, '#4A1C18', b); rect(x0 + (dir > 0 ? 6 : 0), 40, 3, 2, '#D9A441', b);
+  }
+  rect(84, 5, 72, 2, '#8A6A3A', b);                                  // tringle
+  // Lampes suspendues.
+  for (const x of [40, 200]) {
+    rect(x, 5, 1, 7, '#2A2016', b); rect(x - 4, 12, 9, 2, '#8A6A3A', b); rect(x - 5, 14, 11, 2, '#D9A441', b);
+    rect(x - 1, 16, 3, 1, '#FFF3C4', b);
+  }
+  // Boiseries basses, sol, tapis de l'allée.
+  rect(0, 86, W, 18, '#3D2A19', b); rect(0, 86, W, 1, '#8A6A3A', b); rect(0, 87, W, 1, '#5A3F27', b);
+  for (let x = 4; x < W; x += 30) { rect(x, 90, 24, 1, '#5A3F27', b); rect(x, 90, 1, 11, '#5A3F27', b);
+    rect(x, 100, 24, 1, '#2A1C10', b); rect(x + 23, 90, 1, 11, '#2A1C10', b); }
+  rect(0, 104, W, 32, '#121A2A', b);
+  for (let y = 106; y < H; y += 4) for (let x = (y / 4) % 2 ? 0 : 4; x < W; x += 8) rect(x, y, 2, 1, '#172036', b);
+  for (let y = 104; y < H; y++) { const t = (y - 104) / 32, l = Math.round(106 - t * 10), rr = Math.round(134 + t * 10);
+    rect(l, y, rr - l, 1, '#5A2420', b); rect(l, y, 1, 1, '#D9A441', b); rect(rr - 1, y, 1, 1, '#D9A441', b); }
+  // Le lot, sur son chevalet.
+  line(22, 64, 14, 104, '#6B4A2A', b); line(23, 64, 15, 104, '#8E6236', b);
+  line(62, 64, 70, 104, '#6B4A2A', b); line(61, 64, 69, 104, '#8E6236', b);
+  line(42, 22, 42, 102, '#4E3622', b); rect(16, 64, 52, 2, '#6B4A2A', b);
+  rect(13, 24, 58, 42, '#0A0E16', b); rect(14, 25, 56, 40, '#D9A441', b); rect(15, 26, 54, 38, '#B88A3A', b);
+  rect(16, 27, 52, 36, '#EFE3C8', b); rect(18, 29, 48, 1, '#CDBF9F', b); rect(18, 60, 48, 1, '#CDBF9F', b);
+  const plain = DATA.title.replace(/ \(.*\)/, '');
+  text('US TREASURY', 42, 32, '#7A6A4C', 1, b, 'center');
+  text(plain.length > 12 ? plain.split(' ')[0] : plain, 42, 39, '#141C2B', 1, b, 'center');
+  text(/reopening/.test(DATA.title) ? 'REOPENING' : 'NEW ISSUE', 42, 46, '#7A3530', 1, b, 'center');
+  text(bn(DATA.offering).toUpperCase(), 42, 53, '#141C2B', 1, b, 'center');
+  rect(59, 52, 5, 5, '#B4544B', b); rect(60, 57, 1, 3, '#7A3530', b); rect(62, 57, 1, 3, '#7A3530', b);  // sceau et ruban
+  // Le tableau lumineux.
+  rect(168, 20, 62, 46, '#0A0E16', b); rect(169, 21, 60, 44, '#8A6A3A', b); rect(170, 22, 58, 42, '#05080E', b);
+  text('BIDS', 173, 25, '#56607A', 1, b); text('COVER', 173, 44, '#56607A', 1, b);
+  rect(170, 22, 58, 1, '#141A28', b);
+})();
+
+// --- Personnages ----------------------------------------------------------------------------
+const SEATS = [[20, 86], [56, 86], [168, 86], [204, 86], [38, 106], [186, 106]];
+const EMPTY = [[2, 106], [74, 106], [150, 106], [222, 106]];
+const people = DATA.paddles.map((number, i) => ({
+  number, x: SEATS[i][0], y: SEATS[i][1], pal: { ...P, ...PX.outfits[i % PX.outfits.length] },
+  head: PX.sprites['head_' + PX.heads[i % PX.heads.length]], raise: 0, target: 0,
+  lead: false, bob: 0, nextBob: 1500 + rand() * 4000,
+}));
+const byNumber = Object.fromEntries(people.map(p => [p.number, p]));
+const host = { arm: 'rest', talkUntil: 0, blinkAt: 2000 };
+let popups = [], sparks = [], confetti = [], dust = [];
+for (let i = 0; i < 14; i++) dust.push({ x: 30 + rand() * 20 + (i % 2) * 160, y: 20 + rand() * 60, v: .004 + rand() * .006, p: rand() * 6 });
+const led = { bids: 0, cover: 0 };
+
+function chair(x, y) {
+  sprite(PX.sprites.chair, x, y + PX.chair_top);
+}
+function drawPerson(p, now) {
+  const head = p.head, by = p.y + (p.bob > now ? 1 : 0);
+  if (p.lead) {  // halo de lumière sur celui qui vient d'enchérir
+    g.globalAlpha = .13;
+    rect(p.x - 1, p.y - 16, 18, 38, '#F2CB6B'); rect(p.x - 3, p.y - 12, 22, 30, '#F2CB6B');
+    rect(p.x - 4, p.y - 6, 24, 18, '#F2CB6B'); g.globalAlpha = 1;
+  }
+  sprite(head, p.x, by, p.pal);
+  sprite(PX.sprites.bidder_body, p.x, p.y + head.length, p.pal);
+  chair(p.x, p.y);
+  const [px, py] = PX.plate, ct = p.y + PX.chair_top;
+  rect(p.x + px - 1, ct + py - 1, 9, 7, '#1A120A');
+  text(String(p.number), p.x + px, ct + py, p.lead ? '#FFFFFF' : '#F2CB6B');
+  const lift = Math.round(p.raise * 18);  // 0 : panneau baissé (caché), 18 : levé au-dessus de la tête
+  if (lift > 0) {
+    const top = p.y + 8 - lift;
+    rect(p.x + 13, top + 12, 2, Math.max(0, p.y + 13 - (top + 12)), p.pal['4']);
+    rect(p.x + 13, top + 11, 2, 2, p.pal['6']);
+    sprite(PX.sprites.paddle, p.x + 7, top);
+    const [dx, dy] = PX.paddle_digits;
+    text(String(p.number), p.x + 7 + dx, top + dy, '#0A0E16');
+  }
+  if (p.lead) {
+    const ay = (lift > 0 ? p.y + 8 - lift : p.y) - 6 + Math.round(Math.sin(now / 160));
+    rect(p.x + 7, ay, 5, 1, '#F2CB6B'); rect(p.x + 8, ay + 1, 3, 1, '#F2CB6B'); rect(p.x + 9, ay + 2, 1, 1, '#F2CB6B');
+  }
+}
+function drawHost(now) {
+  const rows = {};
+  if (host.talkUntil > now && Math.floor(now / 110) % 2) Object.assign(rows, PX.talk);
+  if (now > host.blinkAt && now < host.blinkAt + 130) Object.assign(rows, PX.blink);
+  if (now > host.blinkAt + 130) host.blinkAt = now + 2200 + Math.random() * 2600;
+  sprite(PX.sprites.auctioneer, 110, 44, P, g, rows);
+}
+function drawPodium() {
+  rect(96, 63, 48, 4, '#6B4A2A'); rect(96, 63, 48, 1, '#D9A441'); rect(96, 66, 48, 1, '#3A2616');
+  for (let y = 67; y < 104; y++) { const t = (y - 67) / 37, l = Math.round(100 - t * 3), r = Math.round(140 + t * 3);
+    rect(l, y, r - l, 1, y % 6 === 0 ? '#36251A' : '#3D2A19'); rect(l, y, 1, 1, '#2A1C10'); rect(r - 1, y, 1, 1, '#5A3F27'); }
+  rect(101, 76, 38, 9, '#0A0E16'); rect(102, 77, 36, 7, '#D9A441'); rect(102, 77, 36, 1, '#F2CB6B');
+  text('COVERCAST', 120, 78, '#3A2616', 1, g, 'center');
+  rect(100, 100, 40, 4, '#2A1C10');
+  rect(130, 64, 9, 2, '#3A2616'); rect(130, 63, 9, 1, '#6B4A2A');   // le bloc de bois où frappe le marteau
+}
+function drawLed(now) {
+  const glow = (s, x, y, k) => { g.globalAlpha = .28; text(s, x + 1, y + 1, '#8A5A10', k); g.globalAlpha = 1; text(s, x, y, '#F2CB6B', k); };
+  if (DATA.mode === 'replay') {
+    glow(bn(led.bids).toUpperCase().replace('BN', 'B'), 173, 32, 2);
+    glow(led.cover.toFixed(2) + 'X', 173, 51, 2);
+  } else {
+    if (Math.floor(now / 600) % 2) glow('SOON', 173, 32, 2);
+    glow('-.--X', 173, 51, 2);
+  }
+}
+function drawLights(now) {
+  for (const [x, phase] of [[40, 0], [200, 2]]) {
+    const a = .07 + .015 * Math.sin(now / 900 + phase) + (Math.random() < .02 ? .03 : 0);
+    g.globalAlpha = a; g.fillStyle = '#FFE7A8';
+    g.beginPath(); g.moveTo(x - 5, 16); g.lineTo(x + 6, 16); g.lineTo(x + 36, 104); g.lineTo(x - 35, 104); g.fill();
+    g.globalAlpha = 1;
+  }
+  for (const d of dust) {  // poussière dans la lumière
+    d.y += d.v * 16; if (d.y > 100) d.y = 18;
+    const x = Math.round(d.x + Math.sin(now / 1400 + d.p) * 3);
+    g.globalAlpha = .35; rect(x, Math.round(d.y), 1, 1, '#FFE7A8'); g.globalAlpha = 1;
+  }
+  for (const [x, y, ph] of STARS) {
+    const k = .5 + .5 * Math.sin(now / 700 + ph * 3);
+    g.globalAlpha = .35 + .65 * k; rect(x, y, 1, 1, '#F6EFD9'); g.globalAlpha = 1;
+  }
+}
+function drawEffects(now) {
+  popups = popups.filter(p => now - p.t0 < 1300);
+  for (const p of popups) {
+    const k = (now - p.t0) / 1300, y = Math.round(p.y - k * 14);
+    g.globalAlpha = Math.min(1, 2.2 * (1 - k));
+    const w = textWidth(p.text);
+    rect(p.x - Math.ceil(w / 2) - 2, y - 2, w + 4, 9, '#0A0E16');
+    text(p.text, p.x, y, '#F2CB6B', 1, g, 'center');
+    g.globalAlpha = 1;
+  }
+  sparks = sparks.filter(s => now - s.t0 < 420);
+  for (const s of sparks) {
+    const k = (now - s.t0) / 420;
+    rect(Math.round(s.x + s.vx * k * 14), Math.round(s.y + s.vy * k * 14), 1, 1, k < .4 ? '#FFFFFF' : '#F2CB6B');
+  }
+  confetti = confetti.filter(c => c.y < H + 4);
+  for (const c of confetti) {
+    c.vy += .03; c.y += c.vy; c.x += c.vx + Math.sin((now + c.p) / 200) * .2;
+    rect(Math.round(c.x), Math.round(c.y), c.w, 1 + (Math.floor((now + c.p) / 120) % 2), c.c);
+  }
+}
+let lastFrame = 0;
+function draw(now = performance.now()) {
+  g.drawImage(bg, 0, 0);
+  drawLights(now);
+  drawLed(now);
+  drawHost(now);
+  drawPodium();
+  const [ax, ay] = PX.arm[host.arm];
+  sprite(PX.sprites['arm_' + host.arm], 110 + ax, 44 + ay);
+  EMPTY.forEach(([x, y]) => chair(x, y));
+  for (const p of people) {
+    p.raise += (p.target - p.raise) * (reduce ? 1 : .35);
+    if (Math.abs(p.target - p.raise) < .02) p.raise = p.target;
+    if (now > p.nextBob) { p.bob = now + 280; p.nextBob = now + 2500 + Math.random() * 5000; }
+    drawPerson(p, now);
+  }
+  drawEffects(now);
+}
+function loop(now) { if (now - lastFrame > 30) { draw(now); lastFrame = now; } requestAnimationFrame(loop); }
+if (reduce) draw(); else requestAnimationFrame(loop);
+const redraw = () => { if (reduce) draw(); };
 
 // --- Remplissage fixe : le lot, les repères du modèle, la note de bas -----------------------
 $('lotName').textContent = DATA.title;
 $('lotMeta').textContent = `${DATA.family_label} · ${DATA.date} · CUSIP ${DATA.cusip}`;
-const words = DATA.title.replace(/ \(.*\)/, '').toUpperCase();
-$('cardTitle').textContent = words;
-$('cardSub').textContent = /reopening/.test(DATA.title) ? 'reopening' : DATA.family_label.toLowerCase();
-$('cardAmount').textContent = bn(DATA.offering) + (DATA.offering_estimated ? ' (est.)' : '') + ' offered';
-$('cardCusip').textContent = 'CUSIP ' + DATA.cusip;
-$('ledOffer').textContent = 'of ' + bn(DATA.offering);
 $('refUsual').textContent = x2(DATA.usual);
 $('refModel').textContent = x2(DATA.model.btc);
 $('refRange').textContent = DATA.model.low == null ? '–' : `${x2(DATA.model.low)}–${x2(DATA.model.high)}`;
@@ -353,7 +492,6 @@ if (DATA.mode === 'replay') {
     + ' not publish individual bids (they add up exactly to the real total). ' + DATA.model.source;
 } else {
   $('badge').textContent = 'UPCOMING'; $('badge').classList.add('preview');
-  $('stage').textContent = 'Lot on view';
   $('clockLabel').textContent = 'Bids close (New York)';
   $('clock').textContent = closeLabel + ', ' + DATA.date;
   $('controls').style.display = 'none';  // rien à rejouer : aucune offre n'a eu lieu
@@ -370,49 +508,57 @@ const gx = v => 20 + (v / scaleTop) * (gaugeWidth - 40);
 let lastGauge = [null, false];
 function drawGauge(cover, final) {
   lastGauge = [cover, final];
-  const g = $('gauge'); g.innerHTML = '';
-  gaugeWidth = Math.max(300, Math.round(g.getBoundingClientRect().width) || 900);  // à la taille réelle : texte jamais déformé
-  g.setAttribute('viewBox', `0 0 ${gaugeWidth} 64`);
+  const gg = $('gauge'); gg.innerHTML = '';
+  gaugeWidth = Math.max(300, Math.round(gg.getBoundingClientRect().width) || 900);  // à la taille réelle : texte jamais déformé
+  gg.setAttribute('viewBox', `0 0 ${gaugeWidth} 64`);
+  gg.setAttribute('shape-rendering', 'crispEdges');
   const narrow = gaugeWidth < 560;
-  const add = (tag, attrs, text) => { const e = document.createElementNS(NS, tag);
-    for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; g.appendChild(e); return e; };
-  add('rect', { x: 20, y: 22, width: gaugeWidth - 40, height: 12, fill: '#16233A' });
+  const add = (tag, attrs, txt) => { const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]); if (txt) e.textContent = txt; gg.appendChild(e); return e; };
+  add('rect', { x: 20, y: 22, width: gaugeWidth - 40, height: 12, fill: '#16213A' });
   if (DATA.model.low != null)
-    add('rect', { x: gx(DATA.model.low), y: 16, width: gx(DATA.model.high) - gx(DATA.model.low), height: 24, fill: 'rgba(201,164,92,.18)', stroke: 'rgba(201,164,92,.5)' });
-  if (cover != null) add('rect', { x: 20, y: 22, width: Math.max(0, gx(cover) - 20), height: 12, fill: final ? (DATA.actual.btc >= DATA.usual ? '#34C48B' : '#E0675C') : '#4F9BE8' });
+    add('rect', { x: gx(DATA.model.low), y: 16, width: gx(DATA.model.high) - gx(DATA.model.low), height: 24, fill: 'rgba(217,164,65,.16)', stroke: 'rgba(217,164,65,.55)' });
+  if (cover != null) {  // remplissage en briques de 6 px, comme une barre de vie
+    const end = gx(cover);
+    for (let x = 20; x < end; x += 6) add('rect', { x, y: 22, width: Math.min(5, end - x), height: 12,
+      fill: final ? (DATA.actual.btc >= DATA.usual ? '#34C48B' : '#E0675C') : '#4F9BE8' });
+  }
   for (let t = 0; t <= scaleTop; t += narrow ? 1 : 0.5) {
-    add('line', { x1: gx(t), x2: gx(t), y1: 36, y2: 41, stroke: '#3A4862' });
+    add('rect', { x: gx(t), y: 36, width: 1, height: 5, fill: '#3A4862' });
     add('text', { x: gx(t), y: 54, 'text-anchor': 'middle' }, t.toFixed(1) + '×');
   }
   add('line', { x1: gx(1), x2: gx(1), y1: 12, y2: 44, stroke: '#7E889A', 'stroke-dasharray': '2 3' });
   if (!narrow) add('text', { x: gx(1) + 4, y: 11 }, 'fully covered');
   if (DATA.usual != null) {
-    add('line', { x1: gx(DATA.usual), x2: gx(DATA.usual), y1: 12, y2: 44, stroke: '#ECE6D8', 'stroke-width': 2 });
-    add('text', { x: gx(DATA.usual), y: 9, 'text-anchor': 'end', fill: '#ECE6D8' }, 'usual ' + x2(DATA.usual) + ' ');
+    add('rect', { x: gx(DATA.usual) - 1, y: 12, width: 2, height: 32, fill: '#EFE3C8' });
+    // Les deux étiquettes s'écartent l'une de l'autre : celle de gauche finit à son repère,
+    // celle de droite y commence.
+    const usualLeft = DATA.model.btc == null || DATA.usual <= DATA.model.btc;
+    add('text', { x: gx(DATA.usual) + (usualLeft ? -4 : 4), y: 9, 'text-anchor': usualLeft ? 'end' : 'start', fill: '#EFE3C8' }, 'usual ' + x2(DATA.usual));
   }
   if (DATA.model.btc != null) {
-    const m = gx(DATA.model.btc);
-    add('path', { d: `M${m} 20 L${m + 7} 28 L${m} 36 L${m - 7} 28 Z`, fill: '#C9A45C', stroke: '#0B1220', 'stroke-width': 1.5 });
-    add('text', { x: m + 6, y: 9, fill: '#C9A45C' }, ' model ' + x2(DATA.model.btc));
+    const m = Math.round(gx(DATA.model.btc));
+    add('path', { d: `M${m} 20 h1 v2 h2 v2 h2 v4 h-2 v2 h-2 v2 h-2 v-2 h-2 v-2 h-2 v-4 h2 v-2 h2 z`, fill: '#D9A441', stroke: '#0B1220' });
+    const modelRight = DATA.usual == null || DATA.model.btc >= DATA.usual;
+    add('text', { x: m + (modelRight ? 4 : -4), y: 9, 'text-anchor': modelRight ? 'start' : 'end', fill: '#D9A441' }, 'model ' + x2(DATA.model.btc));
   }
 }
 drawGauge(DATA.mode === 'replay' ? 0 : null, false);
 
-// --- Son (désactivé par défaut) --------------------------------------------------------------
+// --- Son (désactivé par défaut) : petits sons « 8 bits » -------------------------------------
 let audio = null, soundOn = false;
 function ctx() { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); return audio; }
-function tone(freq, length, gain, type = 'sine', drop = 1) {
+function tone(freq, length, gain, type = 'square', drop = 1, delay = 0) {
   if (!soundOn) return;
-  const a = ctx(), t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  const a = ctx(), t = a.currentTime + delay, o = a.createOscillator(), gn = a.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   o.frequency.exponentialRampToValueAtTime(freq * drop, t + length);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + length + 0.02);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(gain, t + 0.006);
+  gn.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  o.connect(gn).connect(a.destination); o.start(t); o.stop(t + length + 0.02);
 }
-function knock() {  // marteau en bois sur le bloc : un choc grave, un claquement bref
-  tone(190, 0.28, 0.55, 'sine', 0.32); tone(900, 0.05, 0.12, 'triangle', 0.5);
-}
+const knock = () => { tone(160, 0.3, 0.4, 'triangle', 0.3); tone(80, 0.25, 0.25, 'square', 0.5); };
+const fanfare = () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.12, 0.06, 'square', 1, 0.35 + i * 0.09));
 $('sound').onclick = () => {
   soundOn = !soundOn; $('sound').setAttribute('aria-pressed', soundOn);
   $('sound').textContent = soundOn ? 'Sound on' : 'Sound off'; if (soundOn) ctx().resume();
@@ -424,7 +570,7 @@ const SPEEDS = [1, 2, 4];
 $('speed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; $('speed').textContent = `Speed ${speed}×`; };
 const COMPRESS = 15;  // 5 minutes d'adjudication en 20 secondes à vitesse 1
 const later = (ms, fn) => timers.push(setTimeout(fn, reduce ? 0 : ms / speed));
-function setStage(text, kind) { const s = $('stage'); s.textContent = text; s.className = 'stage ' + (kind || ''); }
+function setStage(txt, kind) { const s = $('stage'); s.textContent = txt; s.className = 'stage ' + (kind || ''); }
 let shownCover = 0;
 function countTo(cover, total) {
   const from = shownCover, start = performance.now(), length = reduce ? 0 : 380;
@@ -432,50 +578,70 @@ function countTo(cover, total) {
     const k = length ? Math.min(1, (now - start) / length) : 1, e = 1 - Math.pow(1 - k, 3);
     const v = from + (cover - from) * e;
     $('cover').innerHTML = v.toFixed(2) + '<span>×</span>';
-    $('ledCover').textContent = v.toFixed(2) + '×';
+    led.cover = v; redraw();
     if (k < 1) requestAnimationFrame(step);
   };
-  requestAnimationFrame(step); shownCover = cover;
-  $('ledBids').textContent = bn(total);
+  requestAnimationFrame(step); shownCover = cover; led.bids = total;
 }
-function lower() { Object.values(bidderNodes).forEach(n => n.classList.remove('up', 'lead')); }
+function lower() { people.forEach(p => { p.target = 0; p.lead = false; }); }
 function reset() {
   timers.forEach(clearTimeout); timers = []; lower(); shownCover = 0;
-  Object.values(bidderNodes).forEach(n => n.classList.remove('winner'));
+  popups = []; sparks = []; confetti = []; host.arm = 'rest';
   $('log').innerHTML = '<li class="empty">No bids yet.</li>';
-  $('cover').innerHTML = '0.00<span>×</span>'; $('ledBids').textContent = '$0.0bn'; $('ledCover').textContent = '0.00×';
+  $('cover').innerHTML = '0.00<span>×</span>'; led.bids = 0; led.cover = 0;
   $('banner').classList.remove('show'); $('soldStamp').classList.remove('show');
-  $('result').classList.remove('show'); $('arm').className.baseVal = '';
-  $('clock').textContent = clockText(300); drawGauge(0, false);
+  $('result').classList.remove('show');
+  $('clock').textContent = clockText(300); drawGauge(0, false); redraw();
 }
-function bid(b) {
-  lower(); const node = bidderNodes[b.paddle]; node.classList.add('up', 'lead');
-  later(900, () => node.classList.remove('up'));
-  $('clock').textContent = clockText(b.before_close);
-  countTo(b.cover, b.total); drawGauge(b.cover, false);
+function logLine(bd) {
+  return `<span>${clockText(bd.before_close).replace(/ [AP]M/, '')}</span><span class="pad">#${bd.paddle}</span><span>+${bn(bd.amount)}</span><span>${bd.cover.toFixed(2)}×</span>`;
+}
+function bid(bd) {
+  lower(); const p = byNumber[bd.paddle]; p.target = 1; p.lead = true;
+  later(1000, () => { p.target = 0; redraw(); });
+  if (!reduce) popups.push({ text: '+' + bn(bd.amount).replace('bn', 'B'), x: p.x + 13, y: p.y - 18, t0: performance.now() });
+  host.talkUntil = performance.now() + 500;
+  $('clock').textContent = clockText(bd.before_close);
+  countTo(bd.cover, bd.total); drawGauge(bd.cover, false);
   const empty = $('log').querySelector('.empty'); if (empty) empty.remove();
-  const li = document.createElement('li');
-  li.innerHTML = `<span>${clockText(b.before_close).replace(/ [AP]M/, '')}</span><span class="pad">#${b.paddle}</span><span>+${bn(b.amount)}</span><span>${b.cover.toFixed(2)}×</span>`;
-  $('log').prepend(li); tone(1350, 0.05, 0.05, 'sine');
+  const li = document.createElement('li'); li.innerHTML = logLine(bd);
+  $('log').prepend(li); tone(880, 0.06, 0.05, 'square', 1.5);
+  redraw();
 }
-function banner(text) { const b = $('banner'); b.textContent = text; b.classList.add('show'); later(1050, () => b.classList.remove('show')); }
+function banner(txt) {
+  const bnr = $('banner'); bnr.textContent = txt; bnr.classList.add('show');
+  host.talkUntil = performance.now() + 900; tone(392, 0.12, 0.05, 'square');
+  later(1050, () => bnr.classList.remove('show'));
+}
 function sold() {
-  const arm = $('arm'); arm.className.baseVal = 'raised';
-  later(650, () => { arm.className.baseVal = 'strike'; knock(); });
+  host.arm = 'raised'; redraw();
+  later(650, () => {
+    host.arm = 'strike'; knock(); redraw();
+    if (!reduce) {
+      const room = $('room'); room.classList.remove('shake'); void room.offsetWidth; room.classList.add('shake');
+      const t0 = performance.now();
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.28; sparks.push({ x: 135, y: 63, vx: Math.cos(a), vy: Math.sin(a) * .7 - .2, t0 }); }
+    }
+  });
   later(820, () => {
-    arm.className.baseVal = ''; lower(); setStage('Sold', 'sold');
+    host.arm = 'rest'; lower(); setStage('Sold', 'sold');
     const rate = DATA.rate == null ? '' : `${DATA.rate_label} ${DATA.rate.toFixed(3)}%`;
-    $('soldPrice').textContent = rate; $('soldStamp').classList.add('show');
+    $('soldPrice').textContent = rate; $('soldStamp').classList.add('show'); fanfare();
+    if (!reduce) for (let i = 0; i < 70; i++) confetti.push({ x: rand() * W, y: -rand() * 40, vx: (rand() - .5) * .6,
+      vy: rand() * .5, w: 1 + (rand() < .3 ? 1 : 0), p: rand() * 1000,
+      c: ['#D9A441', '#F2CB6B', '#EFE3C8', '#B4544B', '#34C48B', '#4F9BE8'][Math.floor(rand() * 6)] });
     $('clock').textContent = clockText(0);
     countTo(DATA.actual.btc, DATA.bids[DATA.bids.length - 1].total); drawGauge(DATA.actual.btc, true);
     showResult(); running = false; $('play').textContent = '↻ Replay'; $('play').disabled = false;
+    redraw();
   });
 }
 function play() {
   reset(); running = true; $('play').disabled = true; setStage('Bidding open', 'bidding');
-  DATA.bids.forEach(b => later((300 - b.before_close) * 1000 / COMPRESS, () => bid(b)));
+  host.talkUntil = performance.now() + 900;
+  DATA.bids.forEach(bd => later((300 - bd.before_close) * 1000 / COMPRESS, () => bid(bd)));
   const end = 300 * 1000 / COMPRESS;
-  later(end, () => { lower(); setStage('Bidding closed', 'going'); $('clock').textContent = clockText(0); });
+  later(end, () => { lower(); setStage('Bidding closed', 'going'); $('clock').textContent = clockText(0); redraw(); });
   later(end + 500, () => { setStage('Going once', 'going'); banner('Going once…'); });
   later(end + 1800, () => { setStage('Going twice', 'going'); banner('Going twice…'); });
   later(end + 3100, sold);
@@ -483,16 +649,12 @@ function play() {
 }
 $('play').onclick = () => { if (!running) play(); };
 $('skip').onclick = () => { reset(); const last = DATA.bids[DATA.bids.length - 1];
-  $('log').innerHTML = DATA.bids.slice().reverse().slice(0, 8).map(b => `<li><span>${clockText(b.before_close).replace(/ [AP]M/, '')}</span><span class="pad">#${b.paddle}</span><span>+${bn(b.amount)}</span><span>${b.cover.toFixed(2)}×</span></li>`).join('');
+  $('log').innerHTML = DATA.bids.slice().reverse().slice(0, 8).map(bd => `<li>${logLine(bd)}</li>`).join('');
   shownCover = last.cover; const saved = speed; speed = 1000; sold(); speed = saved; };
 
 // --- Le résultat ------------------------------------------------------------------------------
 function who(actual) {
-  const rows = DATA.classes.map(c => {
-    const a = actual ? actual[c.key] : null, m = DATA.model[c.key];
-    return { ...c, a, m };
-  });
-  const shares = actual ? rows.map(r => r.a) : rows.map(r => r.m != null ? r.m : null);
+  const rows = DATA.classes.map(c => ({ ...c, a: actual ? actual[c.key] : null, m: DATA.model[c.key] }));
   if (!actual && DATA.model.dealer != null && DATA.model.indirect != null)
     rows.find(r => r.key === 'direct').m = Math.max(0, 1 - DATA.model.dealer - DATA.model.indirect);
   const bars = rows.map(r => `<div style="background:${CLASS_COLOURS[r.key]}" data-w="${((actual ? r.a : r.m) || 0) * 100}"></div>`).join('');
@@ -515,14 +677,14 @@ function showResult() {
   const call = m - DATA.usual, side = call >= 0 ? 'higher' : 'lower';
   const right = (call >= 0) === (vsUsual >= 0);
   $('resModel').innerHTML = `<div class="label">The model, before the auction</div>`
-    + `<div class="big" style="color:#C9A45C">${x2(m)}</div>`
+    + `<div class="big" style="color:#D9A441">${x2(m)}</div>`
     + `<div class="line">Miss <b>${signed(err)}</b>; the result ${inside ? '<b class="up">fell inside</b>' : '<b class="down">fell outside</b>'} its 80% range (${$('refRange').textContent}).</div>`
     + `<div class="line">It called demand <b>${side}</b> than usual: <b class="${right ? 'up' : 'down'}">${right ? 'right' : 'wrong'}</b>.</div>`;
   $('result').classList.add('show'); setTimeout(grow, 60); fit();
 }
 function showPreview() {
   const m = DATA.model.btc, call = m - DATA.usual;
-  $('resHammer').innerHTML = `<div class="label">Model forecast: bid-to-cover</div><div class="big" style="color:#C9A45C">${x2(m)}</div>`
+  $('resHammer').innerHTML = `<div class="label">Model forecast: bid-to-cover</div><div class="big" style="color:#D9A441">${x2(m)}</div>`
     + `<div class="line">Likely between <b>${$('refRange').textContent.replace('–', '</b> and <b>')}</b> (80% of past results fell inside such ranges).</div>`;
   $('resWho').innerHTML = who(null);
   $('resModel').innerHTML = `<div class="label">Against the usual level</div><div class="big">${signed(call, 3)}</div>`
@@ -530,18 +692,17 @@ function showPreview() {
   $('result').classList.add('show'); setTimeout(grow, 60);
 }
 if (DATA.mode === 'preview') { showPreview(); $('cover').textContent = '–'; $('coverLabel').textContent = 'Cover'; }
-else { $('clock').textContent = clockText(300); $('ledBids').textContent = '$0.0bn'; $('ledCover').textContent = '0.00×'; }
+else { $('clock').textContent = clockText(300); }
+redraw();
 
 // --- Hauteur du cadre : suit le contenu (téléphone, résultat qui s'ouvre) --------------------
 function fit() {
   const frame = window.frameElement; if (!frame) return;
   const h = document.getElementById('arena').getBoundingClientRect().height + 4;
   frame.style.height = h + 'px'; frame.setAttribute('height', Math.ceil(h));
-  // Streamlit fixe aussi la hauteur des conteneurs du cadre : on les ajuste de même.
-  let box = frame.parentElement;
-  for (let i = 0; i < 3 && box; i++, box = box.parentElement) {
-    if (box.style.height || box.clientHeight > h + 8) box.style.height = h + 'px';
-  }
+  // Streamlit fixe aussi la hauteur du conteneur du cadre (860 px) : on l'ajuste de même,
+  // que la salle grandisse (téléphone, résultat qui s'ouvre) ou rétrécisse.
+  if (frame.parentElement) frame.parentElement.style.height = h + 'px';
 }
 new ResizeObserver(fit).observe(document.getElementById('arena'));
 new ResizeObserver(() => drawGauge(...lastGauge)).observe($('gauge'));

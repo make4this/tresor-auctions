@@ -39,7 +39,7 @@ STEPS = [
 st.markdown(
     '<div class="tr-steps">'
     + "".join(
-        f'<div class="tr-step"><div class="tr-step-n">{i}</div><div class="tr-step-title">'
+        f'<div class="tr-step"><div class="tr-step-n">{i:02d}</div><div class="tr-step-title">'
         f'{escape(title)}</div><div class="tr-step-text">{escape(text)}</div></div>'
         for i, (title, text) in enumerate(STEPS, start=1)
     )

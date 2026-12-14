@@ -14,7 +14,7 @@ import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
 from tresor import app_data as ad
-from tresor import arena, live
+from tresor import arena, live, pixels
 from tresor import intervals as iv
 from tresor.config import CLEAN_DIR, GITHUB_REPOSITORY, NEW_YORK_TZ, OUTPUT_DIR, SIGNAL_THRESHOLD
 from tresor.formats import en
@@ -27,15 +27,16 @@ PAPER = "#0B1220"  # fond de page : bleu nuit
 PAPER_DARK = "#0F1828"  # encadrés (aide, étape suivante)
 CARD = "#111B2E"  # panneaux
 CARD_HIGH = "#16233A"  # survol, cases en relief
-INK = "#ECE6D8"  # texte : ivoire
+INK = "#EFE3C8"  # texte : crème
 INK_SOFT = "#B9B2A3"  # texte secondaire
 MUTED = "#7E889A"  # notes : ardoise
 RULE = "#25334C"  # filets fins
 RULE_SOFT = "#1B2740"  # filets entre les lignes des tableaux
-PRIMARY = "#C9A45C"  # accent : laiton
-BRASS_SOFT = "rgba(201, 164, 92, 0.55)"
+PRIMARY = "#D9A441"  # accent : laiton
+BRASS_SOFT = "rgba(217, 164, 65, 0.55)"
 NAVY = INK  # ancien nom, gardé pour les graphiques (lignes de référence)
 ALERT = "#E0675C"  # rouge éteint
+RED = "#B4544B"  # rouge brique : boutons d'action, comme un jeu vidéo
 UP = "#34C48B"  # vert émeraude
 WARN = "#E0A646"
 SERIES = ("#4F9BE8", "#E3A04F", "#A58BF0", "#3CC5A8")
@@ -154,9 +155,9 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
             "xanchor": "left",
             "y": 0.98,
             "yanchor": "top",
-            "font": {"size": 16, "family": SERIF, "color": INK},
+            "font": {"size": 18, "family": DISPLAY, "color": INK},
         },
-        font={"size": 13, "family": "Inter, sans-serif", "color": INK_SOFT},
+        font={"size": 12, "family": MONO, "color": INK_SOFT},
         hoverlabel={
             "font_size": 13,
             "font_family": MONO,
@@ -178,23 +179,38 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
 # réglages empêchaient l'application de démarrer sur Streamlit Community Cloud. Les icônes
 # gardent leur propre police.
 FONT = (
-    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
-    "&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400"
+    "https://fonts.googleapis.com/css2?family=Anton&family=Silkscreen:wght@400;700"
     "&family=JetBrains+Mono:wght@400;500;700&display=swap"
 )
-SERIF = "'Source Serif 4', Georgia, 'Times New Roman', serif"
+# Titres en capitales étroites (affiche de jeu), texte et chiffres en chasse fixe (terminal),
+# petites étiquettes en police pixel.
+DISPLAY = "'Anton', Impact, 'Arial Narrow', sans-serif"
 MONO = "'JetBrains Mono', ui-monospace, Menlo, monospace"
+PIXEL = "'Silkscreen', ui-monospace, monospace"
+SERIF = DISPLAY  # ancien nom
+STEPS = (
+    "polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,"
+    " 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,"
+    " 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px))"
+)  # coins en escalier, comme un bouton de jeu en pixels
 PAGE_CSS = f"""
 <style>
 @import url('{FONT}');
 p, li, label, td, th, input, textarea, summary, small, .stCaption,
 [data-testid="stMarkdownContainer"], button p,
-[data-testid="stNavSectionHeader"] {{ font-family: Inter, sans-serif !important; }}
-/* Titres : à empattements, comme dans un journal. */
-h1, h2, h3, h4, .tr-panel-head, .tr-step-title {{ font-family: {SERIF} !important;
-  color: {INK}; }}
-h1, h2, h3, h4 {{ font-weight: 600 !important; letter-spacing: -0.005em; }}
-h1 {{ font-size: 2.1rem !important; padding: 0.2rem 0 0.3rem 0 !important; }}
+[data-testid="stNavSectionHeader"] {{ font-family: {MONO} !important; }}
+[data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li {{
+  font-size: 0.9rem; }}
+/* Fond : un quadrillage très discret, comme du papier millimétré dans le noir. */
+.stApp {{ background-color: {PAPER};
+  background-image: linear-gradient(rgba(239, 227, 200, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(239, 227, 200, 0.022) 1px, transparent 1px);
+  background-size: 28px 28px; }}
+/* Titres : capitales étroites, comme une affiche. */
+h1, h2, h3, h4, .tr-panel-head, .tr-step-title {{ font-family: {DISPLAY} !important;
+  color: {INK}; font-weight: 400 !important; letter-spacing: 0.01em; }}
+h1 {{ font-size: 3.2rem !important; line-height: 1 !important; text-transform: uppercase;
+  padding: 0.3rem 0 0.5rem 0 !important; }}
 h2 {{ font-size: 1.45rem !important; border-top: 1px solid {RULE}; padding-top: 0.6rem !important;
   margin-top: 0.8rem; }}
 h3 {{ font-size: 1.2rem !important; }}
@@ -212,7 +228,7 @@ a {{ color: {PRIMARY}; }}
   border-bottom: 2px solid transparent; background: transparent !important; }}
 .st-key-topnav [data-testid="stPageLink"] a p,
 .st-key-topnav [data-testid="stPageLink"] a span {{ color: {INK_SOFT} !important;
-  font-family: Inter, sans-serif !important; font-size: 0.8rem; font-weight: 600;
+  font-family: {MONO} !important; font-size: 0.78rem; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.08em; }}
 .st-key-topnav [data-testid="stPageLink"] a:hover p {{ color: {INK} !important; }}
 .st-key-topnav [class*="st-key-nav_on_"] a {{ border-bottom-color: {PRIMARY}; }}
@@ -220,19 +236,18 @@ a {{ color: {PRIMARY}; }}
 .st-key-topnav [class*="st-key-nav_"],
 .st-key-topnav > [data-testid="stLayoutWrapper"] {{ width: auto !important;
   flex: 0 0 auto !important; min-width: 0 !important; }}
-.st-key-topbar button {{ background: transparent; border: 1px solid {BRASS_SOFT};
-  border-radius: 2px; }}
+.st-key-topbar button {{ background: {CARD_HIGH} !important; }}
 .st-key-topbar button p, .st-key-topbar button span {{ color: {INK} !important; }}
 .st-key-topbar button:hover {{ background: {PRIMARY}; }}
 .st-key-topbar button:hover p, .st-key-topbar button:hover span {{ color: {PAPER} !important; }}
 .tr-topline {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 1rem;
   padding-bottom: 0.45rem; }}
 .tr-topline .tr-logo {{ margin-right: -0.4rem; flex-shrink: 0; align-self: center; }}
-.tr-topline .tr-brand {{ color: {INK}; font-family: {SERIF}; font-weight: 700; font-size: 2rem;
-  letter-spacing: -0.02em; line-height: 1.1; }}
-.tr-topline .tr-cast {{ color: {PRIMARY}; font-style: italic; font-weight: 500; }}
-.tr-topline .tr-tagline {{ color: {INK_SOFT}; font-family: {SERIF}; font-style: italic;
-  font-size: 1rem; }}
+.tr-topline .tr-brand {{ color: {INK}; font-family: {DISPLAY}; font-weight: 400;
+  font-size: 2.1rem; letter-spacing: 0.01em; line-height: 1.1; text-transform: uppercase; }}
+.tr-topline .tr-cast {{ color: {PRIMARY}; }}
+.tr-topline .tr-tagline {{ color: {INK_SOFT}; font-family: {MONO}; font-size: 0.85rem; }}
+.tr-logo, .tr-sprite {{ image-rendering: pixelated; }}
 .tr-topline .tr-meta {{ color: {MUTED}; font-size: 0.8rem; text-transform: uppercase;
   letter-spacing: 0.06em; }}
 .tr-topline .tr-alert {{ color: {WARN}; font-size: 0.85rem; text-decoration: none; }}
@@ -255,12 +270,17 @@ a {{ color: {PRIMARY}; }}
   border-top: 2px solid {PRIMARY}; box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
   border-radius: 0; padding: 1rem 1.2rem 1.1rem 1.2rem;
   margin-bottom: 0.9rem; animation: tr-rise 0.6s ease-out; }}
-.tr-hero .tr-kicker {{ color: {PRIMARY}; font-size: 0.75rem; font-weight: 700;
-  letter-spacing: 0.1em; text-transform: uppercase; }}
-.tr-hero .tr-when {{ font-family: {SERIF}; font-size: 2.3rem; font-weight: 700;
-  letter-spacing: -0.015em; margin: 0.15rem 0 0 0; line-height: 1.12; }}
-.tr-hero .tr-what {{ color: {INK_SOFT}; font-family: {SERIF}; font-style: italic;
-  font-size: 1.1rem; margin-bottom: 0.7rem; }}
+.tr-hero .tr-kicker {{ color: {PRIMARY}; font-family: {PIXEL}; font-size: 0.78rem;
+  letter-spacing: 0.04em; text-transform: uppercase; }}
+.tr-hero .tr-when {{ font-family: {DISPLAY}; font-size: 2.7rem; font-weight: 400;
+  letter-spacing: 0.01em; margin: 0.15rem 0 0 0; line-height: 1.05; text-transform: uppercase; }}
+.tr-hero .tr-what {{ color: {INK_SOFT}; font-family: {MONO}; font-size: 0.92rem;
+  margin: 0.3rem 0 0.7rem 0; }}
+/* Personnage en pixels dans le coin d'une carte (accueil, jeu). */
+.tr-hero {{ position: relative; }}
+.tr-hero .tr-sprite {{ position: absolute; right: 1rem; top: 0.9rem; }}
+.tr-hero.tr-with-sprite .tr-when, .tr-hero.tr-with-sprite .tr-what,
+.tr-hero.tr-with-sprite .tr-kicker {{ padding-right: 6.5rem; }}
 .tr-hero .tr-tag {{ font-size: 0.95rem; padding: 0.25rem 0.6rem; }}
 .tr-hero .tr-line {{ color: {INK}; font-size: 0.92rem; margin-top: 0.7rem; line-height: 1.55; }}
 .tr-hero .tr-foot {{ color: {MUTED}; font-size: 0.8rem; margin-top: 0.7rem; line-height: 1.45;
@@ -270,27 +290,27 @@ a {{ color: {PRIMARY}; }}
 @media (prefers-reduced-motion: reduce) {{
   .tr-track, .tr-hero, .st-key-panel_gaps {{ animation: none; }}
 }}
-.tr-intro {{ color: {INK_SOFT}; font-family: {SERIF}; font-size: 1.08rem; line-height: 1.5;
+.tr-intro {{ color: {INK_SOFT}; font-family: {MONO}; font-size: 0.95rem; line-height: 1.65;
   margin: 0 0 1rem 0; }}
 /* « How it works » : les cinq étapes, numérotées comme les chapitres d'un article. */
 .tr-steps {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: 0 1.2rem; margin: 0.2rem 0 1.2rem 0; }}
-.tr-step {{ border-top: 1px solid {BRASS_SOFT}; padding: 0.6rem 0 0.4rem 0; }}
-.tr-step-n {{ font-family: {MONO}; font-size: 1.6rem; font-weight: 500; color: {PRIMARY};
-  line-height: 1; }}
-.tr-step-title {{ font-weight: 600; font-size: 1.05rem; margin: 0.35rem 0 0.2rem 0; }}
+.tr-step {{ padding: 0.6rem 0 0.4rem 0; }}
+.tr-step-n {{ display: inline-block; font-family: {DISPLAY}; font-size: 1.9rem; color: {PRIMARY};
+  line-height: 1; border: 2px solid {PRIMARY}; padding: 0.3rem 0.45rem 0.25rem; }}
+.tr-step-title {{ font-size: 1.35rem; margin: 0.55rem 0 0.2rem 0; }}
 .tr-step-text {{ color: {INK_SOFT}; font-size: 0.86rem; line-height: 1.5; }}
 /* Fin de page : l'étape suivante du parcours. */
 [class*="st-key-next_"] {{ background: {PAPER_DARK}; border-left: 3px solid {PRIMARY};
   border-radius: 0; padding: 0.8rem 1rem; margin: 1rem 0 1rem 0; }}
-.tr-next-text {{ color: {INK}; font-family: {SERIF}; font-size: 1.02rem; }}
+.tr-next-text {{ color: {INK}; font-family: {MONO}; font-size: 0.95rem; font-weight: 700; }}
 [class*="st-key-next_"] [data-testid="stPageLink"] a p {{ color: {PRIMARY} !important;
   font-weight: 600; }}
 /* Accueil : ce que fait le site, en une phrase (le chapeau), et la légende du signal. */
 .tr-welcome {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem;
   margin: 0 0 1rem 0; }}
-.tr-welcome-text {{ flex: 1 1 32rem; color: {INK}; font-family: {SERIF}; font-size: 1.15rem;
-  line-height: 1.5; }}
+.tr-welcome-text {{ flex: 1 1 32rem; color: {INK}; font-family: {MONO}; font-size: 0.98rem;
+  line-height: 1.65; }}
 .tr-legend {{ display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; color: {INK_SOFT};
   font-size: 0.82rem; }}
 .tr-legend span {{ display: inline-flex; align-items: center; gap: 0.35rem; }}
@@ -303,13 +323,13 @@ a {{ color: {PRIMARY}; }}
   min-width: 3.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }}
 .tr-panel {{ background: {CARD}; border: 1px solid {RULE}; border-top: 2px solid {BRASS_SOFT};
   border-radius: 0; margin-bottom: 1rem; overflow-x: auto; }}
-.tr-panel-head {{ font-weight: 600; font-size: 1.15rem; padding: 0.65rem 0.9rem 0.45rem 0.9rem; }}
+.tr-panel-head {{ font-size: 1.35rem; padding: 0.65rem 0.9rem 0.45rem 0.9rem; }}
 .tr-panel-note {{ color: {MUTED}; font-size: 0.8rem; padding: 0.5rem 0.9rem 0.7rem 0.9rem; }}
 details.tr-help > summary {{ list-style: none; cursor: pointer; display: flex;
   justify-content: space-between; align-items: baseline; gap: 0.6rem; }}
 details.tr-help > summary::-webkit-details-marker {{ display: none; }}
-.tr-how {{ color: {PRIMARY}; font-family: Inter, sans-serif; font-size: 0.75rem;
-  font-weight: 600; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.06em; }}
+.tr-how {{ color: {PRIMARY}; font-family: {PIXEL}; font-size: 0.72rem;
+  font-weight: 400; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.06em; }}
 .tr-how::before {{ content: "ⓘ "; }}
 details.tr-help[open] .tr-how {{ color: {MUTED}; }}
 .tr-help-body {{ margin: 0 0.9rem 0.7rem 0.9rem; padding: 0.55rem 0.8rem 0.55rem 1.7rem;
@@ -329,7 +349,8 @@ details.tr-help[open] .tr-how {{ color: {MUTED}; }}
 /* Tableaux : sans fond, filet noir sous l'en-tête, filets fins entre les lignes. */
 table.tr-table {{ width: 100%; border-collapse: collapse; font-size: 0.88rem;
   font-variant-numeric: tabular-nums; }}
-table.tr-table th {{ background: {CARD}; color: {INK}; font-weight: 600; font-size: 0.72rem;
+table.tr-table th {{ background: {CARD}; color: {INK}; font-family: {PIXEL} !important;
+  font-weight: 400; font-size: 0.7rem;
   text-transform: uppercase; letter-spacing: 0.06em; padding: 0.5rem 0.55rem;
   border-bottom: 1px solid {BRASS_SOFT}; white-space: nowrap; }}
 table.tr-table td.tr-right {{ font-family: {MONO}; font-size: 0.84rem; }}
@@ -344,8 +365,9 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 .tr-up {{ color: {UP}; }}
 .tr-down {{ color: {ALERT}; }}
 .tr-flat {{ color: {MUTED}; }}
-.tr-tag {{ display: inline-block; padding: 0.1rem 0.45rem; border-radius: 2px;
-  font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }}
+.tr-tag {{ display: inline-block; padding: 0.15rem 0.5rem 0.1rem; border-radius: 0;
+  font-family: {PIXEL}; font-size: 0.72rem; font-weight: 400; text-transform: uppercase;
+  letter-spacing: 0.02em; clip-path: {STEPS}; }}
 .tr-weak {{ background: rgba(224, 103, 92, 0.16); color: #F2A39B; }}
 .tr-strong {{ background: rgba(52, 196, 139, 0.15); color: #7FE0B6; }}
 .tr-normal {{ background: {CARD_HIGH}; color: {INK_SOFT}; }}
@@ -374,20 +396,29 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   margin-right: 0.45rem; }}
 [class*="st-key-panel"] {{ background: {CARD}; border: 1px solid {RULE} !important;
   border-top: 2px solid {BRASS_SOFT} !important; border-radius: 0; }}
-/* Boutons principaux : laiton, texte bleu nuit. */
-[data-testid="stBaseButton-primary"] {{ background: {PRIMARY} !important;
-  border: 1px solid {PRIMARY} !important; border-radius: 2px; }}
-[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primary"] span {{
-  color: {PAPER} !important; font-weight: 600; }}
-[data-testid="stBaseButton-primary"]:hover {{ background: #D9B872 !important; }}
+/* Boutons d'action : rouge brique, coins en escalier, ombre portée en dessous : des boutons
+   de jeu vidéo en pixels. Les autres boutons gardent la même forme, en bleu nuit. */
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"] {{
+  border: 0 !important; border-radius: 0 !important; clip-path: {STEPS};
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.3); }}
+[data-testid="stBaseButton-primary"] {{ background: {RED} !important;
+  box-shadow: inset 0 -4px 0 #7A3530, inset 0 0 0 2px #C9685E; }}
+[data-testid="stBaseButton-secondary"] {{ background: {CARD_HIGH} !important; }}
+[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primary"] span,
+[data-testid="stBaseButton-secondary"] p {{ color: {INK} !important; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.82rem; }}
+[data-testid="stBaseButton-primary"]:hover {{ background: #C4625A !important; }}
+[data-testid="stBaseButton-secondary"]:hover {{ background: #1F2D4A !important; }}
+[data-testid="stBaseButton-primary"]:active, [data-testid="stBaseButton-secondary"]:active {{
+  transform: translateY(2px); box-shadow: none; }}
 .tr-mono {{ font-family: {MONO}; }}
 /* Salle des ventes : le cadre prend toute la largeur, sa hauteur suit son contenu. */
 .st-key-arena iframe {{ width: 100%; border: 0; display: block; }}
 /* Composants de Streamlit dans le même esprit : coins droits, filets fins. */
 [data-testid="stExpander"] details {{ border-radius: 0; border-color: {RULE};
   background: {CARD}; }}
-[data-testid="stExpander"] summary p {{ font-family: {SERIF} !important; font-size: 1.02rem;
-  font-weight: 600; color: {INK}; }}
+[data-testid="stExpander"] summary p {{ font-family: {DISPLAY} !important; font-size: 1.15rem;
+  font-weight: 400; color: {INK}; letter-spacing: 0.01em; }}
 [data-testid="stPopover"] button, [data-testid="stBaseButton-secondary"] {{ border-radius: 2px; }}
 @media (max-width: 1240px) {{
   .st-key-home_grid [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap; }}
@@ -397,7 +428,11 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   table.tr-table td, table.tr-table th {{ padding: 0.4rem 0.5rem; }}
   /* Téléphone : un en-tête court, onglets sur une ligne que l'on fait défiler au doigt. */
   .tr-topline .tr-tagline {{ display: none; }}
-  .tr-topline .tr-brand {{ font-size: 1.6rem; }}
+  .tr-topline .tr-brand {{ font-size: 1.7rem; }}
+  h1 {{ font-size: 2.3rem !important; }}
+  .tr-hero .tr-sprite {{ width: 56px; height: auto; }}
+  .tr-hero.tr-with-sprite .tr-when, .tr-hero.tr-with-sprite .tr-what,
+  .tr-hero.tr-with-sprite .tr-kicker {{ padding-right: 4rem; }}
   .tr-topline .tr-meta {{ font-size: 0.7rem; }}
   .st-key-topbar [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; gap: 0.5rem; }}
   .st-key-topbar [data-testid="stColumn"] {{ min-width: 0 !important; }}
@@ -407,7 +442,7 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   .st-key-topnav {{ flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }}
   .st-key-topnav::-webkit-scrollbar {{ display: none; }}
   .tr-welcome-text {{ font-size: 1rem; }}
-  .tr-hero .tr-when {{ font-size: 1.8rem; }}
+  .tr-hero .tr-when {{ font-size: 2rem; }}
   .tr-stat + .tr-stat {{ border-left: none; }}
   /* Carte du jeu : les chiffres deux par deux, pour garder les boutons à portée de pouce. */
   .tr-hero .tr-stats {{ grid-template-columns: repeat(2, 1fr); }}
@@ -423,16 +458,8 @@ def page_style() -> None:
     st.markdown(PAGE_CSS, unsafe_allow_html=True)
 
 
-# Logo de CoverCast (le même que sur les slides) : deux barres pleines pour les enchères passées
-# et une barre en pointillés pour la prévision.
-LOGO = (
-    '<svg class="tr-logo" aria-label="CoverCast logo" width="30" height="30" viewBox="0 0 76 76">'
-    '<rect x="0" y="0" width="76" height="76" rx="14" fill="#C9A45C"/>'
-    '<rect x="15" y="40" width="12" height="22" rx="2" fill="#0B1220"/>'
-    '<rect x="32" y="28" width="12" height="34" rx="2" fill="#0B1220"/>'
-    '<rect x="50.5" y="17.5" width="11" height="43" rx="2" fill="none" stroke="#0B1220"'
-    ' stroke-width="3" stroke-dasharray="5 4"/></svg>'
-)
+# Logo de CoverCast : un marteau d'adjudication en pixels (tresor.pixels).
+LOGO = pixels.logo(2)
 
 
 def top_bar(pages: list | None = None, current: object | None = None) -> None:
@@ -583,6 +610,17 @@ def link(page: str, label: str) -> None:
     de menu : le lien est alors omis au lieu de faire échouer la page."""
     try:
         st.page_link(page, label=label, icon=":material/arrow_forward:")
+    except StreamlitAPIException:
+        pass
+
+
+def arena_link(cusip: object, day: object, label: str) -> None:
+    """Lien qui ouvre la salle des ventes directement sur cette adjudication."""
+    try:
+        st.page_link(
+            "vues/arena.py", label=label, icon=":material/gavel:",
+            query_params={"lot": str(cusip), "date": f"{pd.Timestamp(day):%Y-%m-%d}"},
+        )  # fmt: skip
     except StreamlitAPIException:
         pass
 
