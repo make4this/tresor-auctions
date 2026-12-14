@@ -7,7 +7,7 @@ n'est calculé ici, sauf l'animation. -->
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Silkscreen:wght@400;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --paper: #0B1220; --card: #0F1726; --card-high: #16213A; --ink: #EFE3C8;
@@ -136,6 +136,35 @@ n'est calculé ici, sauf l'animation. -->
     .lot .name { font-size: 21px; white-space: normal; }
     .cover { font-size: 38px; }
   }
+  /* --- Mode Finance : terminal sobre, sans pixels ni personnages ------------------------ */
+  .book { display: none; width: 100%; height: auto; }
+  .book text { font: 11px Inter, system-ui, sans-serif; fill: var(--ink-soft); }
+  .book .num { font-family: var(--mono); }
+  body.finance { font-family: Inter, system-ui, sans-serif; }
+  body.finance canvas { display: none; }
+  body.finance .book { display: block; }
+  body.finance .room { background: var(--card); }
+  body.finance .lot .name { font: 700 20px Inter, system-ui, sans-serif; text-transform: none;
+    letter-spacing: -.01em; }
+  body.finance .badge, body.finance .stage, body.finance .label, body.finance .clock small {
+    font-family: Inter, system-ui, sans-serif; font-weight: 600; letter-spacing: .06em; }
+  body.finance .badge { clip-path: none; border-radius: 3px; }
+  body.finance .stage { border-radius: 3px; }
+  body.finance button { font: 600 12px Inter, system-ui, sans-serif; text-transform: none;
+    letter-spacing: 0; clip-path: none; border-radius: 4px; box-shadow: none;
+    border: 1px solid var(--rule); background: transparent; }
+  body.finance button.primary { background: var(--brass); color: var(--paper); border-color: var(--brass); }
+  body.finance button.primary:hover { background: #E6B65A; }
+  body.finance .banner { font: 600 26px Inter, system-ui, sans-serif; text-transform: none;
+    text-shadow: none; background: rgba(11, 18, 32, .9); border: 1px solid var(--rule);
+    padding: 8px 18px; border-radius: 4px; top: 30%; left: 32%; }
+  body.finance .sold-stamp { top: 30%; left: 32%; background: rgba(11, 18, 32, .94); border: 1px solid var(--brass);
+    border-radius: 4px; padding: 10px 22px 12px; }
+  body.finance .sold-stamp .word { font: 700 22px Inter, system-ui, sans-serif; color: var(--brass);
+    text-shadow: none; letter-spacing: .08em; }
+  body.finance .sold-stamp .price { background: none; clip-path: none; padding: 2px 0 0; }
+  body.finance .big { font: 600 28px var(--mono); }
+  body.finance .stack div { transition: width .8s ease; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
   }
@@ -161,6 +190,8 @@ n'est calculé ici, sauf l'animation. -->
     <div class="room" id="room">
       <canvas id="scene" width="240" height="136" role="img"
         aria-label="Pixel-art auction room: an auctioneer with a gavel at the podium, the lot on an easel, a bid board and six bidders with numbered paddles."></canvas>
+      <svg class="book" id="book" viewBox="0 0 640 360" role="img"
+        aria-label="Cover building up during the auction, against the usual level and the model's forecast"></svg>
       <div class="banner" id="banner"></div>
       <div class="sold-stamp" id="soldStamp"><div class="word">SOLD!</div><div class="price" id="soldPrice"></div></div>
     </div>
@@ -200,6 +231,8 @@ n'est calculé ici, sauf l'animation. -->
 (() => {
 const DATA = __ARENA_DATA__;
 const PX = __PIXELS__;
+const FIN = __MODE__ === 'finance';  // mode Finance : graphique au lieu de la salle en pixels
+if (FIN) document.body.classList.add('finance');
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -473,8 +506,8 @@ function draw(now = performance.now()) {
   drawEffects(now);
 }
 function loop(now) { if (now - lastFrame > 30) { draw(now); lastFrame = now; } requestAnimationFrame(loop); }
-if (reduce) draw(); else requestAnimationFrame(loop);
-const redraw = () => { if (reduce) draw(); };
+if (!FIN) { if (reduce) draw(); else requestAnimationFrame(loop); }
+const redraw = () => { if (reduce && !FIN) draw(); };
 
 // --- Remplissage fixe : le lot, les repères du modèle, la note de bas -----------------------
 $('lotName').textContent = DATA.title;
@@ -485,6 +518,7 @@ $('refRange').textContent = DATA.model.low == null ? '–' : `${x2(DATA.model.lo
 const closeLabel = clockText(0);
 $('coverSub').textContent = DATA.mode === 'replay' ? 'bids ÷ amount sold' : 'bidding has not started';
 
+if (FIN) document.querySelector('#soldStamp .word').textContent = 'AWARDED';
 if (DATA.mode === 'replay') {
   $('foot').innerHTML = '<b>Replay of a past auction.</b> Real: amount offered, total bids, amount'
     + ' sold, bid-to-cover, ' + DATA.rate_label.toLowerCase() + ' and who bought the securities.'
@@ -499,6 +533,70 @@ if (DATA.mode === 'replay') {
     + ' and what the model expects; no bids are shown or simulated. ' + DATA.model.source;
   $('logEmpty').textContent = `Bids open on ${DATA.date}; the result is published minutes after ${closeLabel} New York time.`;
 }
+
+// --- Mode Finance : la couverture minute par minute, comme sur un terminal -----------------
+const BW = 640, BH = 360, BL = 52, BR = 92, BT = 22, BB = 36;
+const book = $('book');
+const bookTop = Math.max(1.5, DATA.usual || 0, DATA.model.high || 0, DATA.actual ? DATA.actual.btc : 0) * 1.12;
+const bxs = before => BL + (300 - before) / 300 * (BW - BL - BR);
+const bys = v => BT + (1 - v / bookTop) * (BH - BT - BB);
+function svgAdd(parent, tag, attrs, txt) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); if (txt != null) e.textContent = txt;
+  parent.appendChild(e); return e;
+}
+let bookLive = null;
+function bookFrame() {
+  book.innerHTML = '';
+  for (let t = 0; t <= bookTop + 1e-9; t += 0.5) {
+    svgAdd(book, 'line', { x1: BL, x2: BW - BR, y1: bys(t), y2: bys(t), stroke: '#1D2A42' });
+    svgAdd(book, 'text', { x: BL - 8, y: bys(t) + 4, 'text-anchor': 'end', class: 'num' }, t.toFixed(1) + '×');
+  }
+  for (let k = 0; k <= 5; k++) {
+    const x = bxs(300 - k * 60);
+    svgAdd(book, 'line', { x1: x, x2: x, y1: BH - BB, y2: BH - BB + 4, stroke: '#3A4862' });
+    svgAdd(book, 'text', { x, y: BH - BB + 18, 'text-anchor': 'middle', class: 'num' }, clockText(300 - k * 60).replace(/:00 /, ' '));
+  }
+  svgAdd(book, 'line', { x1: BL, x2: BW - BR, y1: BH - BB, y2: BH - BB, stroke: '#3A4862' });
+  if (DATA.model.low != null)
+    svgAdd(book, 'rect', { x: BL, width: BW - BL - BR, y: bys(DATA.model.high), height: bys(DATA.model.low) - bys(DATA.model.high), fill: 'rgba(217,164,65,.10)' });
+  const ref = (v, colour, label, dash) => {
+    if (v == null) return;
+    svgAdd(book, 'line', { x1: BL, x2: BW - BR, y1: bys(v), y2: bys(v), stroke: colour, 'stroke-width': 1.5, 'stroke-dasharray': dash || '' });
+    return svgAdd(book, 'text', { x: BW - BR + 6, y: bys(v) + 4, fill: colour }, label + ' ' + x2(v));
+  };
+  ref(1, '#56607A', 'Covered', '2 4');
+  const u = ref(DATA.usual, '#EFE3C8', 'Usual', '5 4');
+  const m = ref(DATA.model.btc, '#D9A441', 'Model');
+  if (u && m && Math.abs(bys(DATA.usual) - bys(DATA.model.btc)) < 14) {  // étiquettes trop proches : on les écarte
+    const up = DATA.model.btc >= DATA.usual;
+    m.setAttribute('y', bys(DATA.model.btc) + (up ? -4 : 12)); u.setAttribute('y', bys(DATA.usual) + (up ? 12 : -4));
+  }
+  if (DATA.mode !== 'replay') {
+    svgAdd(book, 'text', { x: (BL + BW - BR) / 2, y: BT + 30, 'text-anchor': 'middle', fill: '#7E889A' },
+      `Bidding opens on ${DATA.date}; nothing to show yet.`);
+  }
+  bookLive = svgAdd(book, 'g', {});
+}
+function bookDraw(bids, final) {
+  if (!FIN || !bookLive) return;
+  bookLive.innerHTML = '';
+  if (!bids.length) return;
+  let d = `M${bxs(300)} ${bys(0)}`;
+  bids.forEach(bd => { d += ` H${bxs(bd.before_close)} V${bys(bd.cover)}`; });
+  const end = final ? bxs(0) : bxs(bids[bids.length - 1].before_close);
+  d += ` H${end}`;
+  const colour = final ? (DATA.actual.btc >= DATA.usual ? '#34C48B' : '#E0675C') : '#4F9BE8';
+  svgAdd(bookLive, 'path', { d: d + ` V${bys(0)} H${bxs(300)} Z`, fill: colour, opacity: .08 });
+  svgAdd(bookLive, 'path', { d, fill: 'none', stroke: colour, 'stroke-width': 2 });
+  bids.forEach(bd => svgAdd(bookLive, 'circle', { cx: bxs(bd.before_close), cy: bys(bd.cover), r: 2.6, fill: colour }));
+  const last = bids[bids.length - 1];
+  const lx = Math.min(bxs(last.before_close) + 6, BW - BR - 120);
+  svgAdd(bookLive, 'text', { x: lx, y: bys(last.cover) - 8, fill: '#EFE3C8', class: 'num' },
+    final ? `Awarded at ${DATA.actual.btc.toFixed(2)}×` : `#${last.paddle} +${bn(last.amount)} → ${last.cover.toFixed(2)}×`);
+}
+let bookBids = [];
+if (FIN) bookFrame();
 
 // --- La jauge -------------------------------------------------------------------------------
 const marks = [DATA.usual, DATA.model.btc, DATA.model.high, DATA.actual && DATA.actual.btc].filter(v => v != null);
@@ -520,8 +618,9 @@ function drawGauge(cover, final) {
     add('rect', { x: gx(DATA.model.low), y: 16, width: gx(DATA.model.high) - gx(DATA.model.low), height: 24, fill: 'rgba(217,164,65,.16)', stroke: 'rgba(217,164,65,.55)' });
   if (cover != null) {  // remplissage en briques de 6 px, comme une barre de vie
     const end = gx(cover);
-    for (let x = 20; x < end; x += 6) add('rect', { x, y: 22, width: Math.min(5, end - x), height: 12,
-      fill: final ? (DATA.actual.btc >= DATA.usual ? '#34C48B' : '#E0675C') : '#4F9BE8' });
+    const fill = final ? (DATA.actual.btc >= DATA.usual ? '#34C48B' : '#E0675C') : '#4F9BE8';
+    if (FIN) add('rect', { x: 20, y: 22, width: Math.max(0, end - 20), height: 12, fill });
+    else for (let x = 20; x < end; x += 6) add('rect', { x, y: 22, width: Math.min(5, end - x), height: 12, fill });
   }
   for (let t = 0; t <= scaleTop; t += narrow ? 1 : 0.5) {
     add('rect', { x: gx(t), y: 36, width: 1, height: 5, fill: '#3A4862' });
@@ -592,11 +691,13 @@ function reset() {
   $('banner').classList.remove('show'); $('soldStamp').classList.remove('show');
   $('result').classList.remove('show');
   $('clock').textContent = clockText(300); drawGauge(0, false); redraw();
+  bookBids = []; bookDraw(bookBids, false);
 }
 function logLine(bd) {
   return `<span>${clockText(bd.before_close).replace(/ [AP]M/, '')}</span><span class="pad">#${bd.paddle}</span><span>+${bn(bd.amount)}</span><span>${bd.cover.toFixed(2)}×</span>`;
 }
 function bid(bd) {
+  bookBids.push(bd); bookDraw(bookBids, false);
   lower(); const p = byNumber[bd.paddle]; p.target = 1; p.lead = true;
   later(1000, () => { p.target = 0; redraw(); });
   if (!reduce) popups.push({ text: '+' + bn(bd.amount).replace('bn', 'B'), x: p.x + 13, y: p.y - 18, t0: performance.now() });
@@ -617,7 +718,7 @@ function sold() {
   host.arm = 'raised'; redraw();
   later(650, () => {
     host.arm = 'strike'; knock(); redraw();
-    if (!reduce) {
+    if (!reduce && !FIN) {
       const room = $('room'); room.classList.remove('shake'); void room.offsetWidth; room.classList.add('shake');
       const t0 = performance.now();
       for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.28; sparks.push({ x: 135, y: 63, vx: Math.cos(a), vy: Math.sin(a) * .7 - .2, t0 }); }
@@ -626,8 +727,10 @@ function sold() {
   later(820, () => {
     host.arm = 'rest'; lower(); setStage('Sold', 'sold');
     const rate = DATA.rate == null ? '' : `${DATA.rate_label} ${DATA.rate.toFixed(3)}%`;
-    $('soldPrice').textContent = rate; $('soldStamp').classList.add('show'); fanfare();
-    if (!reduce) for (let i = 0; i < 70; i++) confetti.push({ x: rand() * W, y: -rand() * 40, vx: (rand() - .5) * .6,
+    $('soldPrice').textContent = rate; $('soldStamp').classList.add('show');
+    bookBids = DATA.bids.slice(); bookDraw(bookBids, true);
+    if (!FIN) fanfare();
+    if (!reduce && !FIN) for (let i = 0; i < 70; i++) confetti.push({ x: rand() * W, y: -rand() * 40, vx: (rand() - .5) * .6,
       vy: rand() * .5, w: 1 + (rand() < .3 ? 1 : 0), p: rand() * 1000,
       c: ['#D9A441', '#F2CB6B', '#EFE3C8', '#B4544B', '#34C48B', '#4F9BE8'][Math.floor(rand() * 6)] });
     $('clock').textContent = clockText(0);

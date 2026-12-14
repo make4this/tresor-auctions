@@ -44,6 +44,27 @@ GRID = "#1D2A42"
 CACHE_SECONDS = 3600
 REPOSITORY_URL = f"https://github.com/{GITHUB_REPOSITORY}"
 
+# Deux habits pour le même site, au choix du visiteur (bouton « Mode » en haut à droite) :
+# « Auction game » (pixel art, titres d'affiche, boutons de jeu vidéo) et « Finance » (sobre,
+# sans personnages). Le choix vaut pour toutes les pages de la visite.
+MODE_KEY = "site_mode"
+GAME, FINANCE = "game", "finance"
+MODES = {GAME: "Auction game", FINANCE: "Finance"}
+MODE_NOTES = {
+    GAME: "Pixel-art auction room, characters, game effects.",
+    FINANCE: "Sober terminal look: no cartoons, charts only.",
+}
+
+
+def site_mode() -> str:
+    """Le mode choisi pendant cette visite (« game » par défaut)."""
+    try:
+        mode = st.session_state.get(MODE_KEY, GAME)
+    except Exception:  # hors de Streamlit (tests de fonctions isolées)
+        mode = GAME
+    return mode if mode in MODES else GAME
+
+
 # Lecture mise en cache une heure au plus (section 11 du plan). La date de modification et la
 # taille du fichier font partie de la clé : un fichier réécrit est relu tout de suite.
 
@@ -142,6 +163,7 @@ def today_new_york() -> pd.Timestamp:
 
 def style(figure: go.Figure, height: int = 380) -> go.Figure:
     """Mise en forme commune : nombres à l'anglaise, fond clair, grille discrète."""
+    finance = site_mode() == FINANCE
     figure.update_layout(
         separators=".,",  # point décimal, virgule des milliers
         template="plotly_dark",
@@ -155,9 +177,9 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
             "xanchor": "left",
             "y": 0.98,
             "yanchor": "top",
-            "font": {"size": 18, "family": DISPLAY, "color": INK},
+            "font": {"size": 18, "family": SANS if finance else DISPLAY, "color": INK},
         },
-        font={"size": 12, "family": MONO, "color": INK_SOFT},
+        font={"size": 12, "family": SANS if finance else MONO, "color": INK_SOFT},
         hoverlabel={
             "font_size": 13,
             "font_family": MONO,
@@ -180,6 +202,7 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
 # gardent leur propre police.
 FONT = (
     "https://fonts.googleapis.com/css2?family=Anton&family=Silkscreen:wght@400;700"
+    "&family=Inter:wght@400;500;600;700"
     "&family=JetBrains+Mono:wght@400;500;700&display=swap"
 )
 # Titres en capitales étroites (affiche de jeu), texte et chiffres en chasse fixe (terminal),
@@ -188,6 +211,7 @@ DISPLAY = "'Anton', Impact, 'Arial Narrow', sans-serif"
 MONO = "'JetBrains Mono', ui-monospace, Menlo, monospace"
 PIXEL = "'Silkscreen', ui-monospace, monospace"
 SERIF = DISPLAY  # ancien nom
+SANS = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"  # mode Finance
 STEPS = (
     "polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,"
     " 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,"
@@ -436,8 +460,10 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   .tr-topline .tr-meta {{ font-size: 0.7rem; }}
   .st-key-topbar [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; gap: 0.5rem; }}
   .st-key-topbar [data-testid="stColumn"] {{ min-width: 0 !important; }}
-  .st-key-topbar [data-testid="stColumn"]:last-child {{ flex: 0 0 auto !important;
+  .st-key-topbar [data-testid="stColumn"]:last-child,
+  .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) {{ flex: 0 0 auto !important;
     width: auto !important; }}
+  .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) button p {{ display: none; }}
   .st-key-topbar [data-testid="stColumn"]:last-child button p {{ display: none; }}
   .st-key-topnav {{ flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }}
   .st-key-topnav::-webkit-scrollbar {{ display: none; }}
@@ -453,13 +479,66 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 """
 
 
+# Mode « Finance » : par-dessus le style de base, une police sans empattement partout, des
+# boutons plats laiton, aucun quadrillage, aucun personnage en pixels.
+FINANCE_CSS = f"""
+<style>
+p, li, label, td, th, input, textarea, summary, small, .stCaption,
+[data-testid="stMarkdownContainer"], button p {{ font-family: {SANS} !important; }}
+.stApp {{ background-image: none !important; }}
+h1, h2, h3, h4, .tr-panel-head, .tr-step-title, [data-testid="stExpander"] summary p {{
+  font-family: {SANS} !important; font-weight: 600 !important; letter-spacing: -0.01em;
+  text-transform: none !important; }}
+h1 {{ font-size: 2.1rem !important; line-height: 1.2 !important; }}
+.tr-panel-head {{ font-size: 1.1rem; }}
+.tr-topline .tr-brand {{ font-family: {SANS}; font-weight: 700; text-transform: none;
+  letter-spacing: -0.02em; font-size: 1.7rem; }}
+.tr-topline .tr-tagline, .tr-hero .tr-what, .tr-intro, .tr-welcome-text, .tr-next-text {{
+  font-family: {SANS}; }}
+.tr-next-text {{ font-weight: 500; }}
+.tr-hero .tr-when {{ font-family: {SANS}; font-weight: 700; text-transform: none;
+  letter-spacing: -0.02em; font-size: 2.1rem; }}
+.tr-hero .tr-kicker, .tr-how, table.tr-table th, .tr-tag {{ font-family: {SANS} !important;
+  font-weight: 600; letter-spacing: 0.06em; }}
+.tr-tag {{ clip-path: none; border-radius: 3px; }}
+.tr-sprite {{ display: none; }}
+.tr-hero.tr-with-sprite .tr-when, .tr-hero.tr-with-sprite .tr-what,
+.tr-hero.tr-with-sprite .tr-kicker {{ padding-right: 0 !important; }}
+.tr-step-n {{ font-family: {MONO}; border: 0; padding: 0; font-size: 1.5rem; }}
+.tr-step {{ border-top: 1px solid {BRASS_SOFT}; }}
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"] {{
+  clip-path: none; border-radius: 4px !important; box-shadow: none !important; }}
+[data-testid="stBaseButton-primary"] {{ background: {PRIMARY} !important; }}
+[data-testid="stBaseButton-primary"]:hover {{ background: #E6B65A !important; }}
+[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primary"] span {{
+  color: {PAPER} !important; }}
+[data-testid="stBaseButton-secondary"] {{ background: transparent !important;
+  border: 1px solid {RULE} !important; }}
+[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-secondary"] p {{
+  text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 0.88rem; }}
+</style>
+"""
+
+
 def page_style() -> None:
-    """Style du tableau de bord pour toutes les pages."""
+    """Style du tableau de bord pour toutes les pages, et celui du mode Finance s'il est choisi."""
     st.markdown(PAGE_CSS, unsafe_allow_html=True)
+    if site_mode() == FINANCE:
+        st.markdown(FINANCE_CSS, unsafe_allow_html=True)
 
 
 # Logo de CoverCast : un marteau d'adjudication en pixels (tresor.pixels).
 LOGO = pixels.logo(2)
+# En mode Finance, le logo des slides : deux barres pleines pour les enchères passées et une
+# barre en pointillés pour la prévision.
+LOGO_FINANCE = (
+    '<svg class="tr-logo" aria-label="CoverCast logo" width="30" height="30" viewBox="0 0 76 76">'
+    f'<rect x="0" y="0" width="76" height="76" rx="14" fill="{PRIMARY}"/>'
+    f'<rect x="15" y="40" width="12" height="22" rx="2" fill="{PAPER}"/>'
+    f'<rect x="32" y="28" width="12" height="34" rx="2" fill="{PAPER}"/>'
+    '<rect x="50.5" y="17.5" width="11" height="43" rx="2" fill="none"'
+    f' stroke="{PAPER}" stroke-width="3" stroke-dasharray="5 4"/></svg>'
+)
 
 
 def top_bar(pages: list | None = None, current: object | None = None) -> None:
@@ -479,15 +558,24 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
         else ""
     )
     with st.container(key="topbar"):
-        left, right = st.columns([5, 1], vertical_alignment="center")
+        left, middle, right = st.columns([5, 0.8, 1], vertical_alignment="center")
+        logo = LOGO_FINANCE if site_mode() == FINANCE else LOGO
         left.markdown(
-            f'<div class="tr-topline">{LOGO}'
+            f'<div class="tr-topline">{logo}'
             '<span class="tr-brand">Cover<span class="tr-cast">Cast</span></span>'
             '<span class="tr-tagline">Demand forecasts for US Treasury auctions</span>'
             f'<span class="tr-meta">Data updated {escape(moment_en(status.get("run_at")))}</span>'
             f"{alert}</div>",
             unsafe_allow_html=True,
         )
+        with middle.popover("Mode", icon=":material/tune:", width="stretch"):
+            st.radio(
+                "Site style",
+                list(MODES),
+                format_func=MODES.get,
+                captions=[MODE_NOTES[mode] for mode in MODES],
+                key=MODE_KEY,
+            )
         clicked = right.button(
             "Refresh now",
             icon=":material/refresh:",

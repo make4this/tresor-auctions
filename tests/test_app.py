@@ -644,3 +644,25 @@ def test_a_link_opens_the_arena_on_one_auction() -> None:
     assert not app.exception, app.exception
     frame = app.get("iframe")[0].proto.srcdoc
     assert f'"cusip": "{lot["cusip"]}"' in frame and '"mode": "replay"' in frame
+
+
+def test_the_mode_button_switches_between_game_and_finance() -> None:
+    app = main().run()
+    finance = app_ui.FINANCE_CSS.strip()
+    assert all(m.value.strip() != finance for m in app.markdown)  # jeu par défaut
+    assert "tr-sprite" in home_html(app)
+
+    app.radio(key=app_ui.MODE_KEY).set_value(app_ui.FINANCE).run()
+
+    assert not app.exception, app.exception
+    assert any(m.value.strip() == finance for m in app.markdown)
+    assert app_ui.LOGO_FINANCE in home_html(app)
+
+
+def test_the_arena_turns_into_a_chart_in_finance_mode() -> None:
+    app = page("arena")
+    app.session_state[app_ui.MODE_KEY] = app_ui.FINANCE
+    app.run()
+
+    assert not app.exception, app.exception
+    assert "const FIN = \"finance\" === 'finance'" in app.get("iframe")[0].proto.srcdoc

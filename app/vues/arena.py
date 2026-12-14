@@ -128,6 +128,7 @@ html = (
     TEMPLATE.read_text(encoding="utf-8")
     .replace("__ARENA_DATA__", json.dumps(payload))
     .replace("__PIXELS__", json.dumps(pixels.bundle()))
+    .replace("__MODE__", json.dumps(ui.site_mode()))
 )
 with st.container(key="arena"):
     components.html(html, height=860)
