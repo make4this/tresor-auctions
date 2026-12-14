@@ -295,7 +295,7 @@ if not upcoming.empty:
         st.markdown(ui.upcoming_html(upcoming, more=True), unsafe_allow_html=True)
         ui.small(
             "The signal uses the bid-to-cover only; how reliable the other forecasts are is on"
-            " the Does it work? page."
+            f" the {ui.words('Does it work?', 'Track record')} page."
         )
 provisional = st.session_state.get("provisional")
 if provisional is not None and not provisional.empty:

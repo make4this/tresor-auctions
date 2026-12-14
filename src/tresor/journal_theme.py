@@ -315,14 +315,27 @@ WIDGETS_CSS = f"""
 .react-aria-Popover [role="option"] {{ color: {INK} !important; }}
 .react-aria-Popover [role="option"][data-focused], .react-aria-Popover [role="option"]:hover,
 .react-aria-Popover [role="option"][data-selected] {{ background: {PAPER_DARK} !important; }}
-.stApp [data-variant="segmented_control"], .stApp [data-variant="pills"] {{
+body [data-variant="segmented_control"], body [data-variant="pills"] {{
   background: {CARD} !important; color: {INK_SOFT} !important; border-color: {RULE} !important; }}
-.stApp [data-variant="segmented_control"] *, .stApp [data-variant="pills"] * {{
+body [data-variant="segmented_control"] *, body [data-variant="pills"] * {{
   color: inherit !important; }}
-.stApp [data-variant="segmented_control"][aria-checked="true"],
-.stApp [data-variant="pills"][aria-checked="true"] {{ background: {PRIMARY} !important;
+body [data-variant="segmented_control"][aria-checked="true"],
+body [data-variant="pills"][aria-checked="true"] {{ background: {PRIMARY} !important;
   color: #FFFFFF !important; border-color: {PRIMARY} !important; }}
 .stApp [role="switch"] {{ border-color: {RULE}; }}
+/* Boutons radio (menu « Mode ») et interrupteurs, aux couleurs du mode. */
+[data-testid="stRadioOption"] > div:first-of-type > div:first-child {{
+  background: {CARD} !important;
+  border: 1.5px solid {MUTED} !important; }}
+[data-testid="stRadioOption"][data-selected] > div:first-of-type > div:first-child {{
+  background: {PRIMARY} !important; border-color: {PRIMARY} !important; }}
+[data-testid="stCheckbox"] label > div:nth-child(2) {{ background: {RULE} !important; }}
+[data-testid="stCheckbox"] label > div:nth-child(2) > div {{ background: {CARD} !important;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .25); }}
+[data-testid="stCheckbox"] label[data-selected] > div:nth-child(2) {{
+  background: {PRIMARY} !important; }}
+.stApp code, [data-testid="stPopoverBody"] code {{ background: {PAPER_DARK} !important;
+  color: {PRIMARY} !important; border-radius: 3px; }}
 .st-key-arena iframe {{ width: 100%; border: 0; display: block; }}
 .tr-sprite {{ display: none !important; }}
 .tr-logo-full {{ height: 30px; width: auto; display: block; margin-right: 0.4rem; }}
@@ -366,6 +379,9 @@ h3 {{ font-size: 1rem !important; }}
   display: none !important; }}
 .tr-hero.tr-with-sprite .tr-when, .tr-hero.tr-with-sprite .tr-what,
 .tr-hero.tr-with-sprite .tr-kicker {{ padding-right: 0 !important; }}
+@media (min-width: 641px) {{
+  .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) {{ min-width: 7.5rem; }}
+}}
 @media (max-width: 640px) {{
   .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) {{ flex: 0 0 auto !important;
     width: auto !important; }}
@@ -404,7 +420,9 @@ ARENA_CSS = f"""
 <style>
 body.finance .lot .name, body.finance .banner, body.finance .sold-stamp .word {{
   font-family: {SERIF} !important; }}
-body.finance .sold-stamp {{ box-shadow: 0 2px 10px rgba(26, 26, 26, .12); }}
+body.finance .stage.sold {{ color: #FFFFFF; }}
+body.finance button:hover:not(:disabled) {{ background: {PAPER_DARK}; }}
+body.finance button.primary:hover:not(:disabled) {{ background: #163A5C; }}
 </style>
 """
 

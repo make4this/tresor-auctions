@@ -512,6 +512,7 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   .tr-hero.tr-with-sprite .tr-kicker {{ padding-right: 4rem; }}
   .tr-topline .tr-meta {{ font-size: 0.7rem; }}
   .st-key-topbar [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; gap: 0.5rem; }}
+  [data-testid="stButtonGroup"] [role="radiogroup"] {{ flex-wrap: wrap; row-gap: 0.3rem; }}
   .st-key-topbar [data-testid="stColumn"] {{ min-width: 0 !important; }}
   .st-key-topbar [data-testid="stColumn"]:last-child,
   .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) {{ flex: 0 0 auto !important;
@@ -527,6 +528,9 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   .tr-hero .tr-stats {{ grid-template-columns: repeat(2, 1fr); }}
   .tr-hero .tr-stat {{ padding: 0.3rem 0.4rem 0.6rem 0; }}
   .tr-hero .tr-stat .tr-value {{ font-size: 1.5rem; }}
+}}
+@media (min-width: 641px) {{
+  .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) {{ min-width: 7.5rem; }}
 }}
 </style>
 """
@@ -720,6 +724,9 @@ def embed(name: str) -> None:
 def link(page: str, label: str) -> None:
     """Lien vers une autre page du site. Une page lancée seule (tests, aperçu d'une page) n'a pas
     de menu : le lien est alors omis au lieu de faire échouer la page."""
+    if site_mode() == FINANCE:  # les noms de pages du mode Finance
+        for game, finance in FINANCE_PAGES.items():
+            label = label.replace(game, finance)
     try:
         st.page_link(page, label=label, icon=":material/arrow_forward:")
     except StreamlitAPIException:

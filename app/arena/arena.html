@@ -1,6 +1,6 @@
 <!-- Salle des ventes de CoverCast, en pixel art : reconstitution d'une adjudication passée, ou
 présentation d'une adjudication à venir. Les données arrivent de Python à la place de
-__ARENA_DATA__ (tresor.arena) et les dessins à la place de __PIXELS__ (tresor.pixels) ; rien
+trois repères en majuscules (voir app/vues/arena.py) : données de tresor.arena, dessins de tresor.pixels et mode du site ; rien
 n'est calculé ici, sauf l'animation. -->
 <!DOCTYPE html>
 <html lang="en">
@@ -140,6 +140,8 @@ n'est calculé ici, sauf l'animation. -->
   .book { display: none; width: 100%; height: auto; }
   .book text { font: 11px Inter, system-ui, sans-serif; fill: var(--ink-soft); }
   .book .num { font-family: var(--mono); }
+  .book .halo { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+  @media (max-width: 559px) { .book text { font-size: 12.5px; } }
   body.finance { font-family: Inter, system-ui, sans-serif; }
   body.finance canvas { display: none; }
   body.finance .book { display: block; }
@@ -544,8 +546,12 @@ if (DATA.mode === 'replay' && FIN) {
 }
 
 // --- Mode Finance : la couverture minute par minute, comme sur un terminal -----------------
-const BW = 640, BH = 360, BL = 52, BR = 92, BT = 22, BB = 36;
+// Sur téléphone, un dessin plus étroit : les étiquettes restent lisibles une fois réduites.
+const NARROW = innerWidth < 560;
+const BW = NARROW ? 380 : 640, BH = NARROW ? 300 : 360, BL = NARROW ? 44 : 52, BR = NARROW ? 84 : 92,
+  BT = 22, BB = 36;
 const book = $('book');
+book.setAttribute('viewBox', `0 0 ${BW} ${BH}`);
 const bookTop = Math.max(1.5, DATA.usual || 0, DATA.model.high || 0, DATA.actual ? DATA.actual.btc : 0) * 1.12;
 const bxs = before => BL + (300 - before) / 300 * (BW - BL - BR);
 const bys = v => BT + (1 - v / bookTop) * (BH - BT - BB);
@@ -561,10 +567,10 @@ function bookFrame() {
     svgAdd(book, 'line', { x1: BL, x2: BW - BR, y1: bys(t), y2: bys(t), stroke: '#1D2A42' });
     svgAdd(book, 'text', { x: BL - 8, y: bys(t) + 4, 'text-anchor': 'end', class: 'num' }, t.toFixed(1) + '×');
   }
-  for (let k = 0; k <= 5; k++) {
+  for (let k = 0; k <= 5; k += NARROW ? 2 : 1) {
     const x = bxs(300 - k * 60);
     svgAdd(book, 'line', { x1: x, x2: x, y1: BH - BB, y2: BH - BB + 4, stroke: '#3A4862' });
-    svgAdd(book, 'text', { x, y: BH - BB + 18, 'text-anchor': 'middle', class: 'num' }, clockText(300 - k * 60).replace(/:00 /, ' '));
+    svgAdd(book, 'text', { x, y: BH - BB + 18, 'text-anchor': 'middle', class: 'num' }, clockText(300 - k * 60).replace(/:00 /, ' ').replace(NARROW ? / [AP]M$/ : /^$/, ''));
   }
   svgAdd(book, 'line', { x1: BL, x2: BW - BR, y1: BH - BB, y2: BH - BB, stroke: '#3A4862' });
   if (DATA.model.low != null)
@@ -600,8 +606,8 @@ function bookDraw(bids, final) {
   svgAdd(bookLive, 'path', { d, fill: 'none', stroke: colour, 'stroke-width': 2 });
   bids.forEach(bd => svgAdd(bookLive, 'circle', { cx: bxs(bd.before_close), cy: bys(bd.cover), r: 2.6, fill: colour }));
   const last = bids[bids.length - 1];
-  const lx = Math.min(bxs(last.before_close) + 6, BW - BR - 120);
-  svgAdd(bookLive, 'text', { x: lx, y: bys(last.cover) - 8, fill: '#EFE3C8', class: 'num' },
+  const lx = Math.min(bxs(last.before_close) + 6, BW - BR - (NARROW ? 96 : 120));
+  svgAdd(bookLive, 'text', { x: lx, y: bys(last.cover) - 8, fill: '#EFE3C8', class: 'num halo' },
     final ? `Final ${DATA.actual.btc.toFixed(2)}×` : `${FIN ? '' : '#' + last.paddle + ' '}+${bn(last.amount)} → ${last.cover.toFixed(2)}×`);
 }
 let bookBids = [];
