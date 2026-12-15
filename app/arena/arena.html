@@ -548,7 +548,7 @@ if (DATA.mode === 'replay' && FIN) {
 // --- Mode Finance : la couverture minute par minute, comme sur un terminal -----------------
 // Sur téléphone, un dessin plus étroit : les étiquettes restent lisibles une fois réduites.
 const NARROW = innerWidth < 560;
-const BW = NARROW ? 380 : 640, BH = NARROW ? 300 : 360, BL = NARROW ? 44 : 52, BR = NARROW ? 84 : 92,
+const BW = NARROW ? 380 : 640, BH = NARROW ? 300 : 360, BL = NARROW ? 44 : 52, BR = NARROW ? 96 : 92,
   BT = 22, BB = 36;
 const book = $('book');
 book.setAttribute('viewBox', `0 0 ${BW} ${BH}`);

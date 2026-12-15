@@ -519,8 +519,8 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
     width: auto !important; }}
   .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) button p {{ display: none; }}
   .st-key-topbar [data-testid="stColumn"]:last-child button p {{ display: none; }}
-  .st-key-topnav {{ flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }}
-  .st-key-topnav::-webkit-scrollbar {{ display: none; }}
+  .st-key-topbar .st-key-topnav.st-key-topnav {{ flex-wrap: wrap !important;
+    row-gap: 0 !important; }}
   .tr-welcome-text {{ font-size: 1rem; }}
   .tr-hero .tr-when {{ font-size: 2rem; }}
   .tr-stat + .tr-stat {{ border-left: none; }}

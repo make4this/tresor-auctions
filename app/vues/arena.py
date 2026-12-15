@@ -17,7 +17,6 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-import streamlit.components.v1 as components
 
 from tresor import app_data as ad
 from tresor import app_ui as ui
@@ -137,7 +136,7 @@ html = (
 if ui.site_mode() == ui.FINANCE:
     html = journal_theme.arena(html)  # le papier clair du journal
 with st.container(key="arena"):
-    components.html(html, height=860)
+    st.iframe(html, height=860)  # remplace components.html, annoncé comme supprimé
 
 # --- Analyse : le modèle face au marché, pour cette maturité ------------------------------------
 history = lots[(lots["family"] == family) & (lots["maturity_bucket"] == bucket)].sort_values(
