@@ -52,9 +52,14 @@ REPOSITORY_URL = f"https://github.com/{GITHUB_REPOSITORY}"
 MODE_KEY = "site_mode"
 GAME, FINANCE = "game", "finance"
 MODES = {GAME: "Auction game", FINANCE: "Finance"}
-MODE_NOTES = {
-    GAME: "Pixel-art auction room, characters, game effects.",
-    FINANCE: "Classic financial-paper look: light, sober, no cartoons.",
+MODE_LABELS = {
+    GAME: ":material/sports_esports: Auction game",
+    FINANCE: ":material/monitoring: Finance",
+}
+# Invitation à essayer l'autre style, à côté du sélecteur (la flèche bouge doucement).
+MODE_HINT = {
+    GAME: "Prefer a sober view? Try Finance",
+    FINANCE: "Want the fun version? Try the game",
 }
 
 
@@ -293,7 +298,7 @@ h2 {{ font-size: 1.45rem !important; border-top: 1px solid {RULE}; padding-top: 
 h3 {{ font-size: 1.2rem !important; }}
 a {{ color: {PRIMARY}; }}
 .block-container {{ padding-top: 2.4rem; padding-left: 2rem; padding-right: 2rem;
-  max-width: 1280px; }}
+  max-width: none; }}
 /* L'en-tête de Streamlit ne garde que son menu, sans fond : l'en-tête du site est en dessous. */
 [data-testid="stHeader"] {{ background: transparent; height: 2.2rem; }}
 /* En-tête du site, façon titre de journal : nom, date de mise à jour, filet double, rubriques. */
@@ -514,10 +519,8 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   .st-key-topbar [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; gap: 0.5rem; }}
   [data-testid="stButtonGroup"] [role="radiogroup"] {{ flex-wrap: wrap; row-gap: 0.3rem; }}
   .st-key-topbar [data-testid="stColumn"] {{ min-width: 0 !important; }}
-  .st-key-topbar [data-testid="stColumn"]:last-child,
-  .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) {{ flex: 0 0 auto !important;
+  .st-key-topbar [data-testid="stColumn"]:last-child {{ flex: 0 0 auto !important;
     width: auto !important; }}
-  .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) button p {{ display: none; }}
   .st-key-topbar [data-testid="stColumn"]:last-child button p {{ display: none; }}
   .st-key-topbar .st-key-topnav.st-key-topnav {{ flex-wrap: wrap !important;
     row-gap: 0 !important; }}
@@ -529,8 +532,34 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   .tr-hero .tr-stat {{ padding: 0.3rem 0.4rem 0.6rem 0; }}
   .tr-hero .tr-stat .tr-value {{ font-size: 1.5rem; }}
 }}
-@media (min-width: 641px) {{
-  .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) {{ min-width: 7.5rem; }}
+/* Sélecteur de style, tout en haut à gauche : un halo qui pulse donne envie de cliquer. */
+.st-key-stylebar {{ margin: 0 0 1rem 0; }}
+.st-key-stylebar [role="radiogroup"] {{ border-radius: 4px;
+  animation: tr-pulse 2.4s ease-in-out infinite; }}
+.st-key-stylebar [data-variant="segmented_control"] {{ padding: 0.7rem 1.4rem !important;
+  transition: transform .15s ease, background .2s ease; }}
+.st-key-stylebar [data-variant="segmented_control"]:hover {{ transform: translateY(-2px); }}
+.st-key-stylebar [data-variant="segmented_control"] p {{ font-weight: 700; font-size: 1.05rem; }}
+.st-key-stylebar [data-variant="segmented_control"][aria-checked="true"] {{
+  background: {PRIMARY} !important; border-color: {PRIMARY} !important; }}
+.st-key-stylebar [data-variant="segmented_control"][aria-checked="true"] * {{
+  color: {PAPER} !important; }}
+.st-key-stylebar:hover [role="radiogroup"] {{ animation: none; }}
+.tr-switch-hint {{ color: {INK_SOFT}; font-size: 0.95rem; font-weight: 600; white-space: nowrap;
+  margin-left: 0.4rem; }}
+.tr-switch-hint .tr-arrow {{ display: inline-block; color: {PRIMARY};
+  animation: tr-nudge 1.3s ease-in-out infinite; }}
+@keyframes tr-pulse {{ 0%, 100% {{ box-shadow: 0 0 0 0 rgba(217, 164, 65, .55); }}
+  60% {{ box-shadow: 0 0 0 8px rgba(217, 164, 65, 0); }} }}
+@keyframes tr-nudge {{ 0%, 100% {{ transform: translateX(0); }}
+  50% {{ transform: translateX(-5px); }} }}
+@media (prefers-reduced-motion: reduce) {{
+  .st-key-stylebar [role="radiogroup"], .tr-switch-hint .tr-arrow {{ animation: none; }} }}
+@media (max-width: 640px) {{
+  .tr-switch-hint {{ display: none; }}
+  .st-key-stylebar [role="radiogroup"] {{ flex-wrap: nowrap !important; }}
+  .st-key-stylebar [data-variant="segmented_control"] {{ padding: 0.55rem 0.8rem !important; }}
+  .st-key-stylebar [data-variant="segmented_control"] p {{ font-size: 0.92rem !important; }}
 }}
 </style>
 """
@@ -580,8 +609,24 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
     tagline = words(
         "Demand forecasts for US Treasury auctions", "US Treasury auction demand forecasts"
     )
+    # Tout en haut à gauche, la première chose que l'on voit : le choix du style du site.
+    with st.container(key="stylebar", horizontal=True, vertical_alignment="center", gap="small"):
+        st.segmented_control(
+            "Site style",
+            list(MODES),
+            format_func=MODE_LABELS.get,
+            required=True,
+            default=None if MODE_KEY in st.session_state else GAME,
+            key=MODE_KEY,
+            label_visibility="collapsed",
+        )
+        st.markdown(
+            f'<span class="tr-switch-hint"><span class="tr-arrow">←</span>'
+            f" {MODE_HINT[site_mode()]}</span>",
+            unsafe_allow_html=True,
+        )
     with st.container(key="topbar"):
-        left, middle, right = st.columns([5, 0.8, 1], vertical_alignment="center")
+        left, right = st.columns([6, 1], vertical_alignment="center")
         logo = LOGO_FINANCE if site_mode() == FINANCE else LOGO + BRAND  # le nom est dans l'image
         left.markdown(
             f'<div class="tr-topline">{logo}'
@@ -590,14 +635,6 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
             f"{alert}</div>",
             unsafe_allow_html=True,
         )
-        with middle.popover("Mode", icon=":material/tune:", width="stretch"):
-            st.radio(
-                "Site style",
-                list(MODES),
-                format_func=MODES.get,
-                captions=[MODE_NOTES[mode] for mode in MODES],
-                key=MODE_KEY,
-            )
         clicked = right.button(
             "Refresh now",
             icon=":material/refresh:",

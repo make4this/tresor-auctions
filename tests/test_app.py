@@ -654,7 +654,7 @@ def test_the_mode_button_switches_between_game_and_finance() -> None:
     assert all(m.value.strip() != finance for m in app.markdown)  # jeu par défaut
     assert "tr-sprite" in home_html(app)
 
-    app.radio(key=app_ui.MODE_KEY).set_value(app_ui.FINANCE).run()
+    app.segmented_control(key=app_ui.MODE_KEY).set_value(app_ui.FINANCE).run()
 
     assert not app.exception, app.exception
     assert any(m.value.strip() == finance for m in app.markdown)

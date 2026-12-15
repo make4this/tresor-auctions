@@ -48,7 +48,7 @@ h2 {{ font-size: 1.45rem !important; border-top: 1px solid {RULE}; padding-top: 
 h3 {{ font-size: 1.2rem !important; }}
 a {{ color: {PRIMARY}; }}
 .block-container {{ padding-top: 2.4rem; padding-left: 2rem; padding-right: 2rem;
-  max-width: 1280px; }}
+  max-width: none; }}
 /* L'en-tête de Streamlit ne garde que son menu, sans fond : l'en-tête du site est en dessous. */
 [data-testid="stHeader"] {{ background: transparent; height: 2.2rem; }}
 /* En-tête du site, façon titre de journal : nom, date de mise à jour, filet double, rubriques. */
@@ -256,7 +256,7 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 # fenêtres, onglets, remis en clair. Et ce qui est apparu après le style d'origine.
 WIDGETS_CSS = f"""
 <style>
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"],
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
 [data-testid="stBottomBlockContainer"] {{ background: {PAPER} !important;
   background-image: none !important; color: {INK}; }}
 .stApp p, .stApp li, .stApp label, .stApp span, .stApp summary, .stApp h1, .stApp h2,
@@ -379,13 +379,31 @@ h3 {{ font-size: 1rem !important; }}
   display: none !important; }}
 .tr-hero.tr-with-sprite .tr-when, .tr-hero.tr-with-sprite .tr-what,
 .tr-hero.tr-with-sprite .tr-kicker {{ padding-right: 0 !important; }}
-@media (min-width: 641px) {{
-  .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) {{ min-width: 7.5rem; }}
-}}
+/* Le sélecteur de style, tout en haut à gauche (mêmes effets que dans le mode jeu). */
+[data-testid="stHeader"] {{ background: transparent !important; height: 2.2rem !important; }}
+.st-key-stylebar {{ margin: 0 0 1rem 0; }}
+.st-key-stylebar [role="radiogroup"] {{ border-radius: 6px;
+  animation: tr-pulse-fin 2.4s ease-in-out infinite; }}
+.st-key-stylebar [data-variant="segmented_control"] {{ padding: 0.7rem 1.4rem !important;
+  transition: transform .15s ease, background .2s ease; }}
+.st-key-stylebar [data-variant="segmented_control"]:hover {{ transform: translateY(-2px); }}
+.st-key-stylebar [data-variant="segmented_control"] p {{ font-weight: 600; font-size: 1.05rem; }}
+.st-key-stylebar:hover [role="radiogroup"] {{ animation: none; }}
+.tr-switch-hint {{ color: {INK_SOFT}; font-size: 0.95rem; font-weight: 600; white-space: nowrap;
+  margin-left: 0.4rem; }}
+.tr-switch-hint .tr-arrow {{ display: inline-block; color: {PRIMARY};
+  animation: tr-nudge 1.3s ease-in-out infinite; }}
+@keyframes tr-pulse-fin {{ 0%, 100% {{ box-shadow: 0 0 0 0 rgba(29, 63, 114, .35); }}
+  60% {{ box-shadow: 0 0 0 8px rgba(29, 63, 114, 0); }} }}
+@keyframes tr-nudge {{ 0%, 100% {{ transform: translateX(0); }}
+  50% {{ transform: translateX(-5px); }} }}
+@media (prefers-reduced-motion: reduce) {{
+  .st-key-stylebar [role="radiogroup"], .tr-switch-hint .tr-arrow {{ animation: none; }} }}
 @media (max-width: 640px) {{
-  .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) {{ flex: 0 0 auto !important;
-    width: auto !important; }}
-  .st-key-topbar [data-testid="stColumn"]:nth-last-child(2) button p {{ display: none; }}
+  .tr-switch-hint {{ display: none; }}
+  .st-key-stylebar [role="radiogroup"] {{ flex-wrap: nowrap !important; }}
+  .st-key-stylebar [data-variant="segmented_control"] {{ padding: 0.55rem 0.8rem !important; }}
+  .st-key-stylebar [data-variant="segmented_control"] p {{ font-size: 0.92rem !important; }}
 }}
 </style>
 """
