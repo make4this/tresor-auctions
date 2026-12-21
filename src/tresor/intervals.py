@@ -128,3 +128,49 @@ def current_widths(
     """Largeurs à utiliser pour les enchères à venir : erreurs des 3 dernières années du
     backtest avant aujourd'hui."""
     return half_widths(errors(backtest), today, level)
+
+
+# --- Chances d'une demande sous le niveau habituel ----------------------------------------------
+
+
+def _signed_errors(past: pd.DataFrame, before: pd.Timestamp) -> pd.DataFrame:
+    """Écarts réel − prévu des enchères tenues dans les 3 ans avant `before` (exclu)."""
+    start = before - pd.DateOffset(years=WINDOW_YEARS)
+    window = past[(past["auction_date"] < before) & (past["auction_date"] >= start)]
+    return window.assign(signed=window["actual"] - window["prediction"])
+
+
+def chance_below(
+    frame: pd.DataFrame, past: pd.DataFrame, before: pd.Timestamp, prediction: str, usual: str
+) -> pd.Series:
+    """Probabilité que le bid-to-cover tombe sous le niveau habituel (`usual`), par enchère.
+
+    Part des erreurs passées de la maturité (3 ans ; la famille si elles sont trop peu) qui, si
+    elles se répétaient, mettraient le résultat sous ce niveau. Le « + 1, + 2 » évite 0 et 100 %.
+    """
+    window = _signed_errors(past, before)
+    by_family = {key: part["signed"].to_numpy() for key, part in window.groupby("family")}
+    by_bucket = {key: part["signed"].to_numpy() for key, part in window.groupby(KEYS)}
+    values = []
+    columns = [frame["family"], frame["maturity_bucket"], frame[prediction], frame[usual]]
+    for family, bucket, forecast, level in zip(*columns, strict=True):
+        known = by_bucket.get((family, bucket), np.array([]))
+        if len(known) < MIN_ERRORS:
+            known = by_family.get(family, np.array([]))
+        if len(known) < MIN_ERRORS or pd.isna(forecast) or pd.isna(level):
+            values.append(np.nan)
+        else:
+            values.append((int((forecast + known < level).sum()) + 1) / (len(known) + 2))
+    return pd.Series(values, index=frame.index, dtype=float)
+
+
+def backtest_chances(backtest: pd.DataFrame) -> pd.DataFrame:
+    """La même probabilité pour chaque enchère du backtest, avec les seules erreurs connues au
+    début de son trimestre, et ce qui s'est passé (`below`)."""
+    past = errors(backtest).dropna(subset=["mean3"])
+    parts = [
+        part.assign(chance=chance_below(part, past, pd.Timestamp(fold), "prediction", "mean3"))
+        for fold, part in past.groupby("fold", sort=True)
+    ]
+    chances = pd.concat(parts, ignore_index=True).dropna(subset=["chance"])
+    return chances.assign(below=chances["actual"] < chances["mean3"])

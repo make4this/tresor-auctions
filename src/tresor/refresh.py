@@ -22,7 +22,7 @@ from pathlib import Path
 import httpx
 import pandas as pd
 
-from tresor import live, models_store
+from tresor import live, models_store, rules
 from tresor.clean.run import run_cleaning
 from tresor.config import CACHE_DIR, RAW_DIR
 from tresor.features import run_features
@@ -111,6 +111,8 @@ def light_refresh(
             run_features(clean_dir=work / "clean", output_dir=work / "out")
             features = pd.read_parquet(work / "clean" / "features.parquet")
         rows = live.upcoming_rows(features, today)
-        return live.predict_upcoming(rows, models).assign(computed_at=now), failure
+        return live.predict_upcoming(rows, models, rules.applied_weights()).assign(
+            computed_at=now
+        ), failure
     finally:
         _RUNNING.release()

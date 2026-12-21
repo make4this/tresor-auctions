@@ -1671,3 +1671,18 @@ Dates de publication prudentes : le surlendemain pour le premier, le mercredi qu
 **Vérification par 5 agents (15 décembre 2026).** Ma demande : mettre 5 agents pour vérifier que tout marche. Les 5 (tests, pages sans navigateur, site local dans le navigateur, site en ligne, relecture du code) ont confirmé que tout fonctionne ; ils ont relevé des défauts surtout visuels du mode Finance, tous corrigés : menus « Customize chart » et « Mode » encore aux couleurs sombres, interrupteur et noms de colonnes peu lisibles, étiquettes du graphique de la salle trop petites sur téléphone, bouton « Mode » tronqué sur écran moyen, onglets cachés sur téléphone (ils passent maintenant à la ligne), liens qui gardaient l'ancien nom des pages. La salle des ventes utilise désormais `st.iframe` à la place de `components.html`, annoncé comme supprimé par Streamlit.
 
 **Pleine largeur et sélecteur de style (15 décembre 2026).** Ma demande : que le site prenne toute la largeur de la page, et que le bouton « Mode » soit tout en haut à gauche, la première chose qu'on voit, avec une petite animation qui donne envie de cliquer. Fait : la largeur maximale du contenu (1 280 px) est supprimée, le site occupe tout l'écran. Le menu « Mode » est remplacé par un sélecteur à deux choix, « Auction game » et « Finance », placé tout en haut à gauche, au-dessus du logo : un halo pulse doucement autour (il s'arrête au survol), les boutons se soulèvent au survol, et une petite flèche animée invite à essayer l'autre style (« Prefer a sober view? Try Finance »). Les animations sont coupées si l'appareil demande moins de mouvement ; sur téléphone, le sélecteur est plus compact et la phrase d'invitation masquée.
+
+## Résultats corrigés et visuel refait (21 décembre 2026)
+
+**Ma demande :** une analyse complète du projet, puis « corriger les résultats », puis refaire le visuel, avec beaucoup moins de textes.
+
+**Résultats :**
+- **Une règle plus dure à battre** (`rules.py`) : la moyenne pondérée des enchères passées, les récentes comptant plus. Sa demi-vie est choisie sur 2014-2019 seulement. Sur 2020-2026, le modèle garde +14,5 % pour les bills, mais +3,1 % [−1,0 ; 9,0] pour les notes et bonds : non prouvé. C'est affiché sur le site.
+- **Part des dealers des notes et bonds** : la prévision du site est ramenée vers le niveau habituel. La règle « corriger une mesure qui ne bat pas `mean3` sur 2014-2019 » ne désigne qu'elle. En test, son R² passe de −28,5 % à 0,1 % : plus pire, pas mieux. Les lignes déjà figées du journal des prévisions ne changent pas : la correction vaut à partir de la prévision du 21 décembre.
+- **Direct** : victoires, défaites et égalités sont comptées à part (18-17-3 au 18 décembre), et les bills séparés des notes et bonds.
+
+**Visuel :**
+- **Accueil** : une question, « 7 in 10 » en panneaux d'enchère levés, et une ligne par enchère avec sa fourchette. « Why this forecast? » décompose l'écart au niveau habituel en trois effets dont la somme est exacte (`drivers.py`). Le tableau complet est replié.
+- **Les chances sont vérifiées** : sur 2017-2026, quand le calcul annonce environ 75 %, c'est arrivé 73 % du temps pour les bills et 69 % pour les notes et bonds. Un graphique le montre.
+- **« How it works »** : cinq scènes sur une vraie enchère, le même axe complété à chaque scène (`story.py`). Le reste du texte est raccourci et replié.
+- Introductions raccourcies sur toutes les pages ; panneaux côte à côte sur grand écran.

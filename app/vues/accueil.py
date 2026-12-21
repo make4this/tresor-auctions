@@ -15,8 +15,7 @@ import streamlit as st
 
 from tresor import app_data as ad
 from tresor import app_ui as ui
-from tresor import intervals as iv
-from tresor import pixels
+from tresor import drivers, pixels
 from tresor.config import SIGNAL_THRESHOLD
 from tresor.formats import en
 
@@ -29,57 +28,25 @@ FORECAST_COLOURS = {ad.WEAK: ui.ALERT, ad.STRONG: ui.UP, ad.NORMAL: ui.MUTED}
 GUIDES = {
     "upcoming": ui.upcoming_guide(),
     "focus": [
-        "<b>Blue line</b>: bid-to-cover of each past auction of this maturity; the 3 dots are"
-        " the last 3.",
-        "<b>Dashed line</b>: their average, the usual level the forecast is compared with.",
-        f"<b>Diamond</b>: the forecast. Red if at least {THRESHOLD} below the dashed line"
-        f" (weaker demand), green if at least {THRESHOLD} above (stronger), grey otherwise.",
-        "<b>Grey bar</b> through the diamond: the likely range, which held the result"
-        f" {en(iv.LEVEL * 100, 0)}% of the time or more in past tests.",
-        "Bills (weeks) usually draw more bids than notes and bonds (years): compare an auction"
-        " with its own history, not with other maturities.",
-    ],
-    "market": [
-        "Yields in % at the latest close; change since the previous close in bp"
-        " (1 bp = 0.01 percentage point).",
-        "<b>VIX</b>: expected volatility of US stocks over 30 days, a gauge of market stress.",
-        "Both feed the models: auctions are priced against these yields.",
-    ],
-    "scorecard": [
-        "Each cell: how much smaller the squared forecast error is than with the last-3"
-        " average, out of sample over 2020-2026 (+10% = errors 10% smaller).",
-        "<b>Green</b>: better, with 90% confidence. <b>Red</b>: worse. <b>Grey</b>: no clear"
-        " difference.",
-        "The tail mostly follows the market move of the day, which no model sees in advance.",
-    ],
-    "sources": [
-        "<b>Green</b>: up to date. <b>Red</b>: an alert, such as a late source or missing rows.",
-        "<b>Latest data</b>: date of the most recent value received.",
-        "If a source fails, the forecasts use its latest saved data.",
+        "<b>Why this forecast?</b> The path from the usual level to the forecast. <b>Recent"
+        " results</b>: after an unusual auction, the models expect a return toward normal."
+        " <b>Size and date</b>: what is for sale. <b>Markets</b>: yields, volatility, liquidity.",
+        "<b>Past auctions</b>: the 3 dots are the last 3, the dashed line their average, the"
+        " diamond the forecast with its likely range.",
     ],
 }
 
 log = ui.parquet("predictions_log.parquet")
 auctions = ui.parquet("auctions.parquet", folder="clean")
+backtest = ui.parquet("backtest_predictions.parquet")
 upcoming = ad.upcoming_table(log, auctions, ui.today_new_york(), widths=ui.range_widths())
-record = ad.signal_track_record(ui.parquet("backtest_predictions.parquet"))
+upcoming = ad.add_chances(upcoming, backtest, ui.today_new_york())
+record = ad.signal_track_record(backtest)
 
-# --- En une phrase : ce que fait le site et comment lire le signal -------------------------
+# --- En une phrase : ce que fait le site -----------------------------------------------------
 st.markdown(
     '<div class="tr-welcome"><div class="tr-welcome-text">'
-    + ui.words(
-        "Every weekday evening, CoverCast forecasts the demand at each upcoming US Treasury"
-        " auction, measured by the <b>bid-to-cover</b> (amount bid ÷ amount sold), and compares"
-        " it with the <b>usual level</b>: the average of the last 3 auctions of the same"
-        " maturity.",
-        "Forecast <b>bid-to-cover</b> (bids ÷ amount sold) for each upcoming US Treasury"
-        " auction, against the <b>usual level</b> (average of the last 3 auctions).",
-    )
-    + "</div>"
-    '<div class="tr-legend">'
-    f"<span>{ui.demand_tag(ad.WEAK)} forecast at least {THRESHOLD} below usual</span>"
-    f"<span>{ui.demand_tag(ad.NORMAL)} within {THRESHOLD}</span>"
-    f"<span>{ui.demand_tag(ad.STRONG)} at least {THRESHOLD} above usual</span>"
+    "Will the next US Treasury auctions draw more or fewer bids than usual?"
     "</div></div>",
     unsafe_allow_html=True,
 )
@@ -99,27 +66,19 @@ with hero:
         counts = ad.demand_counts(upcoming)
         family = ad.FAMILY_LABELS[first["family"]].lower()
         size = ad.amount(first["offering_amt"], bool(first["offering_estimated"]))
-        low, high = first.get("low_btc"), first.get("high_btc")
-        likely = (
-            f" (likely between {en(low, 2)} and {en(high, 2)})"
-            if low is not None and pd.notna(low) and pd.notna(high)
-            else ""
-        )
         st.markdown(
             f'<div class="tr-hero tr-with-sprite">{pixels.auctioneer(4)}'
             f'<div class="tr-kicker">Next auction</div>'
             f'<div class="tr-when">{escape(ui.date_en(first["auction_date"], year=False))}</div>'
             f'<div class="tr-what">{escape(first["title"])} · {escape(family)} · {escape(size)}'
-            f"</div>{ui.demand_tag(first['signal'])}"
-            f'<div class="tr-line">Bid-to-cover expected at <b>{en(first["pred_btc"], 2)}</b>'
-            f"{likely}, against a usual level of <b>{en(first['bench_mean3_btc'], 2)}</b>"
-            f" (average of the last 3 auctions): a difference of"
-            f" {en(first['gap_btc'], 3, sign=True)}.</div>"
-            f'<div class="tr-foot">All {len(upcoming)} announced auctions: {counts[ad.WEAK]}'
+            f"</div>{ui.chance_row(first['chance_below'])}"
+            f'<div class="tr-line">Forecast <b>{en(first["pred_btc"], 2)}</b> bids per dollar'
+            f" sold, usual <b>{en(first['bench_mean3_btc'], 2)}</b></div>"
+            f'<div class="tr-foot">{len(upcoming)} auctions announced: {counts[ad.WEAK]}'
             f" weaker, {counts[ad.NORMAL]} normal, {counts[ad.STRONG]} stronger.</div></div>",
             unsafe_allow_html=True,
         )
-        ui.arena_link(first["cusip"], first["auction_date"], "See this lot in the Auction Arena")
+        ui.arena_link(first["cusip"], first["auction_date"], "See it in the Arena")
     # Fiabilité du signal, en une phrase par famille : ce qui permet de lui faire confiance.
     lines = []
     for family, label in ad.FAMILY_LABELS.items():
@@ -128,24 +87,73 @@ with hero:
             continue
         lines.append(
             f'<div class="tr-trust-row"><span class="tr-trust-value">'
-            f"{en(row['weak_then_below'] * 100, 0)}%</span><span>{escape(label)}: when"
-            f" CoverCast says {ui.demand_tag(ad.WEAK)}, demand does come in below usual"
-            f" ({en(row['base_rate_below'] * 100, 0)}% for any auction).</span></div>"
+            f"{en(row['weak_then_below'] * 100, 0)}%</span><span>of {ui.demand_tag(ad.WEAK)}"
+            f" calls came true, {escape(label.lower())}"
+            f" (by chance: {en(row['base_rate_below'] * 100, 0)}%)</span></div>"
         )
     if lines:
         st.markdown(
             ui.panel(
                 "Is the signal reliable?",
                 f'<div class="tr-trust">{"".join(lines)}</div>',
-                "Out-of-sample tests, 2014-2026.",
+                "Tests 2014-2026.",
             ),
             unsafe_allow_html=True,
         )
         ui.link("vues/fiabilite.py", "How we know: Does it work?")
-VIEWS = {"gap": "Difference", "levels": "Forecast vs usual"}
+VIEWS = {"range": "Range", "gap": "Difference", "levels": "Forecast vs usual"}
 STYLES = {"bars": "Bars", "dots": "Dots", "line": "Line"}
 AXES = {"auction": "By auction", "date": "By date"}
 HORIZONS = {"7": "Next 7 days", "14": "Next 14 days", "all": "All announced"}
+
+
+def range_chart(table: pd.DataFrame) -> go.Figure:
+    """Une ligne par enchère : fourchette probable, niveau habituel (trait) et prévision."""
+    figure = go.Figure()
+    rows = list(range(len(table)))
+    ranged = {"low_btc", "high_btc"} <= set(table.columns)
+    if ranged:
+        xs, ys = [], []
+        for y, low, high in zip(rows, table["low_btc"], table["high_btc"], strict=True):
+            xs += [low, high, None]
+            ys += [y, y, None]
+        figure.add_scatter(
+            x=xs, y=ys, mode="lines", name="Likely range (8 in 10)", hoverinfo="skip",
+            line={"color": ui.RULE, "width": 12},
+        )  # fmt: skip
+    info = [
+        [title, en(pred, 2), en(usual, 2), ad.range_text(low, high)]
+        for title, pred, usual, low, high in zip(
+            table["title"], table["pred_btc"], table["bench_mean3_btc"],
+            table["low_btc"] if ranged else [float("nan")] * len(table),
+            table["high_btc"] if ranged else [float("nan")] * len(table), strict=True,
+        )
+    ]  # fmt: skip
+    hover = (
+        "%{customdata[0]}<br>forecast %{customdata[1]}, usual %{customdata[2]}"
+        "<br>likely range %{customdata[3]}<extra></extra>"
+    )
+    figure.add_scatter(
+        x=table["bench_mean3_btc"], y=rows, mode="markers", name="Usual",
+        marker={"symbol": "line-ns", "size": 16, "line": {"color": ui.INK, "width": 2}},
+        customdata=info, hovertemplate=hover,
+    )  # fmt: skip
+    figure.add_scatter(
+        x=table["pred_btc"], y=rows, mode="markers", name="Forecast",
+        marker={"symbol": "diamond", "size": 13, "line": {"color": ui.CARD, "width": 1},
+                "color": [FORECAST_COLOURS.get(s, ui.MUTED) for s in table["signal"]]},
+        customdata=info, hovertemplate=hover,
+    )  # fmt: skip
+    labels = [
+        f"{day:%b} {day.day}  <b>{escape(title.removesuffix(' (reopening)'))}</b>"
+        for day, title in zip(table["auction_date"], table["title"], strict=True)
+    ]
+    figure.update_yaxes(
+        tickvals=rows, ticktext=labels, range=[len(table) - 0.4, -0.6], zeroline=False
+    )
+    figure.update_xaxes(title="Bids per dollar sold")
+    figure.update_layout(showlegend=True)
+    return figure
 
 
 def expected_chart(table: pd.DataFrame, view: str, style: str, axis: str) -> go.Figure:
@@ -231,12 +239,10 @@ with (
         "gaps",
         "Expected demand, auction by auction",
         [
-            "<b>Difference</b>: forecast bid-to-cover minus the usual level (average of the last"
-            " 3 auctions of the same maturity). <b>Forecast vs usual</b>: the two side by side.",
-            f"<b>Red</b>: −{THRESHOLD} or less, weaker demand expected. <b>Green</b>:"
-            f" +{THRESHOLD} or more, stronger. <b>Grey</b>: normal. Dotted lines: thresholds.",
-            "<b>Customize chart</b> changes the view, the shape, the axis, the period and the"
-            " securities.",
+            "<b>Diamond</b>: the forecast. <b>Line</b>: the usual level, the average of the last"
+            " 3 auctions of the same maturity. <b>Bar</b>: the likely range.",
+            f"<b>Red</b>: weaker, at least {THRESHOLD} below usual. <b>Green</b>: stronger, at"
+            f" least {THRESHOLD} above. <b>Grey</b>: normal.",
         ],
     ),
 ):
@@ -246,17 +252,19 @@ with (
         # Un seul bouton au-dessus du graphique : les réglages s'ouvrent dans un menu.
         with st.popover("Customize chart", icon=":material/tune:"):
             view = st.segmented_control(
-                "View", list(VIEWS), default="gap", format_func=VIEWS.get, required=True,
+                "View", list(VIEWS), default="range", format_func=VIEWS.get, required=True,
                 key="hero_view",
-            ) or "gap"  # fmt: skip
-            style = st.segmented_control(
-                "Shape", list(STYLES), default="bars", format_func=STYLES.get, required=True,
-                key="hero_style",
-            ) or "bars"  # fmt: skip
-            axis = st.segmented_control(
-                "Axis", list(AXES), default="auction", format_func=AXES.get, required=True,
-                key="hero_axis",
-            ) or "auction"  # fmt: skip
+            ) or "range"  # fmt: skip
+            style, axis = "bars", "auction"
+            if view != "range":  # la vue « Range » n'a qu'une forme
+                style = st.segmented_control(
+                    "Shape", list(STYLES), default="bars", format_func=STYLES.get, required=True,
+                    key="hero_style",
+                ) or "bars"  # fmt: skip
+                axis = st.segmented_control(
+                    "Axis", list(AXES), default="auction", format_func=AXES.get, required=True,
+                    key="hero_axis",
+                ) or "auction"  # fmt: skip
             horizon = st.segmented_control(
                 "Period", list(HORIZONS), default="all", format_func=HORIZONS.get,
                 required=True, key="hero_horizon",
@@ -277,38 +285,10 @@ with (
             ui.small("Bars would start at 0 and hide the small differences: shown as dots.")
         if shown.empty:
             ui.small("No announced auction for this choice.")
+        elif view == "range":
+            ui.chart(range_chart(shown.reset_index(drop=True)), height=130 + 27 * len(shown))
         else:
             ui.chart(expected_chart(shown.reset_index(drop=True), view, style, axis), height=380)
-
-# --- Toutes les enchères annoncées, une seule fois -----------------------------------------
-if upcoming.empty:
-    body = '<div class="tr-panel-note">No bill, note or bond auction has been announced yet.</div>'
-    note = ""
-else:
-    body = ui.upcoming_html(upcoming)
-    note = (
-        f"All {len(upcoming)} announced auctions. Pick one below to see it against its own history."
-    )
-st.markdown(ui.panel("Upcoming auctions", body, note, GUIDES["upcoming"]), unsafe_allow_html=True)
-if not upcoming.empty:
-    with st.expander("Other forecasts for these auctions (dealer share, indirect share, tail)"):
-        st.markdown(ui.upcoming_html(upcoming, more=True), unsafe_allow_html=True)
-        ui.small(
-            "The signal uses the bid-to-cover only; how reliable the other forecasts are is on"
-            f" the {ui.words('Does it work?', 'Track record')} page."
-        )
-provisional = st.session_state.get("provisional")
-if provisional is not None and not provisional.empty:
-    computed = pd.Timestamp(provisional["computed_at"].iloc[0])
-    with st.expander(f"Provisional forecast of {ui.moment_en(computed)} (not recorded)"):
-        fresh = ad.upcoming_table(
-            provisional.assign(predicted_at=provisional["computed_at"]), auctions,
-            ui.today_new_york(), widths=ui.range_widths(),
-        )  # fmt: skip
-        if fresh.empty:
-            st.write("No upcoming auction in this refresh.")
-        else:
-            st.markdown(ui.upcoming_html(fresh, more=True), unsafe_allow_html=True)
 
 
 def focus_chart(row: pd.Series, period: str) -> go.Figure:
@@ -363,6 +343,58 @@ def focus_chart(row: pd.Series, period: str) -> go.Figure:
     return figure
 
 
+def why_chart(row: pd.Series) -> go.Figure:
+    """Du niveau habituel à la prévision, effet par effet (module drivers)."""
+    figure = go.Figure()
+    names = ["Usual", *ad.DRIVER_LABELS.values(), "Forecast"]
+    level = row["usual"]
+    bases, heights, path = [], [], [level]
+    for key in ad.DRIVER_LABELS:
+        bases.append(level)
+        heights.append(row[key])
+        level += row[key]
+        path.append(level)
+    for i, value in enumerate(path):  # les paliers qui relient deux étapes
+        figure.add_scatter(x=[names[i], names[i + 1]], y=[value, value], mode="lines",
+                           line={"color": ui.MUTED, "width": 1, "dash": "dot"},
+                           hoverinfo="skip")  # fmt: skip
+    figure.add_bar(
+        x=names[1:-1], y=heights, base=bases, width=0.5,
+        marker_color=[ui.UP if h > 0 else ui.ALERT for h in heights],
+        hovertemplate="%{x}: %{customdata}<extra></extra>",
+        customdata=[en(h, 3, sign=True) for h in heights],
+    )  # fmt: skip
+    figure.add_scatter(
+        x=[names[0], names[-1]], y=[path[0], path[-1]], mode="markers", hoverinfo="skip",
+        marker={"symbol": ["line-ew", "diamond"], "size": [30, 15],
+                "color": [ui.INK, ui.SERIES[0]], "line": {"color": ui.INK, "width": [3, 0]}},
+    )  # fmt: skip
+    tops = [path[0], *[max(b, b + h) for b, h in zip(bases, heights, strict=True)], path[-1]]
+    texts = [en(path[0], 2), *[en(h, 2, sign=True) for h in heights], en(path[-1], 2)]
+    for name, top, text in zip(names, tops, texts, strict=True):
+        figure.add_annotation(x=name, y=top, text=f"<b>{text}</b>", showarrow=False, yshift=18,
+                              font={"color": ui.INK, "size": 14})  # fmt: skip
+    room = max(max(tops) - min(path), 0.04)
+    figure.update_yaxes(range=[min(path) - room * 0.25, max(tops) + room * 0.45], visible=False)
+    figure.update_xaxes(categoryorder="array", categoryarray=names)
+    figure.update_layout(showlegend=False)
+    return figure
+
+
+def drivers_of(row: pd.Series) -> pd.Series | None:
+    """Les effets de cette enchère, s'ils ont été calculés pour la prévision affichée."""
+    if not (ui.OUTPUT_DIR / drivers.DRIVERS_FILE).exists():
+        return None
+    table = ui.parquet(drivers.DRIVERS_FILE)
+    found = table[
+        (table["cusip"].astype(str) == str(row["cusip"]))
+        & (table["auction_date"] == row["auction_date"])
+    ]
+    if found.empty or abs(found.iloc[0]["forecast"] - row["pred_btc"]) > 0.005:
+        return None
+    return found.iloc[0]
+
+
 # --- Une enchère en détail : sa prévision face à son propre passé ---------------------------
 with st.container(border=True, key="panel_focus"):
     st.markdown(ui.panel_head("Auction in detail", GUIDES["focus"]), unsafe_allow_html=True)
@@ -382,24 +414,58 @@ with st.container(border=True, key="panel_focus"):
             label_visibility="collapsed",
         )  # fmt: skip
         row = upcoming.iloc[choice]
+        chance = row["chance_below"]
+        words = "" if pd.isna(chance) else f" {escape(ad.chance_words(chance)[1])}."
         st.markdown(
             f'<div class="tr-reading">{ui.demand_tag(row["signal"])}'
-            f"{escape(ad.auction_reading(row))}</div>",
+            f" Forecast <b>{en(row['pred_btc'], 2)}</b>, usual"
+            f" <b>{en(row['bench_mean3_btc'], 2)}</b>.{words}</div>",
             unsafe_allow_html=True,
         )
-        default = DEFAULT_PERIOD.get(row["family"], "1Y")
-        period = st.segmented_control(
-            "Period", list(PERIODS), default=default, required=True,
-            label_visibility="collapsed", key=f"focus_period_{row['family']}",
-        ) or default  # fmt: skip
-        ui.chart(focus_chart(row, period), height=320)
-        sentence = ad.signal_record_sentence(record, row["family"], row["signal"])
-        if sentence:
-            st.markdown(f'<div class="tr-small">{escape(sentence)}</div>', unsafe_allow_html=True)
+        effects = drivers_of(row)
+        if effects is None:
+            past_side = st.container()
+        else:
+            why_side, past_side = st.columns(2, gap="medium")
+            with why_side:
+                st.markdown('<div class="tr-sub">Why this forecast?</div>', unsafe_allow_html=True)
+                ui.chart(why_chart(effects), height=340)
+        with past_side:
+            st.markdown('<div class="tr-sub">Past auctions</div>', unsafe_allow_html=True)
+            default = DEFAULT_PERIOD.get(row["family"], "1Y")
+            period = st.segmented_control(
+                "Period", list(PERIODS), default=default, required=True,
+                label_visibility="collapsed", key=f"focus_period_{row['family']}",
+            ) or default  # fmt: skip
+            ui.chart(focus_chart(row, period), height=300)
+
+# --- Toutes les enchères annoncées, une seule fois -----------------------------------------
+if upcoming.empty:
+    body = '<div class="tr-panel-note">No bill, note or bond auction has been announced yet.</div>'
+    note = ""
+else:
+    body = ui.upcoming_html(upcoming, more=True)
+    note = ""
+with st.expander("All the numbers"):
+    st.markdown(
+        ui.panel("Upcoming auctions", body, note, GUIDES["upcoming"]), unsafe_allow_html=True
+    )
+provisional = st.session_state.get("provisional")
+if provisional is not None and not provisional.empty:
+    computed = pd.Timestamp(provisional["computed_at"].iloc[0])
+    with st.expander(f"Provisional forecast of {ui.moment_en(computed)} (not recorded)"):
+        fresh = ad.upcoming_table(
+            provisional.assign(predicted_at=provisional["computed_at"]), auctions,
+            ui.today_new_york(), widths=ui.range_widths(),
+        )  # fmt: skip
+        if fresh.empty:
+            st.write("No upcoming auction in this refresh.")
+        else:
+            st.markdown(ui.upcoming_html(fresh, more=True), unsafe_allow_html=True)
 
 
 ui.next_step(
     "vues/fiabilite.py",
     "Does it work?",
-    "How often the signal came true in tests since 2014, and live since November 2026.",
+    "Is it any good? See the score.",
 )

@@ -60,6 +60,7 @@ def test_all_runs_every_step(executed_steps: list[str]) -> None:
         "fetch",
         "clean",
         "backtest",
+        "rules",
         "strategy",
         "new_data",
         "screen",

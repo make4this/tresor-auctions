@@ -14,9 +14,7 @@ from tresor.formats import en
 
 ui.page_header(
     "Live track record",
-    "Each forecast, frozen on auction day, is compared with the result published by the"
-    " Treasury and with the average of the last 3 auctions of the same maturity, the benchmark"
-    " to beat.",
+    "Forecasts frozen before each auction, against the published result.",
 )
 
 tracking = ui.parquet("live_tracking.parquet")
@@ -57,6 +55,40 @@ def shown(value: float, sign: bool = False) -> str:
     return ad.format_target(value, target, sign=sign)
 
 
+def family_panel(live: pd.DataFrame) -> str:
+    """Le bilan de chaque famille, égalités à part."""
+    table = ad.live_record(live)
+    lines = [
+        [
+            f"<b>{escape(ad.FAMILY_LABELS[row.family])}</b>",
+            en(row.wins, 0),
+            en(row.losses, 0),
+            en(row.ties, 0),
+            ui.signed_number(row.gain * 100, 0, "%"),
+        ]
+        for row in table.itertuples()
+    ]
+    few = [
+        f"{ad.FAMILY_LABELS[row.family]}: only {row.auctions} auctions, too few to judge."
+        for row in table.itertuples()
+        if row.auctions < 20
+    ]
+    return ui.panel(
+        "Bills and bonds apart",
+        ui.table(
+            ["Securities", "Forecast closer", "Usual closer", "Ties", "Errors avoided"],
+            lines,
+            right={1, 2, 3, 4},
+        ),
+        escape(" ".join(few)),
+        [
+            "<b>Closer</b>: which of the two landed nearer the result, on the errors as shown"
+            " (2 decimals); equal errors are a tie.",
+            "<b>Errors avoided</b>: how much smaller the forecast's squared errors are.",
+        ],
+    )
+
+
 CLOSER_TAGS = {
     ad.FORECAST: '<span class="tr-tag tr-strong">Forecast</span>',
     ad.LAST3: '<span class="tr-tag tr-normal">Usual</span>',
@@ -82,6 +114,8 @@ if done.empty:
         unsafe_allow_html=True,
     )
 else:
+    if target == "btc":
+        st.markdown(family_panel(done), unsafe_allow_html=True)
     left, right = st.columns(2)
     with (
         left,
@@ -154,8 +188,8 @@ else:
         ]
         for row, winner in zip(newest.itertuples(), winners, strict=True)
     ]
-    wins = winners.count(ad.FORECAST)
-    st.markdown(
+    wins, ties = winners.count(ad.FORECAST), winners.count(ad.TIE)
+    st.expander("Every live result").markdown(
         ui.panel(
             "Results",
             ui.table(
@@ -174,7 +208,7 @@ else:
                 scroll=True,
             ),  # fmt: skip
             f"The forecast was closer to the result than the last-3 average for {en(wins, 0)} of"
-            f" {en(len(rows), 0)} auctions.",
+            f" {en(len(rows), 0)} auctions, with {en(ties, 0)} ties.",
             [
                 "<b>Error</b> = actual − forecast (or actual − last-3 average).",
                 "<b>Closer</b>: which of the two landed nearer the published result.",
@@ -198,7 +232,7 @@ if not waiting.empty:
         ]
         for row in waiting.itertuples()
     ]
-    st.markdown(
+    st.expander("Waiting for a result").markdown(
         ui.panel(
             "Waiting for a result",
             ui.table(

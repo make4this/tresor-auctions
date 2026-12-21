@@ -968,3 +968,70 @@ def range_text(low: float, high: float) -> str:
     if pd.isna(low) or pd.isna(high):
         return "–"
     return f"{en(low, 2)}–{en(high, 2)}"
+
+
+# --- « 7 chances sur 10 », bilan du direct par famille ---------------------------------------
+
+
+def chance_words(below: float) -> tuple[int, str]:
+    """Côté le plus probable, en dixièmes : (7, « 7 in 10 chance of below-usual demand »)."""
+    tenths = round(max(below, 1 - below) * 10)
+    if tenths == 5:
+        return 5, "A coin toss: above or below usual"
+    side = "below" if below > 0.5 else "above"
+    return tenths, f"{tenths} in 10 chance of {side}-usual demand"
+
+
+def add_chances(
+    upcoming: pd.DataFrame, backtest: pd.DataFrame, today: pd.Timestamp
+) -> pd.DataFrame:
+    """Ajoute `chance_below` : probabilité que la demande tombe sous son niveau habituel."""
+    if upcoming.empty:
+        return upcoming
+    past = iv.errors(backtest)
+    return upcoming.assign(
+        chance_below=iv.chance_below(upcoming, past, today, "pred_btc", "bench_mean3_btc")
+    )
+
+
+def live_record(live: pd.DataFrame) -> pd.DataFrame:
+    """Direct, bid-to-cover, par famille : prévision plus proche, niveau habituel plus proche,
+    égalités (erreurs comparées à 2 décimales, comme affichées) et gain sur les erreurs."""
+    rows = []
+    for family in FAMILY_LABELS:
+        part = live[live["family"] == family]
+        if part.empty:
+            continue
+        verdicts = [
+            closer(e, b, 2) for e, b in zip(part["error"], part["bench_error"], strict=True)
+        ]
+        reference = float((part["bench_error"] ** 2).sum())
+        rows.append(
+            {
+                "family": family,
+                "auctions": len(part),
+                "wins": verdicts.count(FORECAST),
+                "losses": verdicts.count(LAST3),
+                "ties": verdicts.count(TIE),
+                "gain": 1 - float((part["error"] ** 2).sum()) / reference if reference else np.nan,
+            }
+        )
+    return pd.DataFrame(rows, columns=["family", "auctions", "wins", "losses", "ties", "gain"])
+
+
+DRIVER_LABELS = {
+    "past_results": "Recent results",
+    "size_calendar": "Size and date",
+    "markets": "Markets",
+}
+
+
+def calibration(chances: pd.DataFrame, minimum: int = 10) -> pd.DataFrame:
+    """Chance annoncée et fréquence observée, par famille et tranche de 10 points."""
+    grouped = chances.assign(slot=(chances["chance"] * 10).astype(int).clip(0, 9)).groupby(
+        ["family", "slot"]
+    )
+    table = grouped.agg(
+        said=("chance", "mean"), happened=("below", "mean"), auctions=("below", "size")
+    ).reset_index()
+    return table[table["auctions"] >= minimum].reset_index(drop=True)

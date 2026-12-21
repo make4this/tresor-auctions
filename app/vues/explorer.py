@@ -11,8 +11,7 @@ from tresor.formats import en
 
 ui.page_header(
     "History",
-    "Every completed auction since 2009, the average of the last 3 auctions of the same"
-    " maturity, and the out-of-sample forecast of the 5-model average (since 2014).",
+    "Every auction since 2009, with the forecast made at the time (since 2014).",
 )
 
 features = ui.parquet("features.parquet", folder="clean")

@@ -40,6 +40,13 @@ def _run_backtest() -> None:
     )
 
 
+def _run_rules() -> None:
+    """Deuxième règle simple à battre et corrections, à partir du backtest (quelques secondes)."""
+    from tresor import rules
+
+    rules.run_rules()
+
+
 def _run_strategy() -> None:
     """Quintiles de surprise et stratégie, à partir des prévisions du backtest (phase 7)."""
     from tresor import strategy
@@ -97,6 +104,7 @@ STEPS: dict[str, tuple[str, StepFunction]] = {
     "fetch": ("télécharger toutes les sources dans data/raw/", _run_fetch),
     "clean": ("nettoyer les données, lancer les contrôles, construire les variables", _run_clean),
     "backtest": ("validation walk-forward, interprétation et figures", _run_backtest),
+    "rules": ("comparer à la moyenne pondérée et corriger vers mean3", _run_rules),
     "strategy": ("lien avec le marché et stratégie illustrative", _run_strategy),
     "new_data": ("tester les nouvelles données, avec et sans, en walk-forward", _run_new_data),
     "screen": ("trier vite d'autres variables, puis confirmer les survivantes", _run_screen),

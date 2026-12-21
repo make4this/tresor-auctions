@@ -85,10 +85,8 @@ FINANCE_PAGES = {
     "How it works": "Methodology",
 }
 FINANCE_INTROS = {
-    "Auction Arena": "Replay a past auction against its pre-auction forecast, or view an upcoming"
-    " one. Totals are actual results; bid timing is illustrative.",
-    "Data": "Public sources, rebuilt every weekday evening. Each predictor uses only information"
-    " available before the auction.",
+    "Auction Arena": "Replay an auction against its forecast. Totals are actual; bid timing is"
+    " illustrative.",
 }
 
 
@@ -160,6 +158,17 @@ def backtest_ranges() -> pd.DataFrame:
     seulement quand le fichier du backtest change."""
     path = OUTPUT_DIR / "backtest_predictions.parquet"
     return _backtest_ranges(str(path), _version(path))
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def _backtest_chances(path: str, version: tuple[int, int]) -> pd.DataFrame:
+    return iv.backtest_chances(pd.read_parquet(path))
+
+
+def backtest_chances() -> pd.DataFrame:
+    """Chance annoncée de chaque enchère du backtest (intervals.backtest_chances), en cache."""
+    path = OUTPUT_DIR / "backtest_predictions.parquet"
+    return _backtest_chances(str(path), _version(path))
 
 
 @st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
@@ -561,6 +570,48 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   .st-key-stylebar [data-variant="segmented_control"] {{ padding: 0.55rem 0.8rem !important; }}
   .st-key-stylebar [data-variant="segmented_control"] p {{ font-size: 0.92rem !important; }}
 }}
+/* « 7 in 10 » : dix panneaux (ou dix points), les probables levés. */
+.tr-chance {{ margin-top: 0.9rem; }}
+.tr-marks {{ display: flex; flex-wrap: nowrap; gap: 4px; align-items: flex-end; height: 40px; }}
+.tr-marks span {{ line-height: 0; flex: 0 1 34px; }}
+.tr-marks svg {{ width: 100%; height: auto; }}
+.tr-up-paddle {{ transform: translateY(-8px); }}
+.tr-down-paddle {{ opacity: 0.22; }}
+.tr-marks .tr-pip {{ flex: 0 0 16px; height: 16px; border-radius: 50%; background: {RULE}; }}
+.tr-chance-weak .tr-pip-on {{ background: {ALERT}; }}
+.tr-chance-strong .tr-pip-on {{ background: {UP}; }}
+.tr-chance-even .tr-pip-on {{ background: {MUTED}; }}
+.tr-chance-text {{ font-size: 1.02rem; font-weight: 600; color: {INK}; margin-top: 0.35rem; }}
+.tr-sub {{ font-weight: 600; font-size: 1.05rem; color: {INK}; margin: 0.4rem 0 0.2rem 0; }}
+/* « How it works » : cinq scènes sur le même axe, qui se posent quand on défile. */
+.tr-story {{ margin: 0.4rem 0 1.6rem 0; }}
+.tr-scene {{ display: grid; grid-template-columns: minmax(14rem, 1fr) 2fr; gap: 1rem 2.5rem;
+  align-items: center; padding: 1.4rem 0; border-top: 1px solid {RULE}; }}
+.tr-scene-text {{ color: {INK_SOFT}; font-size: 1.02rem; line-height: 1.5; max-width: 26rem; }}
+.tr-scene-svg {{ width: 100%; max-height: 280px; }}
+.tr-scene-svg .st-axis {{ stroke: {MUTED}; stroke-width: 1; }}
+.tr-scene-svg .st-tick, .tr-scene-svg .st-small {{ fill: {INK_SOFT}; font-size: 12px; }}
+.tr-scene-svg .st-label {{ fill: {INK}; font-size: 14px; font-weight: 600; }}
+.tr-scene-svg .st-question {{ fill: {PRIMARY}; font-size: 72px; font-weight: 700; }}
+.tr-scene-svg .st-past {{ fill: {MUTED}; }}
+.tr-scene-svg .st-usual {{ stroke: {INK}; stroke-width: 2; stroke-dasharray: 6 4; }}
+.tr-scene-svg .st-vote {{ fill: {SERIES[0]}; }}
+.tr-scene-svg .st-band {{ fill: {SERIES[0]}; opacity: 0.28; }}
+.tr-scene-svg .st-forecast {{ fill: {SERIES[0]}; }}
+.tr-scene-svg .st-result {{ stroke: {PRIMARY}; stroke-width: 2; }}
+.tr-scene-svg .st-hit {{ fill: {PRIMARY}; }}
+.tr-scene-svg .st-back {{ opacity: 0.4; }}
+@supports (animation-timeline: view()) {{
+  @media (prefers-reduced-motion: no-preference) {{
+    .tr-scene {{ animation: tr-settle linear both; animation-timeline: view();
+      animation-range: entry 0% entry 90%; }} }} }}
+@keyframes tr-settle {{ from {{ opacity: 0.25; transform: translateY(40px); }}
+  to {{ opacity: 1; transform: none; }} }}
+@media (max-width: 640px) {{
+  .tr-scene {{ grid-template-columns: 1fr; padding: 1rem 0; }}
+  .tr-scene-svg .st-tick, .tr-scene-svg .st-small {{ font-size: 18px; }}
+  .tr-scene-svg .st-label {{ font-size: 20px; }}
+}}
 </style>
 """
 
@@ -805,6 +856,26 @@ def stats(items: list[tuple[str, str]], three: bool = False) -> str:
         for value, text in items
     )
     return f'<div class="tr-stats{" tr-three" if three else ""}">{tiles}</div>'
+
+
+def chance_row(below: float) -> str:
+    """« 7 in 10 » : dix panneaux d'enchère dont 7 levés (dix points en mode Finance)."""
+    if pd.isna(below):
+        return ""
+    count, sentence = ad.chance_words(below)
+    side = "weak" if below > 0.5 else "strong"
+    if count == 5:
+        side = "even"
+    if site_mode() == FINANCE:
+        marks = "".join(
+            f'<span class="tr-pip{" tr-pip-on" if i < count else ""}"></span>' for i in range(10)
+        )
+    else:
+        marks = pixels.paddles(count)
+    return (
+        f'<div class="tr-chance tr-chance-{side}"><div class="tr-marks">{marks}</div>'
+        f'<div class="tr-chance-text">{escape(sentence)}</div></div>'
+    )
 
 
 def small(text: str) -> None:

@@ -12,6 +12,9 @@ import streamlit as st
 
 from tresor import app_data as ad
 from tresor import app_ui as ui
+from tresor import intervals as iv
+from tresor import journal_theme, story
+from tresor import models as md
 from tresor.formats import en
 
 r2 = ad.backtest_r2(ui.csv("backtest_metrics.csv")).set_index(["family", "target"])
@@ -20,132 +23,98 @@ coupons = en(r2.loc[("nominal_coupon", "btc"), "r2_vs_mean3"] * 100, 1, sign=Tru
 loss_all = en(-summary.loc[("2014-2026", "strategie"), "mean_bp"], 1)
 loss_recent = en(-summary.loc[("2020-2026", "strategie"), "mean_bp"], 1)
 
-ui.page_header(
-    "How it works",
-    "Five steps, every weekday evening. The details, the limits and a glossary follow.",
-)
-STEPS = [
-    ("Collect", "Free public data: auction results, yields, Fed and Treasury figures, market"
-                " positioning, news (20 tables)."),
-    ("Keep only the past", "Each number carries the date it became public; a forecast only uses"
-                           " what was public the evening before the auction."),
-    ("Learn", "Five models (Ridge, Lasso, ElasticNet, Random Forest, LightGBM) learn from every"
-              " past auction since 2009; their average is the forecast."),
-    ("Compare", "The forecast bid-to-cover is compared with the usual level: the average of the"
-                " last 3 auctions of the same maturity."),
-    ("Flag", f"{ad.WEAK.capitalize()} if the forecast is at least 0.08 below usual,"
-             f" {ad.STRONG} if 0.08 above, otherwise {ad.NORMAL}."),
-]  # fmt: skip
-st.markdown(
-    '<div class="tr-steps">'
-    + "".join(
-        f'<div class="tr-step"><div class="tr-step-n">{i:02d}</div><div class="tr-step-title">'
-        f'{escape(title)}</div><div class="tr-step-text">{escape(text)}</div></div>'
-        for i, (title, text) in enumerate(STEPS, start=1)
+ui.page_header("How it works", "One real auction, from the announcement to the result.")
+
+# --- L'histoire d'une vraie enchère, en cinq scènes --------------------------------------------
+tracking = ui.parquet("live_tracking.parquet")
+lot_rows = story.pick(tracking)
+if not lot_rows.empty:
+    site = lot_rows.loc[[md.ENSEMBLE]].reset_index()
+    day = pd.Timestamp(site["auction_date"].iloc[0])
+    past = iv.errors(ui.parquet("backtest_predictions.parquet"))
+    ranged = iv.attach(site, iv.half_widths(past, day), "pred").iloc[0]
+    chance = iv.chance_below(site, past, day, "pred", "bench_mean3").iloc[0]
+    history = ad.btc_history(
+        ui.parquet("features.parquet", folder="clean"), [ranged["maturity_bucket"]]
     )
-    + "</div>",
-    unsafe_allow_html=True,
-)
+    last3 = history[history["auction_date"] < day]["btc"].tail(3)
+    if pd.notna(ranged["low"]) and len(last3) == 3:
+        lot = story.Lot(
+            title=ad.auction_title(ranged["maturity_bucket"], ranged["family"], False),
+            day=ui.date_en(day, year=False),
+            size=ad.amount(ranged["offering_amt"]),
+            last3=list(last3),
+            usual=ranged["bench_mean3"],
+            votes={ad.MODEL_LABELS[name]: lot_rows.loc[name, "pred"] for name in md.MODEL_NAMES},
+            forecast=ranged["pred"],
+            low=ranged["low"],
+            high=ranged["high"],
+            chance_text=f"{ad.chance_words(chance)[1]}." if pd.notna(chance) else "",
+            actual=ranged["actual"],
+        )
+        drawing = story.scenes(lot)
+        if ui.site_mode() == ui.FINANCE:
+            drawing = journal_theme.colours(drawing)
+        st.markdown(drawing, unsafe_allow_html=True)
 
 
-def section(title: str, items: list[str], intro: str = "") -> str:
-    """Un panneau de texte : phrase d'introduction facultative et liste à puces."""
-    lead = f"<p>{intro}</p>" if intro else ""
+def section(items: list[str]) -> str:
+    """Une liste à puces, dans un volet que l'on ouvre."""
     bullets = "".join(f"<li>{item}</li>" for item in items)
-    return ui.panel(title, f'<div class="tr-body">{lead}<ul>{bullets}</ul></div>')
+    return f'<div class="tr-body"><ul>{bullets}</ul></div>'
 
 
-SECTIONS = [
-    section(
-        "The question",
-        [
-            "the <b>bid-to-cover ratio</b> (amount bid / amount sold);",
-            "the <b>dealer share</b>: what the primary dealers, banks required to bid, end up"
-            " buying;",
-            "the <b>indirect share</b>: bidders such as foreign central banks and funds;",
-            "the <b>tail</b>: the auction yield minus the market yield of the day before.",
-        ],
-        "Before each US Treasury auction, how strong will demand be? Four measures are"
-        " forecast, separately for notes and bonds (2 to 30 years) and bills (4 to 52 weeks):",
-    ),
-    section(
-        "The data, all public and free",
-        [
-            "<b>US Treasury</b>: auction results since 2000 (Fiscal Data, TreasuryDirect), the"
-            " auction calendar, the yield curve, bill rates, public debt and the Treasury's cash"
-            " balance;",
-            "<b>Cboe</b>: the VIX volatility index;",
-            "<b>FRED</b> (St. Louis Fed): dollar index, Fed balance sheet, reverse repo, Baa"
-            " credit spread, inflation expectations;",
-            "<b>New York Fed</b>: primary dealer positions; <b>CFTC</b>: positioning in Treasury"
-            " futures;",
-            "<b>Collected and tested, not in the model</b>: foreign central banks' Treasuries"
-            " held at the Fed and the dates of inflation and jobs releases (FRED), the dates of"
-            " Fed decisions (federalreserve.gov), German (Bundesbank) and Japanese (Ministry of"
-            " Finance) 10-year yields, Treasury volatility (Cboe VXTLT), the ACM term premium"
-            " (New York Fed), the buyer mix at past auctions (Treasury) and three news indices"
-            " built from newspaper articles: economic policy uncertainty (Baker, Bloom & Davis),"
-            " the tone of economic news (San Francisco Fed) and geopolitical risk (Caldara &"
-            " Iacoviello). See the research notes at the bottom.",
-        ],
-    ),
-    section(
-        "Only what was known before the auction",
-        [
-            "Every value carries the date it became <b>public</b>, not the date it refers to.",
-            "For an auction on day <i>t</i>, a variable only uses values published <b>strictly"
-            " before</b> <i>t</i>; a blocking check rejects anything else.",
-            "Where the archive of first releases exists (FRED's ALFRED), the real first-release"
-            " date is used.",
-        ],
-    ),
-    section(
-        "How the models are tested",
-        [
-            "<b>Walk-forward</b>: every quarter since 2014, models are trained on all past"
-            " auctions (since 2009) and tested on the next quarter.",
-            "<b>Benchmark</b>: the average of the last 3 auctions of the same maturity.",
-            "<b>Reference forecast</b>: the average of 5 models (Ridge, Lasso, ElasticNet,"
-            " Random Forest, LightGBM), chosen on principle rather than on results.",
-            "<b>Pick and judge separately</b>: the best single model is picked on 2014-2019 and"
-            " judged on 2020-2026, with confidence intervals.",
-            "<b>Likely range</b> (split conformal prediction): forecast ± the error the model"
-            " stayed under 80% of the time over the previous 3 years, per maturity; checked"
-            " quarter by quarter on errors known at the time.",
-        ],
-    ),
-    section(
-        "Results",
-        [
-            "The <b>bid-to-cover of notes and bonds</b> is the most reliable result:"
-            f" {coupons}% R² against the last-3 average over 2020-2026.",
-            "The <b>extra sources</b> (dealers, CFTC, liquidity) improve no measure, and"
-            " slightly hurt some.",
-            "The <b>dealer share</b> of notes and bonds is poorly forecast since 2020; the"
-            " <b>tail</b> mostly reflects the market move of the day.",
-            f"A <b>trading strategy</b> based on the signal loses {loss_all} bp per trade after"
-            f" costs over 2014-2026 ({loss_recent} bp over 2020-2026) and does not beat always"
-            " being short.",
-        ],
-    ),
-    section(
-        "Limits",
-        [
-            "The Treasury announces auctions only a few days ahead, sometimes before their size"
-            " (the size is then estimated).",
-            "The tail is approximated with the previous close: the true benchmark, the 1 pm"
-            " when-issued yield, is paid data.",
-            "The 2015, 2021 and 2023 debt-ceiling episodes inflate part of the results for bills.",
-            "The 0.5 bp cost per trade is an assumption.",
-        ],
-    ),
-]
-
-for start in range(0, len(SECTIONS), 2):
-    left, right = st.columns(2, gap="medium")
-    left.markdown(SECTIONS[start], unsafe_allow_html=True)
-    if start + 1 < len(SECTIONS):
-        right.markdown(SECTIONS[start + 1], unsafe_allow_html=True)
+# --- Le détail, à la demande ---------------------------------------------------------------------
+SECTIONS = {
+    "The data": [
+        "<b>In the model</b>: auction results, yields, debt and cash (US Treasury), the VIX (Cboe),"
+        " the dollar, Fed balance sheet, credit spreads and inflation expectations (FRED), dealer"
+        " positions (New York Fed), futures positions (CFTC).",
+        "<b>Tested, not kept</b>: foreign yields (Bundesbank, Japan's Ministry of Finance),"
+        " foreign central banks' holdings, the calendar of announcements, VXTLT, the ACM term"
+        " premium, the buyer mix, and news indices (Baker, Bloom & Davis; San Francisco Fed;"
+        " Caldara & Iacoviello).",
+        "<b>No peeking</b>: every value carries the date it became public; anything published on"
+        " auction day or later is rejected.",
+    ],
+    "The tests": [
+        "Every quarter since 2014, the models learn from all past auctions, then are judged on the"
+        " next quarter.",
+        "The forecast is the average of 5 models, a choice made on principle, not on results.",
+        "<b>Likely range</b>: the error stayed under it 80% of the time over the last 3 years, for"
+        " that maturity (split conformal prediction). The <b>chances</b> use the same errors.",
+    ],
+    "The results": [
+        f"<b>Bid-to-cover, notes and bonds</b>: {coupons}% R² against the last-3 average over"
+        " 2020-2026; not proven against a harder rule (weighted average).",
+        "<b>Dealer share, notes and bonds</b>: the models did worse than the last-3 average, so"
+        " the forecast is now pulled toward it.",
+        "<b>Tail</b>: mostly the market move of the day.",
+        f"<b>Trading on it</b> loses {loss_all} bp per trade after costs ({loss_recent} bp since"
+        " 2020).",
+    ],
+    "The limits": [
+        "Auctions are announced only a few days ahead, sometimes without their size (then"
+        " estimated).",
+        "The tail is measured against the previous close, not the 1 pm when-issued yield, which"
+        " is paid data. It can differ from the tail quoted in the press, even in sign.",
+        "The 2015, 2021 and 2023 debt-ceiling episodes inflate part of the results for bills.",
+    ],
+    "Glossary": [
+        "<b>Bid-to-cover</b>: bids per dollar sold. Low = weak demand.",
+        "<b>Usual level</b>: average of the last 3 auctions of the same maturity.",
+        "<b>Bills</b>: 4 to 52 weeks. <b>Notes and bonds</b>: 2 to 30 years.",
+        "<b>Dealer share</b>: bought by the primary dealers, banks required to bid."
+        " <b>Indirect share</b>: foreign central banks, funds.",
+        "<b>Tail</b>: auction yield minus the previous close. <b>bp</b>: 0.01 percentage point.",
+        "<b>R²</b>: share of the simple rule's squared errors that the forecast avoids.",
+        "<b>SHAP</b>: how much each variable weighs in a forecast.",
+    ],
+}
+st.subheader("More detail")
+for title, items in SECTIONS.items():
+    with st.expander(title):
+        st.markdown(section(items), unsafe_allow_html=True)
 
 
 def points(value: float) -> str:
@@ -253,35 +222,11 @@ def screened_panel() -> str | None:
     return ui.panel("Other ideas screened (December 2026)", body, note)
 
 
-st.markdown(
-    section(
-        "Glossary",
-        [
-            "<b>Bid-to-cover</b>: amount bid ÷ amount sold; 2.5 means investors asked for 2.5"
-            " times what was sold. Low = weak demand.",
-            "<b>Usual level</b>: the average bid-to-cover of the last 3 auctions of the same"
-            " maturity, the simple rule the forecast must beat.",
-            "<b>Bills / notes and bonds</b>: Treasury debt of 4 to 52 weeks / of 2 to 30 years.",
-            "<b>Dealer share</b>: what the primary dealers, banks required to bid, end up buying;"
-            " <b>indirect share</b>: bidders such as foreign central banks and funds.",
-            "<b>Tail</b>: the auction yield minus the market yield of the day before.",
-            "<b>bp</b>: basis point, 0.01 percentage point of yield.",
-            "<b>R² against the last-3 average</b>: 1 − (model squared error / squared error of"
-            " the last-3 average); above 0, the model does better.",
-            "<b>Duration</b>: sensitivity of a bond to yields; <i>short duration</i> gains when"
-            " yields rise.",
-            "<b>Permutation / SHAP</b>: what a variable adds out of sample / how much it weighs"
-            " in the model.",
-        ],
-    ),
-    unsafe_allow_html=True,
-)
-
 # --- Recherche : les données testées et écartées, repliées pour ne pas noyer l'essentiel -------
-with st.expander("Research notes: new data tested, none added so far"):
+with st.expander("Research notes"):
     ui.small(
-        "Each idea is added to the site's model and tested on the same auctions; it joins only"
-        " if the gain holds after correcting for the number of ideas tried."
+        "Ideas tested on the same auctions. One joins the model only if its gain survives a"
+        " correction for the number of ideas tried. None has so far."
     )
     for panel in (new_data_panel(), screened_panel()):
         if panel is not None:
@@ -290,5 +235,5 @@ with st.expander("Research notes: new data tested, none added so far"):
 ui.next_step(
     "vues/donnees.py",
     "Data",
-    "Download the database, and check that every source is up to date.",
+    "Download everything.",
 )

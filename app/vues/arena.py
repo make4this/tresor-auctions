@@ -32,10 +32,7 @@ MODES = {
 
 ui.page_header(
     "Auction Arena",
-    "A Treasury auction, staged as a sale room. Replay a real past auction (the totals, the"
-    " yield and the buyers are real; individual paddle bids are illustrative) and watch the"
-    " cover build up against what the model forecast before the auction. Or view an upcoming"
-    " lot with its forecast.",
+    "Replay a real Treasury auction. Totals are real; the paddle bids are illustrative.",
 )
 
 lots = ui.arena_lots()

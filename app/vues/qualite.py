@@ -15,8 +15,7 @@ from tresor.sources.collect import FETCH_STATUS_FILE
 
 ui.page_header(
     "Data quality",
-    "Every evening the site downloads its public sources, cleans them and checks them before"
-    " forecasting. This page shows how fresh each source is and what the checks found.",
+    "How fresh each source is, and what the evening checks found.",
 )
 quality = ui.json_file("data_quality.json")
 report = ui.json_file("cleaning_report.json")

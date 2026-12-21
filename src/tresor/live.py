@@ -25,6 +25,7 @@ from joblib import Parallel, delayed
 from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import Pipeline
 
+from tresor import drivers, rules
 from tresor import features as ft
 from tresor import models as md
 from tresor.config import CLEAN_DIR, MODELS_DIR, NEW_YORK_TZ, OUTPUT_DIR
@@ -225,9 +226,15 @@ def _empty(columns: list[str]) -> pd.DataFrame:
 
 
 def predict_upcoming(
-    rows: pd.DataFrame, models: dict[tuple[str, str, str], Pipeline]
+    rows: pd.DataFrame,
+    models: dict[tuple[str, str, str], Pipeline],
+    weights: dict[tuple[str, str], float] | None = None,
 ) -> pd.DataFrame:
-    """Une ligne par enchère, cible et modèle (dont la moyenne des 5), au format du journal."""
+    """Une ligne par enchère, cible et modèle (dont la moyenne des 5), au format du journal.
+
+    `weights` (rules.applied_weights) : la moyenne des 5 est ramenée vers mean3 pour les mesures
+    corrigées ; les 5 modèles, eux, restent tels quels.
+    """
     features = list(md.FEATURE_SETS[FEATURE_SET])
     parts = []
     for family, group in rows.groupby("family"):
@@ -236,7 +243,12 @@ def predict_upcoming(
             predictions = {
                 model: models[(family, target, model)].predict(x) for model in md.MODEL_NAMES
             }
-            predictions[md.ENSEMBLE] = np.mean(list(predictions.values()), axis=0)
+            average = np.mean(list(predictions.values()), axis=0)
+            weight = (weights or {}).get((family, target))
+            if weight is not None:
+                mean3 = group[f"{target}_mean3"].to_numpy(dtype=float)
+                average = rules.shrink(average, mean3, weight)
+            predictions[md.ENSEMBLE] = average
             for model, values in predictions.items():
                 parts.append(
                     pd.DataFrame(
@@ -489,12 +501,14 @@ def run_predict(
     before = _fingerprint(log_path)
     features = pd.read_parquet(clean_dir / "features.parquet")
     rows = upcoming_rows(features, today)
-    predictions = predict_upcoming(rows, load_models(models_dir))
+    models = load_models(models_dir)
+    predictions = predict_upcoming(rows, models, rules.applied_weights(output_dir))
     log = update_log(read_log(log_path), predictions, now)
     if _fingerprint(log_path) != before:  # une autre exécution a écrit entre-temps
         raise RuntimeError("journal modifié par une autre exécution : relancer --predict")
     _write_parquet(log, log_path)
     _write_parquet(live_tracking(log, features, today), tracking_path)
+    _write_parquet(drivers.explain(rows, features, models), output_dir / drivers.DRIVERS_FILE)
     _write_json(
         {
             "run_at": now.isoformat(),

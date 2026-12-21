@@ -116,25 +116,28 @@ def test_the_home_page_lists_every_upcoming_auction_once(today: pd.Timestamp) ->
         assert app_ui.signed_number(row.gap_btc, 3) in panel
     counts = ad.demand_counts(upcoming)
     assert (
-        f"All {len(upcoming)} announced auctions: {counts[ad.WEAK]} weaker,"
+        f"{len(upcoming)} auctions announced: {counts[ad.WEAK]} weaker,"
         f" {counts[ad.NORMAL]} normal, {counts[ad.STRONG]} stronger." in html
     )
     first = upcoming.iloc[0]
     hero = html.split('class="tr-hero', 1)[1].split('class="tr-foot"', 1)[0]
     assert escape(app_ui.date_en(first["auction_date"], year=False)) in hero
-    assert en(first["pred_btc"], 2) in hero and en(first["gap_btc"], 3, sign=True) in hero
+    assert en(first["pred_btc"], 2) in hero and en(first["bench_mean3_btc"], 2) in hero
+    backtest = pd.read_parquet(OUTPUT_DIR / "backtest_predictions.parquet")
+    chance = ad.add_chances(upcoming, backtest, today)["chance_below"].iloc[0]
+    count, words = ad.chance_words(chance)
+    assert words in hero and hero.count("tr-up-paddle") == count  # « 7 in 10 » : 7 levés
     assert 'class="tr-track"' not in html  # plus de bandeau défilant : une seule liste
-    gaps = json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]["y"]
-    if isinstance(gaps, dict):  # Plotly encode les valeurs en binaire
-        gaps = np.frombuffer(base64.b64decode(gaps["bdata"]), dtype=gaps["dtype"])
-    assert np.allclose(gaps, upcoming["gap_btc"])  # graphique des écarts, dans l'ordre
+    shown = json.loads(app.get("plotly_chart")[0].proto.spec)["data"][-1]["x"]
+    if isinstance(shown, dict):  # Plotly encode les valeurs en binaire
+        shown = np.frombuffer(base64.b64decode(shown["bdata"]), dtype=shown["dtype"])
+    assert np.allclose(shown, upcoming["pred_btc"])  # une ligne par enchère, dans l'ordre
 
 
 def test_the_home_page_reads_one_auction(today: pd.Timestamp) -> None:
     log = pd.read_parquet(OUTPUT_DIR / "predictions_log.parquet")
     auctions = pd.read_parquet(CLEAN_DIR / "auctions.parquet")
     upcoming = ad.upcoming_table(log, auctions, today)
-    record = ad.signal_track_record(pd.read_parquet(OUTPUT_DIR / "backtest_predictions.parquet"))
 
     app = main().run()
 
@@ -147,9 +150,8 @@ def test_the_home_page_reads_one_auction(today: pd.Timestamp) -> None:
             app.selectbox[0].set_value(index).run()
         row = upcoming.iloc[index]
         html = home_html(app)
-        assert escape(ad.auction_reading(row)) in html
-        sentence = ad.signal_record_sentence(record, row["family"], row["signal"])
-        assert escape(sentence) in html
+        reading = html.split('class="tr-reading"', 1)[1]
+        assert f"Forecast <b>{en(row['pred_btc'], 2)}</b>" in reading
         period = app.segmented_control(key=f"focus_period_{row['family']}")
         assert period.value == ("6M" if row["family"] == "bill" else "3Y")
 
@@ -162,7 +164,10 @@ def test_the_expected_demand_chart_can_be_reshaped(today: pd.Timestamp) -> None:
     def traces() -> list[dict]:
         return json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
 
-    assert [t["type"] for t in traces()] == ["bar"]  # par défaut : l'écart en barres
+    # Par défaut : une ligne par enchère, avec sa fourchette, son niveau habituel, sa prévision.
+    assert [t["name"] for t in traces()] == ["Likely range (8 in 10)", "Usual", "Forecast"]
+    app.segmented_control(key="hero_view").set_value("gap").run()
+    assert [t["type"] for t in traces()] == ["bar"]
     app.segmented_control(key="hero_view").set_value("levels").run()
     # Valeurs côte à côte : des barres cacheraient l'écart, la vue passe en points reliés.
     assert [t.get("name") for t in traces()] == [None, "Usual (last-3 average)", "Forecast"]
@@ -598,7 +603,7 @@ def test_the_site_header_links_every_page_and_marks_the_current_one() -> None:
         "This week", "Auction Arena", "Does it work?", "Beat the model", "How it works", "Data",
     ]  # fmt: skip
     html = home_html(app)
-    assert "Every weekday evening, CoverCast forecasts" in html  # phrase d'accueil
+    assert "draw more or fewer bids than usual?" in html  # phrase d'accueil
     assert "Is the signal reliable?" in html
 
 
@@ -691,3 +696,25 @@ def test_finance_mode_uses_plain_page_names_and_hides_the_game() -> None:
                     "Methodology", "Data"]  # fmt: skip
     css = next(m.value for m in app.markdown if m.value.strip() == app_ui.FINANCE_CSS.strip())
     assert "st-key-nav_off_jeu" in css  # le jeu est masqué dans ce mode
+
+
+def test_the_method_page_tells_one_real_auction() -> None:
+    html = home_html(page("methodologie").run())
+
+    assert html.count('class="tr-scene"') == 5
+    assert "Five models vote" in html and "The result" in html
+
+
+def test_the_live_score_counts_ties_apart() -> None:
+    live = pd.DataFrame(
+        {
+            "family": ["bill", "bill", "bill", "nominal_coupon"],
+            "error": [0.01, 0.10, 0.051, 0.2],
+            "bench_error": [0.05, 0.02, -0.049, 0.1],
+        }
+    )
+    score = ad.live_record(live).set_index("family")
+
+    assert score.loc["bill", ["wins", "losses", "ties"]].tolist() == [1, 1, 1]
+    assert score.loc["nominal_coupon", ["wins", "losses", "ties"]].tolist() == [0, 1, 0]
+    assert score.loc["nominal_coupon", "gain"] == pytest.approx(-3)

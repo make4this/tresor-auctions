@@ -474,3 +474,20 @@ def test_training_is_skipped_when_the_data_did_not_change(trained: Path) -> None
     assert changed["sample_sha256"] != before["sample_sha256"]
     forced = live.run_train(clean, models_dir, n_jobs=1, force=True)
     assert forced["trained_at"] != changed["trained_at"]
+
+
+def test_a_corrected_measure_is_pulled_toward_the_usual_level(trained: Path) -> None:
+    features = pd.read_parquet(trained / "clean" / "features.parquet")
+    rows = live.upcoming_rows(features, pd.Timestamp("2026-11-17"))
+    models = live.load_models(trained / "models")
+    keys = ["cusip", "target", "model"]
+
+    raw = live.predict_upcoming(rows, models).set_index(keys)
+    fixed = live.predict_upcoming(
+        rows, models, {("nominal_coupon", "dealer_share"): 0.25}
+    ).set_index(keys)
+
+    one = ("nominal_couponU2", "dealer_share", md.ENSEMBLE)
+    usual = raw.loc[one, "bench_mean3"]
+    assert fixed.loc[one, "pred"] == pytest.approx(usual + 0.25 * (raw.loc[one, "pred"] - usual))
+    pd.testing.assert_frame_equal(fixed.drop(one), raw.drop(one))  # rien d'autre ne bouge

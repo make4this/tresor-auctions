@@ -41,10 +41,7 @@ def verdict_tag(right: bool) -> str:
 
 ui.page_header(
     "Beat the model",
-    "Ten real Treasury auctions from 2014-2026. For each one you get the essentials known the"
-    " evening before. Will demand (the <b>bid-to-cover</b>: dollars bid per dollar sold) come"
-    " in <b>higher</b> or <b>lower</b> than its usual level? The answer comes right after, with"
-    " what CoverCast's model said at the time.",
+    "Ten real auctions. More or fewer bids than usual? You call it, then the model does.",
 )
 
 if pool.empty:

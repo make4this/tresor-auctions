@@ -14,9 +14,7 @@ from tresor.formats import en
 
 ui.page_header(
     "Data",
-    "The site's own database, rebuilt every weekday evening from public sources and free to"
-    " download. Every predictor carries only information published before the auction it"
-    " describes.",
+    "Everything behind the site, free to download, rebuilt every weekday evening.",
 )
 
 # --- Les sources sont-elles à jour ? Une ligne par source, en couleur -------------------------

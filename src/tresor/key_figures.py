@@ -388,6 +388,40 @@ def _evaluated(family: str, period: str) -> KeyFigure:
     )
 
 
+def _rule_figure(label: str, file: str, columns: tuple[str, str, str],
+                 **conditions: str) -> KeyFigure:  # fmt: skip
+    """Un R² avec son intervalle, lu dans un fichier du module rules."""
+
+    def compute(data: Path) -> str:
+        row = _row(pd.read_csv(data / file), **conditions)
+        return _percent_interval(*(row[column] for column in columns))
+
+    value, low, high = columns
+    return KeyFigure(
+        VALIDATION, label, file, f"{_conditions(**conditions)} ; {value} [{low} ; {high}]", compute
+    )
+
+
+RULE_FIGURES = (
+    *(
+        _rule_figure(
+            f"R² contre la moyenne pondérée, {name}, bid-to-cover, {EVALUATION}",
+            "output/weighted_rule.csv",
+            ("model_vs_rule", "ci_low", "ci_high"),
+            family=family,
+        )
+        for family, name in FAMILIES.items()
+    ),
+    _rule_figure(
+        f"R² contre mean3 après correction, notes et bonds, part des dealers, {EVALUATION}",
+        "output/corrections.csv",
+        ("r2_corrected", "ci_low", "ci_high"),
+        family="nominal_coupon",
+        target="dealer_share",
+    ),
+)
+
+
 NEW_SOURCES = "output/new_sources_comparison.csv"
 
 
@@ -416,6 +450,7 @@ VALIDATION_FIGURES = (
     _evaluated("bill", EVALUATION),
     _evaluated("nominal_coupon", EVALUATION),
     *(_r2(family, target) for family in FAMILIES for target in TARGETS),
+    *RULE_FIGURES,
     _r2("nominal_coupon", "btc", "2014-2026", " (fin de la courbe de gain cumulé)"),
     _r2("bill", "btc", "2014-2026", " (fin de la courbe de gain cumulé)"),
     _metric_figure(

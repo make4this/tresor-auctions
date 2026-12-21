@@ -14,10 +14,7 @@ from tresor.formats import en
 
 ui.page_header(
     "Model performance",
-    "Walk-forward test: every quarter since 2014, the models are trained on all past auctions"
-    " and tested on the next quarter, never on data they have seen. The score is the"
-    " out-of-sample R² against the average of the last 3 auctions: above 0, the model beats that"
-    " simple rule.",
+    "Scores on auctions the models had never seen. Above 0: better than the last-3 average.",
 )
 
 metrics = ui.csv("backtest_metrics.csv")

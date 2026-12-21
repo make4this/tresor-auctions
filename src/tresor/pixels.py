@@ -410,6 +410,16 @@ def bidder(index: int = 0, scale: int = 4, raised: bool = True, number: str = "2
                outfit)  # fmt: skip
 
 
+def paddles(raised: int, total: int = 10, scale: int = 2) -> str:
+    """Une rangée de panneaux d'enchère, dont `raised` levés : « 7 chances sur 10 » d'un regard."""
+    paddle = svg([(PADDLE, 0, 0)], (len(PADDLE[0]), len(PADDLE)), scale, "", "")
+    paddle = paddle.replace(' role="img" aria-label=""', ' aria-hidden="true"')
+    return "".join(
+        f'<span class="{"tr-up-paddle" if i < raised else "tr-down-paddle"}">{paddle}</span>'
+        for i in range(total)
+    )
+
+
 def _digits(text: str, ink: str = "k") -> list[str]:
     """Texte en police 3 × 5, comme une grille (pixels allumés = `ink`)."""
     glyphs = [FONT.get(c, FONT[" "]) for c in text.upper()]
