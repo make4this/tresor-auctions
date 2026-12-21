@@ -1,10 +1,10 @@
 {
-  "today_new_york": "2026-12-18",
+  "today_new_york": "2026-12-21",
   "auctions": {
     "rows_in": {
       "fiscaldata": 7905,
-      "treasurydirect": 178,
-      "treasurydirect_upcoming": 16
+      "treasurydirect": 180,
+      "treasurydirect_upcoming": 14
     },
     "duplicates_removed": 108,
     "rows_after_merge": 7991,
@@ -115,12 +115,12 @@
     "rows_out": 7978,
     "rows_out_by_source": {
       "fiscaldata": 7784,
-      "treasurydirect": 178,
-      "treasurydirect_upcoming": 16
+      "treasurydirect": 180,
+      "treasurydirect_upcoming": 14
     },
     "rows_out_by_status": {
-      "completed": 7962,
-      "upcoming": 16
+      "completed": 7964,
+      "upcoming": 14
     },
     "rows_out_by_family": {
       "bill": 5140,
@@ -129,7 +129,7 @@
       "tips": 259,
       "frn": 156
     },
-    "share_sum_checked": 6332,
+    "share_sum_checked": 6334,
     "share_sum_outside_0_99_1_01": 0,
     "far_from_standard_maturity_by_family": {
       "cmb": 234
@@ -143,10 +143,10 @@
     }
   },
   "market": {
-    "rows": 304516,
+    "rows": 304538,
     "raw_rows": {
-      "bundesbank_bund_yield": 9849,
-      "cboe_vix": 9340,
+      "bundesbank_bund_yield": 9852,
+      "cboe_vix": 9341,
       "cboe_vxtlt": 5766,
       "cftc_positions": 5728,
       "fiscaldata_auctions": 7905,
@@ -155,87 +155,87 @@
       "frbsf_news_sentiment": 9844,
       "fred_release_dates": 998,
       "fred_series": 34107,
-      "mof_jgb_yield": 6605,
-      "news_geopolitical_risk": 9845,
-      "news_policy_uncertainty": 9849,
-      "nyfed_acm_term_premium": 6744,
+      "mof_jgb_yield": 6606,
+      "news_geopolitical_risk": 9852,
+      "news_policy_uncertainty": 9851,
+      "nyfed_acm_term_premium": 6745,
       "nyfed_dealer_positions": 9835,
       "treasury_bill_rates": 6246,
       "treasury_investor_class": 5903,
       "treasury_yield_curve": 6745,
-      "treasurydirect_recent": 178,
-      "treasurydirect_upcoming": 16
+      "treasurydirect_recent": 180,
+      "treasurydirect_upcoming": 14
     },
     "series": {
       "acm_tp01": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6744,
+        "rows": 6745,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "acm_tp02": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6744,
+        "rows": 6745,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "acm_tp03": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6744,
+        "rows": 6745,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "acm_tp04": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6744,
+        "rows": 6745,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "acm_tp05": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6744,
+        "rows": 6745,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "acm_tp06": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6744,
+        "rows": 6745,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "acm_tp07": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6744,
+        "rows": 6745,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "acm_tp08": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6744,
+        "rows": 6745,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "acm_tp09": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6744,
+        "rows": 6745,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "acm_tp10": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6744,
+        "rows": 6745,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "bill_13w": {
         "source": "treasury_bill_rates",
@@ -289,9 +289,9 @@
       "bund_10y": {
         "source": "bundesbank_bund_yield",
         "unit": "%",
-        "rows": 6852,
+        "rows": 6853,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "cftc_10y_am_net": {
         "source": "cftc_positions",
@@ -534,23 +534,23 @@
       "jgb_10y": {
         "source": "mof_jgb_yield",
         "unit": "%",
-        "rows": 6605,
+        "rows": 6606,
         "first_date": "2000-01-04",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "news_epu": {
         "source": "news_policy_uncertainty",
         "unit": "indice (moyenne 1985-2009 = 100)",
-        "rows": 9849,
+        "rows": 9851,
         "first_date": "2000-01-01",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-20"
       },
       "news_gpr": {
         "source": "news_geopolitical_risk",
         "unit": "indice (moyenne 1985-2019 = 100)",
-        "rows": 9845,
+        "rows": 9852,
         "first_date": "2000-01-01",
-        "last_date": "2026-12-14"
+        "last_date": "2026-12-21"
       },
       "news_sentiment": {
         "source": "frbsf_news_sentiment",
@@ -569,9 +569,9 @@
       "vix_close": {
         "source": "cboe_vix",
         "unit": "points",
-        "rows": 9340,
+        "rows": 9341,
         "first_date": "1990-01-02",
-        "last_date": "2026-12-17"
+        "last_date": "2026-12-18"
       },
       "vxtlt_close": {
         "source": "cboe_vxtlt",
@@ -687,7 +687,7 @@
       "bill_52w": 1602,
       "bill_6w": 5786,
       "bill_8w": 4203,
-      "bund_10y": 2997,
+      "bund_10y": 2999,
       "dealer_coupons_3to6y": 179,
       "dealer_coupons_6to11y": 179,
       "dealer_coupons_gt11y": 179,
