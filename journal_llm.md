@@ -1686,3 +1686,15 @@ Dates de publication prudentes : le surlendemain pour le premier, le mercredi qu
 - **Les chances sont vérifiées** : sur 2017-2026, quand le calcul annonce environ 75 %, c'est arrivé 73 % du temps pour les bills et 69 % pour les notes et bonds. Un graphique le montre.
 - **« How it works »** : cinq scènes sur une vraie enchère, le même axe complété à chaque scène (`story.py`). Le reste du texte est raccourci et replié.
 - Introductions raccourcies sur toutes les pages ; panneaux côte à côte sur grand écran.
+
+## Le design adapté à ce qui marche dans les apps (21 décembre 2026)
+
+**Ma demande :** refaire une analyse en regardant les apps qui marchent en termes de design, et adapter le site.
+
+**Ce qui a été repris, et d'où :**
+- **Une liste d'événements avec la chance en grand**, comme Polymarket ou Kalshi, à la place du graphique de l'accueil (toujours là dans « Change view »). Une ligne par enchère avec sa mini-courbe, comme une liste de titres dans une app de bourse. Un clic ouvre le détail sur place.
+- **La preuve à côté de la promesse** : les 10 derniers résultats en carrés, y compris quand ils sont mauvais (4 sur 10 au 18 décembre).
+- **Un rendez-vous quotidien** : « Beat the model » propose les mêmes dix enchères à tout le monde chaque jour, avec un score en carrés à copier, comme Wordle.
+- **Un menu toujours visible** : collé en haut de l'écran, avec icônes et cinq onglets au plus sur téléphone (conseil du Nielsen Norman Group). « Data » y est accessible à la fin de « How it works ».
+
+**Pas repris :** séries de jours et notifications (il faudrait des comptes), confettis et couleurs pendant une attente. Les sources sur ce qui « marche » sont surtout des blogs d'agences et des chiffres publiés par les entreprises elles-mêmes, pas des études indépendantes.

@@ -15,7 +15,7 @@ import streamlit as st
 
 from tresor import app_data as ad
 from tresor import app_ui as ui
-from tresor import drivers, pixels
+from tresor import cards, drivers, pixels
 from tresor.config import SIGNAL_THRESHOLD
 from tresor.formats import en
 
@@ -63,12 +63,13 @@ with hero:
         )
     else:
         first = upcoming.iloc[0]
+        soon = escape(cards.when(first["auction_date"], ui.today_new_york()))
         counts = ad.demand_counts(upcoming)
         family = ad.FAMILY_LABELS[first["family"]].lower()
         size = ad.amount(first["offering_amt"], bool(first["offering_estimated"]))
         st.markdown(
             f'<div class="tr-hero tr-with-sprite">{pixels.auctioneer(4)}'
-            f'<div class="tr-kicker">Next auction</div>'
+            f'<div class="tr-kicker">Next auction · {soon}</div>'
             f'<div class="tr-when">{escape(ui.date_en(first["auction_date"], year=False))}</div>'
             f'<div class="tr-what">{escape(first["title"])} · {escape(family)} · {escape(size)}'
             f"</div>{ui.chance_row(first['chance_below'])}"
@@ -79,32 +80,51 @@ with hero:
             unsafe_allow_html=True,
         )
         ui.arena_link(first["cusip"], first["auction_date"], "See it in the Arena")
-    # Fiabilité du signal, en une phrase par famille : ce qui permet de lui faire confiance.
+    # La preuve, en deux lignes : les derniers résultats en direct et la fiabilité en test.
+    form = cards.form(ad.live_results(ui.parquet("live_tracking.parquet"), "btc"))
     lines = []
     for family, label in ad.FAMILY_LABELS.items():
         row = record.set_index("family").loc[family] if family in set(record["family"]) else None
         if row is None or not row["weak_count"]:
             continue
         lines.append(
-            f'<div class="tr-trust-row"><span class="tr-trust-value">'
-            f"{en(row['weak_then_below'] * 100, 0)}%</span><span>of {ui.demand_tag(ad.WEAK)}"
-            f" calls came true, {escape(label.lower())}"
-            f" (by chance: {en(row['base_rate_below'] * 100, 0)}%)</span></div>"
+            f"{escape(label)}: <b>{en(row['weak_then_below'] * 100, 0)}%</b>"
+            f" (by chance: {en(row['base_rate_below'] * 100, 0)}%)"
         )
-    if lines:
+    tests = f"{ui.demand_tag(ad.WEAK)} calls that came true in tests. {'. '.join(lines)}."
+    if form or lines:
         st.markdown(
             ui.panel(
-                "Is the signal reliable?",
-                f'<div class="tr-trust">{"".join(lines)}</div>',
-                "Tests 2014-2026.",
+                "Is it any good?",
+                form,
+                tests if lines else "",
+                [
+                    "One square per live result, oldest first. <b>Full green</b>: the forecast"
+                    " landed closer than the usual level. <b>Red outline</b>: the usual level"
+                    " was closer. <b>Grey</b>: a tie.",
+                ],
             ),
             unsafe_allow_html=True,
         )
         ui.link("vues/fiabilite.py", "How we know: Does it work?")
-VIEWS = {"range": "Range", "gap": "Difference", "levels": "Forecast vs usual"}
+VIEWS = {"list": "List", "range": "Range", "gap": "Difference", "levels": "Forecast vs usual"}
 STYLES = {"bars": "Bars", "dots": "Dots", "line": "Line"}
 AXES = {"auction": "By auction", "date": "By date"}
 HORIZONS = {"7": "Next 7 days", "14": "Next 14 days", "all": "All announced"}
+
+
+def drivers_of(row: pd.Series) -> pd.Series | None:
+    """Les effets de cette enchère, s'ils ont été calculés pour la prévision affichée."""
+    if not (ui.OUTPUT_DIR / drivers.DRIVERS_FILE).exists():
+        return None
+    table = ui.parquet(drivers.DRIVERS_FILE)
+    found = table[
+        (table["cusip"].astype(str) == str(row["cusip"]))
+        & (table["auction_date"] == row["auction_date"])
+    ]
+    if found.empty or abs(found.iloc[0]["forecast"] - row["pred_btc"]) > 0.005:
+        return None
+    return found.iloc[0]
 
 
 def range_chart(table: pd.DataFrame) -> go.Figure:
@@ -237,10 +257,14 @@ with (
     chart,
     ui.box(
         "gaps",
-        "Expected demand, auction by auction",
+        "Coming up",
         [
-            "<b>Diamond</b>: the forecast. <b>Line</b>: the usual level, the average of the last"
-            " 3 auctions of the same maturity. <b>Bar</b>: the likely range.",
+            "<b>7 in 10, fewer bids</b>: the chance that demand lands below its usual level, the"
+            " average of the last 3 auctions of the same maturity.",
+            "<b>Small curve</b>: the last 8 auctions; dashed line: usual level; dot: forecast."
+            " Tap a row to see what drives it. Other charts: <b>Change view</b>.",
+            "In the charts, <b>diamond</b>: the forecast. <b>Line</b>: the usual level."
+            " <b>Bar</b>: the likely range.",
             f"<b>Red</b>: weaker, at least {THRESHOLD} below usual. <b>Green</b>: stronger, at"
             f" least {THRESHOLD} above. <b>Grey</b>: normal.",
         ],
@@ -250,13 +274,13 @@ with (
         ui.small("The chart appears once auctions are announced.")
     else:
         # Un seul bouton au-dessus du graphique : les réglages s'ouvrent dans un menu.
-        with st.popover("Customize chart", icon=":material/tune:"):
+        with st.popover("Change view", icon=":material/tune:"):
             view = st.segmented_control(
-                "View", list(VIEWS), default="range", format_func=VIEWS.get, required=True,
+                "View", list(VIEWS), default="list", format_func=VIEWS.get, required=True,
                 key="hero_view",
-            ) or "range"  # fmt: skip
+            ) or "list"  # fmt: skip
             style, axis = "bars", "auction"
-            if view != "range":  # la vue « Range » n'a qu'une forme
+            if view not in ("list", "range"):  # ces deux vues n'ont qu'une forme
                 style = st.segmented_control(
                     "Shape", list(STYLES), default="bars", format_func=STYLES.get, required=True,
                     key="hero_style",
@@ -285,6 +309,14 @@ with (
             ui.small("Bars would start at 0 and hide the small differences: shown as dots.")
         if shown.empty:
             ui.small("No announced auction for this choice.")
+        elif view == "list":
+            history = ad.btc_history(
+                ui.parquet("features.parquet", folder="clean"), list(shown["maturity_bucket"])
+            )
+            effects = {str(row["cusip"]): drivers_of(row) for _, row in shown.iterrows()}
+            st.markdown(
+                cards.rows(shown, history, effects, ui.today_new_york()), unsafe_allow_html=True
+            )
         elif view == "range":
             ui.chart(range_chart(shown.reset_index(drop=True)), height=130 + 27 * len(shown))
         else:
@@ -376,23 +408,12 @@ def why_chart(row: pd.Series) -> go.Figure:
                               font={"color": ui.INK, "size": 14})  # fmt: skip
     room = max(max(tops) - min(path), 0.04)
     figure.update_yaxes(range=[min(path) - room * 0.25, max(tops) + room * 0.45], visible=False)
-    figure.update_xaxes(categoryorder="array", categoryarray=names)
+    figure.update_xaxes(
+        categoryorder="array", categoryarray=names, tickangle=0, tickvals=names,
+        ticktext=[name.replace(" ", "<br>", 1) for name in names],
+    )  # fmt: skip
     figure.update_layout(showlegend=False)
     return figure
-
-
-def drivers_of(row: pd.Series) -> pd.Series | None:
-    """Les effets de cette enchère, s'ils ont été calculés pour la prévision affichée."""
-    if not (ui.OUTPUT_DIR / drivers.DRIVERS_FILE).exists():
-        return None
-    table = ui.parquet(drivers.DRIVERS_FILE)
-    found = table[
-        (table["cusip"].astype(str) == str(row["cusip"]))
-        & (table["auction_date"] == row["auction_date"])
-    ]
-    if found.empty or abs(found.iloc[0]["forecast"] - row["pred_btc"]) > 0.005:
-        return None
-    return found.iloc[0]
 
 
 # --- Une enchère en détail : sa prévision face à son propre passé ---------------------------

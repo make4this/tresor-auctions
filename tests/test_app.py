@@ -128,6 +128,8 @@ def test_the_home_page_lists_every_upcoming_auction_once(today: pd.Timestamp) ->
     count, words = ad.chance_words(chance)
     assert words in hero and hero.count("tr-up-paddle") == count  # « 7 in 10 » : 7 levés
     assert 'class="tr-track"' not in html  # plus de bandeau défilant : une seule liste
+    assert html.count('<details class="tr-lot ') == len(upcoming)  # une ligne par enchère
+    app.segmented_control(key="hero_view").set_value("range").run()
     shown = json.loads(app.get("plotly_chart")[0].proto.spec)["data"][-1]["x"]
     if isinstance(shown, dict):  # Plotly encode les valeurs en binaire
         shown = np.frombuffer(base64.b64decode(shown["bdata"]), dtype=shown["dtype"])
@@ -164,7 +166,8 @@ def test_the_expected_demand_chart_can_be_reshaped(today: pd.Timestamp) -> None:
     def traces() -> list[dict]:
         return json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
 
-    # Par défaut : une ligne par enchère, avec sa fourchette, son niveau habituel, sa prévision.
+    # « Range » : une ligne par enchère, avec sa fourchette, son niveau habituel, sa prévision.
+    app.segmented_control(key="hero_view").set_value("range").run()
     assert [t["name"] for t in traces()] == ["Likely range (8 in 10)", "Usual", "Forecast"]
     app.segmented_control(key="hero_view").set_value("gap").run()
     assert [t["type"] for t in traces()] == ["bar"]
@@ -604,7 +607,7 @@ def test_the_site_header_links_every_page_and_marks_the_current_one() -> None:
     ]  # fmt: skip
     html = home_html(app)
     assert "draw more or fewer bids than usual?" in html  # phrase d'accueil
-    assert "Is the signal reliable?" in html
+    assert "Is it any good?" in html
 
 
 def test_a_full_game_of_beat_the_model() -> None:
@@ -624,8 +627,17 @@ def test_a_full_game_of_beat_the_model() -> None:
     assert not app.exception, app.exception
     html = " ".join(m.value for m in app.markdown)
     assert "your right calls" in html and "a coin flip" in html
-    next(b for b in app.button if b.label == "Play again").click().run()
+    score = app.code[0].value  # le score à partager : deux lignes de dix carrés
+    assert score.startswith("CoverCast · Daily challenge")
+    assert score.count("🟩") + score.count("🟥") == 20
+    next(b for b in app.button if b.label == "Play a practice game").click().run()
     assert "Auction 1 of 10" in " ".join(m.value for m in app.markdown)
+
+
+def test_the_daily_challenge_is_the_same_for_everyone() -> None:
+    first, second = page("jeu").run(), page("jeu").run()
+
+    assert first.session_state["game"]["seed"] == second.session_state["game"]["seed"]
 
 
 def test_the_arena_replays_a_real_past_auction() -> None:

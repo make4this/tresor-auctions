@@ -347,7 +347,7 @@ body [data-variant="pills"][aria-checked="true"] {{ background: {PRIMARY} !impor
 h1 {{ font-size: 1.6rem !important; font-weight: 650 !important; letter-spacing: -0.01em; }}
 h2 {{ font-size: 1.15rem !important; border-top: 1px solid {RULE}; }}
 h3 {{ font-size: 1rem !important; }}
-.st-key-topbar {{ border-bottom: 1px solid {RULE} !important; background: {CARD};
+.st-key-topbar {{ border-bottom: 1px solid {RULE} !important; background: transparent;
   margin-bottom: 1rem; }}
 .st-key-topnav {{ border-top: 1px solid {RULE} !important; }}
 .st-key-topnav [data-testid="stPageLink"] a p {{ text-transform: none !important;
@@ -375,6 +375,7 @@ h3 {{ font-size: 1rem !important; }}
   border-left: 3px solid {PRIMARY}; border-radius: 6px; }}
 .tr-next-text {{ font-size: 0.92rem !important; }}
 /* Le jeu n'a pas sa place dans ce mode : ses liens et encadrés sont masqués. */
+[data-testid="stLayoutWrapper"]:has(> [class*="st-key-nav_"][class*="_jeu"]),
 [class*="st-key-nav_off_jeu"], [class*="st-key-nav_on_jeu"], [class*="st-key-next_jeu"] {{
   display: none !important; }}
 .tr-hero.tr-with-sprite .tr-when, .tr-hero.tr-with-sprite .tr-what,

@@ -31,8 +31,23 @@ pool = ad.game_pool(
 auctions = ui.parquet("auctions.parquet", folder="clean")
 
 
-def new_game() -> None:
-    st.session_state["game"] = {"seed": secrets.randbelow(2**31), "step": 0, "results": []}
+today = ui.today_new_york()
+DAILY_SEED = int(f"{today:%Y%m%d}")  # la même partie du jour pour tout le monde
+
+
+def new_game(daily: bool = False) -> None:
+    seed = DAILY_SEED if daily else secrets.randbelow(2**31)
+    name = f"Daily challenge, {ui.date_en(today, year=False)}" if daily else "Practice game"
+    st.session_state["game"] = {"seed": seed, "name": name, "step": 0, "results": []}
+
+
+def share_text(name: str) -> str:
+    """Le score en carrés, à coller dans un message, sans dévoiler les réponses."""
+    lines = [f"CoverCast · {name}"]
+    for who, key, score in (("Me", "you_right", "you"), ("Model", "model_right", "model")):
+        squares = "".join("🟩" if r[key] else "🟥" for r in results)
+        lines.append(f"{squares} {who} {summary[score]}/{summary['played']}")
+    return "\n".join([*lines, ui.SITE_URL])
 
 
 def verdict_tag(right: bool) -> str:
@@ -41,19 +56,20 @@ def verdict_tag(right: bool) -> str:
 
 ui.page_header(
     "Beat the model",
-    "Ten real auctions. More or fewer bids than usual? You call it, then the model does.",
+    "Ten real auctions a day, the same for everyone. More or fewer bids than usual?",
 )
 
 if pool.empty:
     ui.small("The game appears once the models have been tested.")
     st.stop()
 if "game" not in st.session_state:
-    new_game()
+    new_game(daily=True)
 game = st.session_state["game"]
 rounds = ad.game_draw(pool, game["seed"])
 results = game["results"]
 summary = ad.game_summary(results)
 step = game["step"]
+st.progress(min(len(results) / len(rounds), 1.0), text=game["name"])
 
 st.markdown(
     ui.stats(
@@ -136,7 +152,9 @@ if step >= len(rounds):
         ),
         unsafe_allow_html=True,
     )
-    if st.button("Play again", icon=":material/replay:", type="primary"):
+    st.markdown('<div class="tr-sub">Share your score</div>', unsafe_allow_html=True)
+    st.code(share_text(game["name"]), language=None, wrap_lines=True)
+    if st.button("Play a practice game", icon=":material/replay:", type="primary"):
         new_game()
         st.rerun()
     ui.next_step(

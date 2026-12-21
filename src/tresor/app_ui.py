@@ -6,6 +6,7 @@ import base64
 import contextvars
 import json
 import runpy
+import sys
 from html import escape
 from pathlib import Path
 
@@ -15,7 +16,7 @@ import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
 from tresor import app_data as ad
-from tresor import arena, live, pixels
+from tresor import arena, cards, live, pixels
 from tresor import intervals as iv
 from tresor import journal_theme as jt
 from tresor.config import CLEAN_DIR, GITHUB_REPOSITORY, NEW_YORK_TZ, OUTPUT_DIR, SIGNAL_THRESHOLD
@@ -45,6 +46,7 @@ SERIES = ("#4F9BE8", "#E3A04F", "#A58BF0", "#3CC5A8")
 GRID = "#1D2A42"
 CACHE_SECONDS = 3600
 REPOSITORY_URL = f"https://github.com/{GITHUB_REPOSITORY}"
+SITE_URL = "https://tresor-auctions.streamlit.app"
 
 # Deux habits pour le même site, au choix du visiteur (bouton « Mode » en haut à droite) :
 # « Auction game » (pixel art, titres d'affiche, boutons de jeu vidéo) et « Finance » (sobre,
@@ -83,6 +85,15 @@ FINANCE_PAGES = {
     "Auction Arena": "Auction replay",
     "Does it work?": "Track record",
     "How it works": "Methodology",
+}
+# Icônes du menu, montrées sur téléphone seulement (cards.css).
+NAV_ICONS = {
+    "This week": ":material/calendar_month:",
+    "Auction Arena": ":material/gavel:",
+    "Does it work?": ":material/verified:",
+    "Beat the model": ":material/sports_esports:",
+    "How it works": ":material/lightbulb:",
+    "Data": ":material/database:",
 }
 FINANCE_INTROS = {
     "Auction Arena": "Replay an auction against its forecast. Totals are actual; bid timing is"
@@ -618,7 +629,8 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 
 # Mode « Finance » : l'habit d'origine du site, façon journal financier, en clair
 # (journal_theme), à la place du style « Auction game ».
-FINANCE_CSS = jt.JOURNAL_CSS + jt.WIDGETS_CSS
+FINANCE_CSS = jt.JOURNAL_CSS + jt.WIDGETS_CSS + cards.css(jt, jt.CARD)
+PAGE_CSS += cards.css(sys.modules[__name__], PAPER)
 
 
 def page_style() -> None:
@@ -693,16 +705,16 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
             help="Reloads the auction calendar and today's yields, then recomputes provisional"
             " forecasts with the existing models. Official forecasts are recorded each evening.",
         )
-        if pages:
-            with st.container(horizontal=True, key="topnav", gap="small"):
-                for item in pages:
-                    active = current is not None and item.url_path == current.url_path
-                    # Onglet actif : souligné, dans un conteneur nommé que le CSS reconnaît.
-                    with st.container(key=f"nav_{'on' if active else 'off'}_{item.url_path}"):
-                        label = item.title
-                        if site_mode() == FINANCE:
-                            label = FINANCE_PAGES.get(label, label)
-                        st.page_link(item, label=label)
+    if pages:  # hors du bandeau : le menu reste collé en haut de l'écran quand on descend
+        with st.container(horizontal=True, key="topnav", gap="small"):
+            for item in pages:
+                active = current is not None and item.url_path == current.url_path
+                # Onglet actif : souligné, dans un conteneur nommé que le CSS reconnaît.
+                with st.container(key=f"nav_{'on' if active else 'off'}_{item.url_path}"):
+                    label = item.title
+                    if site_mode() == FINANCE:
+                        label = FINANCE_PAGES.get(label, label)
+                    st.page_link(item, label=label, icon=NAV_ICONS.get(item.title))
     if clicked:  # les messages s'affichent sous le bandeau, pas dedans
         _refresh()
 

@@ -41,6 +41,7 @@ Les 11 phases du plan sont faites : collecte, nettoyage, variables point-in-time
 | `src/tresor/models.py`, `strategy.py`, `plots.py` | validation walk-forward, interprétation, stratégie, figures |
 | `src/tresor/intervals.py` | fourchettes de prévision (méthode conforme), chances d'une demande faible, et leur fiabilité passée |
 | `src/tresor/rules.py` | deuxième règle simple à battre (moyenne pondérée) et correction des mesures mal prévues |
+| `src/tresor/cards.py` | accueil : liste des enchères avec mini-courbe et chance, série des derniers résultats, menu collé en haut |
 | `src/tresor/drivers.py` | « Why this forecast? » : du niveau habituel à la prévision, effet par effet |
 | `src/tresor/story.py` | « How it works » en cinq scènes, sur la dernière enchère de notes ou bonds |
 | `src/tresor/pixels.py` | pixel art du site (personnages, objets, police 3 × 5), dessiné pixel par pixel : une seule source pour la salle des ventes et les pages |
