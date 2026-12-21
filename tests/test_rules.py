@@ -110,6 +110,23 @@ def test_the_chance_always_leans_the_way_of_the_forecast() -> None:
     assert chance[2] == pytest.approx(0.5)
 
 
+def test_a_maturity_with_few_small_errors_does_not_make_the_chance_too_sure() -> None:
+    """Les erreurs de toute la famille comptent, pas seulement celles de la maturité."""
+    days = pd.date_range("2024-01-01", periods=80, freq="7D")
+    small = np.arange(80) % 2 == 0  # le 5 ans s'est peu trompé, le 10 ans beaucoup
+    past = pd.DataFrame(
+        {"family": "nominal_coupon", "maturity_bucket": np.where(small, "5Y", "10Y"),
+         "auction_date": days, "prediction": 2.5, "actual": np.where(small, 2.51, 2.8)}
+    )  # fmt: skip
+    asked = pd.DataFrame(
+        {"family": "nominal_coupon", "maturity_bucket": ["5Y"], "pred": 2.5, "usual": 2.4}
+    )
+
+    chance = iv.chance_below(asked, past, pd.Timestamp("2026-01-01"), "pred", "usual")
+
+    assert chance[0] == pytest.approx(41 / 162)  # 5 ans seul : 1/82, soit « 10 sur 10 »
+
+
 def test_chances_are_worded_on_the_likely_side() -> None:
     assert ad.chance_words(0.72) == (7, "7 in 10 chance of below-usual demand")
     assert ad.chance_words(0.28) == (7, "7 in 10 chance of above-usual demand")

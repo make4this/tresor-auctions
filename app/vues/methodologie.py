@@ -82,7 +82,8 @@ SECTIONS = {
         " next quarter.",
         "The forecast is the average of 5 models, a choice made on principle, not on results.",
         "<b>Likely range</b>: the error stayed under it 80% of the time over the last 3 years, for"
-        " that maturity (split conformal prediction). The <b>chances</b> use the same errors.",
+        " that maturity (split conformal prediction). The <b>chances</b> use the errors of all"
+        " bills, or of all notes and bonds.",
     ],
     "The results": [
         f"<b>Bid-to-cover, notes and bonds</b>: {coupons}% R² against the last-3 average over"

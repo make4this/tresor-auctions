@@ -145,21 +145,20 @@ def chance_below(
 ) -> pd.Series:
     """Probabilité que le bid-to-cover tombe sous le niveau habituel (`usual`), par enchère.
 
-    Part des erreurs passées de la maturité (3 ans ; la famille si elles sont trop peu) qui, si
-    elles se répétaient, mettraient le résultat sous ce niveau. Chaque erreur compte dans les
+    Part des erreurs passées de la famille (3 ans) qui, si elles se répétaient, mettraient le
+    résultat sous ce niveau. Une maturité seule n'a que 35 à 40 erreurs pour un coupon : ses
+    chances étaient trop sûres (9 sur 10 pour un 5 ans), et moins justes que celles de la
+    famille sur 2015-2019, puis sur 2020-2026. Chaque erreur compte dans les
     deux sens, comme pour la fourchette : la chance penche donc toujours du côté de la
     prévision, au lieu d'être annulée par le hasard de quelques dizaines d'erreurs tombées du
     même côté (cas du 52 semaines en décembre 2026). Le « + 1, + 2 » évite 0 et 100 %.
     """
     window = _signed_errors(past, before)
     by_family = {key: part["signed"].to_numpy() for key, part in window.groupby("family")}
-    by_bucket = {key: part["signed"].to_numpy() for key, part in window.groupby(KEYS)}
     values = []
-    columns = [frame["family"], frame["maturity_bucket"], frame[prediction], frame[usual]]
-    for family, bucket, forecast, level in zip(*columns, strict=True):
-        known = by_bucket.get((family, bucket), np.array([]))
-        if len(known) < MIN_ERRORS:
-            known = by_family.get(family, np.array([]))
+    columns = [frame["family"], frame[prediction], frame[usual]]
+    for family, forecast, level in zip(*columns, strict=True):
+        known = by_family.get(family, np.array([]))
         if len(known) < MIN_ERRORS or pd.isna(forecast) or pd.isna(level):
             values.append(np.nan)
         else:
