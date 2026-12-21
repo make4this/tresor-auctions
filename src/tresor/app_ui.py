@@ -1009,7 +1009,7 @@ def _refresh() -> None:
             st.error(f"Refresh failed: {error}")
             return
     st.session_state["provisional"] = predictions
-    message = "Provisional forecast ready: see Upcoming auctions."
+    message = "Provisional forecast ready, at the bottom of the first page."
     if failure:
         st.warning(f"Partial refresh ({failure}). {message}")
     else:
