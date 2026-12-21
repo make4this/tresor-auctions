@@ -1709,3 +1709,14 @@ Dates de publication prudentes : le surlendemain pour le premier, le mercredi qu
 - **Chiffres remplacés :** sur 2017-2026, pour environ 74 % annoncés, c'est arrivé 70 % du temps pour les deux familles (avant : 73 % et 69 %).
 
 **Suite, le 5 ans à 9 sur 10.** Même origine : 35 erreurs seulement pour cette maturité, d'où une chance trop sûre. La chance se calcule maintenant sur les erreurs de toute la famille (bills, ou notes et bonds). Choix fait sur 2015-2019 parmi des mélanges maturité / famille : la famille seule y est la meilleure, et reste meilleure ou égale sur 2020-2026 (Brier : 0,2342 → 0,2315 pour les notes et bonds, 0,2244 → 0,2241 pour les bills). Le 5 ans passe à 8 sur 10, le 52 semaines reste à 7. Sur 2017-2026, pour environ 74 % annoncés, c'est arrivé 70 % du temps (bills) et 73 % (notes et bonds). La fourchette probable, elle, reste calculée par maturité.
+
+## Un site proche d'un produit (21 décembre 2026)
+
+**Ma demande :** améliorer le site et son design, « à la limite du commercialisable », avec une dizaine d'agents.
+
+- **Méthode :** dix agents en lecture seule, un sujet chacun (accueil, preuves, mode Finance, jeu, téléphone, textes, mentions légales…). Leurs constats ont été triés, puis corrigés dans une seule session.
+- **Accueil :** plus de contradiction entre « 8 in 10 more bids » et « 0 stronger » : tout suit la chance annoncée. Ajout des derniers résultats, d'un calendrier (.ics) et d'une fiche de la semaine à imprimer.
+- **Note de demande A à F (`grades.py`) :** moyenne des écarts réduits du bid-to-cover et de la part des indirects, contre les seules enchères précédentes de la série. Les seuils sont un choix de lecture, pas un résultat testé.
+- **Preuves en direct :** écart de la prévision et du niveau habituel, enchère par enchère. Le gain cumulé n'est tracé qu'à partir de 20 résultats par type.
+- **Corrigé :** un second lien vers la salle des ventes ouvrait la mauvaise enchère, le mode se perdait au rechargement, le mode Finance n'affichait plus les couleurs du signal.
+- **Droits :** les colonnes tirées de FRED et du sentiment de la Fed de San Francisco ne sont plus dans les téléchargements, le niveau du VIX n'est plus dans les taux du jour, et la mention demandée par FRED figure en bas de page.

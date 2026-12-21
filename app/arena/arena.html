@@ -26,17 +26,17 @@ n'est calculé ici, sauf l'animation. -->
   /* --- Barre du haut : le lot, l'horloge, l'étape, les commandes ------------------------ */
   .hud { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
     padding: 12px 14px; border-bottom: 1px solid var(--rule); }
-  .badge { font: 700 11px var(--pixel); letter-spacing: .08em; padding: 5px 8px 4px;
+  .badge { font: 700 12px var(--pixel); letter-spacing: .08em; padding: 5px 8px 4px;
     background: var(--brass); color: var(--paper); clip-path: var(--steps); }
   .badge.preview { background: var(--blue); }
   .lot { display: flex; flex-direction: column; min-width: 0; }
   .lot .name { font: 400 26px/1.05 var(--display); color: var(--ink); text-transform: uppercase;
     letter-spacing: .01em; white-space: nowrap; }
-  .lot .meta { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+  .lot .meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
   .clock { font: 500 21px var(--mono); color: var(--ink); }
-  .clock small { display: block; font: 400 10px var(--pixel); color: var(--muted);
+  .clock small { display: block; font: 400 12px var(--pixel); color: var(--muted);
     letter-spacing: .06em; text-transform: uppercase; }
-  .stage { font: 700 11px var(--pixel); letter-spacing: .06em; text-transform: uppercase;
+  .stage { font: 700 12px var(--pixel); letter-spacing: .06em; text-transform: uppercase;
     padding: 5px 9px 4px; background: var(--card-high); color: var(--ink-soft); }
   .stage.bidding { color: var(--up); }
   .stage.going { color: var(--brass); }
@@ -80,12 +80,12 @@ n'est calculé ici, sauf l'animation. -->
   .sold-stamp .price { display: inline-block; margin-top: 6px; font: 700 13px var(--mono);
     background: #0A0E16; color: var(--ink); padding: 5px 10px; clip-path: var(--steps); }
   .board { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  .label { font: 400 10px var(--pixel); color: var(--muted); letter-spacing: .06em;
+  .label { font: 400 12px var(--pixel); color: var(--muted); letter-spacing: .06em;
     text-transform: uppercase; }
   .cover { font: 500 46px var(--mono); line-height: 1; color: var(--ink);
     font-variant-numeric: tabular-nums; }
   .cover span { font-size: 22px; color: var(--muted); }
-  .sub { color: var(--ink-soft); font-size: 11.5px; }
+  .sub { color: var(--ink-soft); font-size: 12px; }
   .refs { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; font-size: 12px;
     border-top: 1px solid var(--rule); padding-top: 9px; color: var(--ink-soft); }
   .refs b { font: 500 12px var(--mono); color: var(--ink); text-align: right; }
@@ -103,7 +103,11 @@ n'est calculé ici, sauf l'animation. -->
   /* --- La jauge : couverture en cours, niveau habituel, prévision et sa fourchette ------- */
   .gauge { padding: 10px 14px 4px; border-top: 1px solid var(--rule); }
   .gauge svg { width: 100%; height: 64px; display: block; overflow: visible; }
-  .gauge text { font: 11px var(--mono); fill: var(--ink-soft); }
+  .gauge text { font: 12px var(--mono); fill: var(--ink-soft); }
+  .call { display: none; padding: 12px 14px; border-top: 1px solid var(--rule); text-align: center;
+    font: 400 30px/1.1 var(--display); text-transform: uppercase; }
+  .call.show { display: block; }
+  @media (max-width: 640px) { button { min-height: 44px; } .call { font-size: 23px; } }
   /* --- Le résultat, une fois l'adjudication adjugée ------------------------------------- */
   .result { display: grid; grid-template-columns: 1.1fr 1.3fr 1fr; border-top: 1px solid var(--rule);
     max-height: 0; overflow: hidden; transition: max-height .5s ease; }
@@ -123,7 +127,7 @@ n'est calculé ici, sauf l'animation. -->
   .who b { font: 500 12px var(--mono); color: var(--ink); text-align: right; }
   .who em { font: 12px var(--mono); color: var(--muted); font-style: normal; text-align: right; }
   .foot { padding: 9px 14px 11px; border-top: 1px solid var(--rule); color: var(--muted);
-    font-size: 11px; line-height: 1.6; border-left: 3px solid var(--brass); background: #0C1322; }
+    font-size: 12px; line-height: 1.6; border-left: 3px solid var(--brass); background: #0C1322; }
   .foot b { color: var(--ink-soft); }
   @media (max-width: 760px) {
     .main { grid-template-columns: 1fr; }
@@ -138,7 +142,7 @@ n'est calculé ici, sauf l'animation. -->
   }
   /* --- Mode Finance : terminal sobre, sans pixels ni personnages ------------------------ */
   .book { display: none; width: 100%; height: auto; }
-  .book text { font: 11px Inter, system-ui, sans-serif; fill: var(--ink-soft); }
+  .book text { font: 12px Inter, system-ui, sans-serif; fill: var(--ink-soft); }
   .book .num { font-family: var(--mono); }
   .book .halo { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
   @media (max-width: 559px) { .book text { font-size: 12.5px; } }
@@ -223,6 +227,8 @@ n'est calculé ici, sauf l'animation. -->
     <div class="label" id="gaugeLabel">Cover against the model</div>
     <svg id="gauge" viewBox="0 0 900 64"></svg>
   </div>
+
+  <div class="call" id="call" role="status"></div>
 
   <div class="result" id="result">
     <div id="resHammer"></div>
@@ -648,13 +654,13 @@ function drawGauge(cover, final) {
     // Les deux étiquettes s'écartent l'une de l'autre : celle de gauche finit à son repère,
     // celle de droite y commence.
     const usualLeft = DATA.model.btc == null || DATA.usual <= DATA.model.btc;
-    add('text', { x: gx(DATA.usual) + (usualLeft ? -4 : 4), y: 9, 'text-anchor': usualLeft ? 'end' : 'start', fill: '#EFE3C8' }, 'usual ' + x2(DATA.usual));
+    add('text', { x: gx(DATA.usual) + (usualLeft ? -4 : 4), y: 9, 'text-anchor': usualLeft ? 'end' : 'start', style: 'fill:#EFE3C8' }, 'usual ' + x2(DATA.usual));
   }
   if (DATA.model.btc != null) {
     const m = Math.round(gx(DATA.model.btc));
     add('path', { d: `M${m} 20 h1 v2 h2 v2 h2 v4 h-2 v2 h-2 v2 h-2 v-2 h-2 v-2 h-2 v-4 h2 v-2 h2 z`, fill: '#D9A441', stroke: '#0B1220' });
     const modelRight = DATA.usual == null || DATA.model.btc >= DATA.usual;
-    add('text', { x: m + (modelRight ? 4 : -4), y: 9, 'text-anchor': modelRight ? 'start' : 'end', fill: '#D9A441' }, 'model ' + x2(DATA.model.btc));
+    add('text', { x: m + (modelRight ? 4 : -4), y: 9, 'text-anchor': modelRight ? 'start' : 'end', style: 'fill:#D9A441' }, 'model ' + x2(DATA.model.btc));
   }
 }
 drawGauge(DATA.mode === 'replay' ? 0 : null, false);
@@ -704,7 +710,7 @@ function reset() {
   $('log').innerHTML = '<li class="empty">No bids yet.</li>';
   $('cover').innerHTML = '0.00<span>×</span>'; led.bids = 0; led.cover = 0;
   $('banner').classList.remove('show'); $('soldStamp').classList.remove('show');
-  $('result').classList.remove('show');
+  $('result').classList.remove('show'); $('call').className = 'call'; $('call').textContent = '';
   $('clock').textContent = clockText(300); drawGauge(0, false); redraw();
   bookBids = []; bookDraw(bookBids, false);
 }
@@ -795,6 +801,8 @@ function showResult() {
   $('resWho').innerHTML = who(DATA.actual);
   const call = m - DATA.usual, side = call >= 0 ? 'higher' : 'lower';
   const right = (call >= 0) === (vsUsual >= 0);
+  $('call').textContent = `The model called ${side}: ${right ? 'right' : 'wrong'}`;
+  $('call').className = 'call show ' + (right ? 'up' : 'down');
   $('resModel').innerHTML = `<div class="label">${FIN ? 'Pre-auction forecast' : 'The model, before the auction'}</div>`
     + `<div class="big" style="color:#D9A441">${x2(m)}</div>`
     + `<div class="line">Miss <b>${signed(err)}</b>; the result ${inside ? '<b class="up">fell inside</b>' : '<b class="down">fell outside</b>'} its 80% range (${$('refRange').textContent}).</div>`
@@ -807,7 +815,7 @@ function showPreview() {
     + `<div class="line">Likely between <b>${$('refRange').textContent.replace('–', '</b> and <b>')}</b> (80% of past results fell inside such ranges).</div>`;
   $('resWho').innerHTML = who(null);
   $('resModel').innerHTML = `<div class="label">Against the usual level</div><div class="big">${signed(call, 3)}</div>`
-    + `<div class="line">Forecast minus the average of the last 3 auctions (${x2(DATA.usual)}). CoverCast's signal: <b>${DATA.signal}</b> demand.</div>`;
+    + `<div class="line">Forecast minus the average of the last 3 auctions (${x2(DATA.usual)}). ${DATA.chance ? `<b>${DATA.chance}</b>.` : ''}</div>`;
   $('result').classList.add('show'); setTimeout(grow, 60);
 }
 if (DATA.mode === 'preview') { showPreview(); $('cover').textContent = '–'; $('coverLabel').textContent = 'Cover'; }

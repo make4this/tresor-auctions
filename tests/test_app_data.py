@@ -437,18 +437,10 @@ def test_market_snapshot_gives_the_last_close_and_its_change() -> None:
 
     snapshot = ad.market_snapshot(market).set_index("series")
 
-    assert list(snapshot.index) == ["yield_10y", "vix_close"]  # séries absentes ignorées
+    # Séries absentes ignorées ; le VIX, à diffusion restreinte, n'est pas affiché.
+    assert list(snapshot.index) == ["yield_10y"]
     assert snapshot.loc["yield_10y", "change"] == pytest.approx(5.0)  # en points de base
     assert snapshot.loc["yield_10y", "unit"] == "bp"
-    assert snapshot.loc["vix_close", "change"] == pytest.approx(0.6)  # en points
-    assert snapshot.loc["vix_close", "unit"] == "pts"
-
-
-def test_demand_counts() -> None:
-    table = pd.DataFrame({"signal": [ad.WEAK, ad.WEAK, ad.NORMAL, "–"]})
-
-    assert ad.demand_counts(table) == {ad.WEAK: 2, ad.NORMAL: 1, ad.STRONG: 0}
-    assert ad.demand_counts(pd.DataFrame()) == {ad.WEAK: 0, ad.NORMAL: 0, ad.STRONG: 0}
 
 
 def test_scorecard_reads_the_interval() -> None:

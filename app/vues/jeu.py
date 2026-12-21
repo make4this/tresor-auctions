@@ -111,6 +111,7 @@ def history_chart(row: pd.Series, answered: bool) -> go.Figure:
             hovertemplate=f"Result {en(row['actual'], 2)}<extra></extra>",
         )  # fmt: skip
     figure.update_yaxes(title="Bid-to-cover", tickformat=".2f")
+    figure.update_xaxes(nticks=5, tickangle=0)
     figure.update_layout(showlegend=True)
     return figure
 
@@ -132,24 +133,13 @@ if step >= len(rounds):
         for (_, row), result in zip(rounds.iterrows(), results, strict=True)
     ]
     st.markdown(
-        ui.panel(
-            escape(summary["verdict"]),
-            ui.stats(
-                [
-                    (f"{summary['you']} / {summary['played']}", "your right calls"),
-                    (f"{summary['model']} / {summary['played']}", "the model's right calls"),
-                    (
-                        f"{en(hit_rate * 100, 0)}%",
-                        "the model's hit rate over all 2014-2026 notes and bonds (a coin flip"
-                        " gets 50%)",
-                    ),
-                ],
-                three=True,
-            )
-            + ui.table(["Auction", "Date", "Usual", "Result", "You", "Model"], rows, right={2, 3}),
-            "Over ten auctions, luck matters as much as skill: the model's edge shows over"
-            " hundreds of auctions.",
-        ),
+        f'<div class="tr-hero tr-with-sprite">{pixels.auctioneer(4)}'
+        f'<div class="tr-kicker">{escape(game["name"])}</div>'
+        f'<div class="tr-when">{escape(summary["verdict"])}</div>'
+        f'<div class="tr-score">{summary["you"]} / {summary["played"]}</div>'
+        f'<div class="tr-line">your right calls. The model: <b>{summary["model"]} /'
+        f" {summary['played']}</b>. Over all 2014-2026 notes and bonds it gets"
+        f" <b>{en(hit_rate * 100, 0)}%</b> right, a coin flip 50%.</div></div>",
         unsafe_allow_html=True,
     )
     st.markdown('<div class="tr-sub">Share your score</div>', unsafe_allow_html=True)
@@ -157,6 +147,14 @@ if step >= len(rounds):
     if st.button("Play a practice game", icon=":material/replay:", type="primary"):
         new_game()
         st.rerun()
+    st.markdown(
+        ui.panel(
+            "Your ten calls",
+            ui.table(["Auction", "Date", "Usual", "Result", "You", "Model"], rows, right={2, 3}),
+            "Over ten auctions, luck matters as much as skill.",
+        ),
+        unsafe_allow_html=True,
+    )
     ui.next_step(
         "vues/fiabilite.py",
         "Does it work?",
@@ -199,17 +197,25 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+with ui.box("game_chart", f"Recent {title.split(' (')[0]} auctions"):
+    ui.chart(history_chart(row, answered), height=280)
+
 if not answered:
     st.markdown(
-        f'<p class="tr-intro">Will the bid-to-cover come in <b>higher</b> or <b>lower</b> than'
-        f" <b>{en(row['mean3'], 2)}</b>?</p>",
+        f'<div class="tr-question">Will the bid-to-cover land higher or lower than'
+        f" {en(row['mean3'], 2)}?</div>",
         unsafe_allow_html=True,
     )
-    higher, lower = st.columns(2)
+    with st.container(key="game_answer"):
+        higher, lower = st.columns(2)
     picked = None
-    if higher.button("Higher", icon=":material/arrow_upward:", type="primary", width="stretch"):
+    if higher.button(
+        "Higher", icon=":material/arrow_upward:", type="primary", width="stretch", key="call_up"
+    ):
         picked = ad.UP
-    if lower.button("Lower", icon=":material/arrow_downward:", type="primary", width="stretch"):
+    if lower.button(
+        "Lower", icon=":material/arrow_downward:", type="primary", width="stretch", key="call_down"
+    ):
         picked = ad.DOWN
     if picked is not None:
         results.append(ad.game_round(picked, row))
@@ -217,10 +223,11 @@ if not answered:
 else:
     result = results[step]
     side = "above" if result["truth"] == ad.UP else "below"
+    stamp = "You beat the model" if not result["model_right"] else "Right!"
     headline = (
-        '<span class="tr-up"><b>Right!</b></span>'
+        f'<div class="tr-verdict tr-up">{stamp}</div>'
         if result["you_right"]
-        else '<span class="tr-down"><b>Wrong.</b></span>'
+        else '<div class="tr-verdict tr-down">Wrong</div>'
     )
     model_line = (
         f"The model said <b>{WORDS[result['model']]}</b> (forecast"
@@ -229,8 +236,8 @@ else:
     st.markdown(
         ui.panel(
             "The answer",
-            f'<p class="tr-intro">{headline} The auction drew <b>{en(row["actual"], 2)}</b>,'
-            f" {side} its usual level of {en(row['mean3'], 2)}. {model_line}</p>",
+            f'<div class="tr-body">{headline}<p>The auction drew <b>{en(row["actual"], 2)}</b>,'
+            f" {side} its usual level of {en(row['mean3'], 2)}. {model_line}</p></div>",
         ),
         unsafe_allow_html=True,
     )
@@ -243,9 +250,6 @@ else:
     ):
         game["step"] += 1
         st.rerun()
-
-with ui.box("game_chart", f"Recent {title.split(' (')[0]} auctions"):
-    ui.chart(history_chart(row, answered), height=280)
 
 if st.button("Start over", icon=":material/replay:", type="tertiary"):
     new_game()

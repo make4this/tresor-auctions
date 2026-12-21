@@ -68,6 +68,75 @@ def chance(below: float) -> tuple[str, str, str]:
     return side, f"{tenths} in 10", words
 
 
+ARROWS = {"weak": "▼ ", "strong": "▲ "}  # la couleur seule ne suffit pas à tout le monde
+
+
+def chance_text(below: float) -> str:
+    """« ▼ 8 in 10 fewer », en couleur, pour une case de tableau."""
+    side, number, words = chance(below)
+    if side in ("", "even"):
+        return "–" if not side else '<span class="tr-flat">coin toss</span>'
+    css = "tr-down" if side == "weak" else "tr-up"
+    return f'<span class="{css}">{ARROWS[side]}{number} {words.split()[0]}</span>'
+
+
+def outlook(chances: pd.Series) -> str:
+    """« Next 12 auctions: 5 lean to fewer bids, 4 to more, 3 too close to call. »"""
+    sides = [chance(value)[0] for value in chances]
+    fewer, more = sides.count("weak"), sides.count("strong")
+    close = len(sides) - fewer - more
+    return (
+        f"Next {len(sides)} auctions: {fewer} lean to fewer bids, {more} to more,"
+        f" {close} too close to call."
+    )
+
+
+def surprise(error: float, past: pd.Series) -> str:
+    """Un écart rare se dit : « Bigger miss than 9 in 10 before » ; sinon, rien."""
+    if len(past) < 20 or pd.isna(error):
+        return ""
+    share = float((past < abs(error)).mean())
+    return f"A bigger miss than {share * 100:.0f}% of past ones." if share >= 0.8 else ""
+
+
+def results(latest: pd.DataFrame, past: pd.DataFrame, tags: dict[str, str]) -> str:
+    """Les derniers résultats, un bloc chacun. `latest` : lignes de app_data.live_results,
+    avec `grade` ; `past` : erreurs passées (intervals.errors) ; `tags` : note -> pastille."""
+    blocks = []
+    for item in latest.itertuples():
+        kind, _ = RESULT_WORDS[ad.closer(item.error, item.bench_error, 2)]
+        verdict = {
+            "win": "✓ Forecast closer than usual",
+            "loss": "✗ Usual level was closer",
+            "tie": "= Tie with the usual level",
+        }[kind]
+        label = ad.MATURITY_LABELS.get(item.maturity_bucket, item.maturity_bucket)
+        note = surprise(item.error, past.loc[past["family"] == item.family, "error"])
+        day = pd.Timestamp(item.auction_date)
+        blocks.append(
+            f'<div class="tr-result"><div class="tr-result-head"><div><b>{escape(label)}</b>'
+            f"<small>{day:%a}, {day:%b} {day.day}</small></div>{tags.get(item.grade, '')}</div>"
+            f'<div class="tr-result-value">{en(item.actual, 2)}</div>'
+            f"<div>Forecast <b>{en(item.pred, 2)}</b> · Usual"
+            f" <b>{en(item.bench_mean3, 2)}</b></div>"
+            f'<div class="tr-result-{kind}">{verdict}</div>'
+            + (f"<small>{note}</small>" if note else "")
+            + "</div>"
+        )
+    return f'<div class="tr-results">{"".join(blocks)}</div>'
+
+
+def live_score(live: pd.DataFrame) -> str:
+    """Score en direct depuis le début : forecast 20, usual 17, ties 3."""
+    counts = [ad.closer(e, b, 2) for e, b in zip(live["error"], live["bench_error"], strict=True)]
+    first = pd.Timestamp(live["auction_date"].min())
+    return (
+        f"All {len(live)} live results since {first:%B %Y}: forecast closer"
+        f" <b>{counts.count(ad.FORECAST)}</b> times, usual level"
+        f" <b>{counts.count(ad.LAST3)}</b>, ties <b>{counts.count(ad.TIE)}</b>."
+    )
+
+
 def row(auction: pd.Series, past: Sequence[float], effects: pd.Series | None,
         today: pd.Timestamp) -> str:  # fmt: skip
     """Une enchère : la ligne, et le détail qu'un clic ouvre."""
@@ -95,7 +164,8 @@ def row(auction: pd.Series, past: Sequence[float], effects: pd.Series | None,
         f"<small>{escape(when(auction['auction_date'], today))}<i> · {escape(size)}</i></small>"
         "</span>"
         f"{sparkline(past, auction['bench_mean3_btc'], auction['pred_btc'])}"
-        f'<span class="tr-lot-chance"><b>{number}</b><small>{words}</small></span>'
+        f'<span class="tr-lot-chance"><b>{number}</b>'
+        f"<small>{ARROWS.get(side, '')}{words}</small></span>"
         f'</summary><div class="tr-lot-more">{detail}</div></details>'
     )
 
@@ -124,7 +194,9 @@ def form(live: pd.DataFrame) -> str:
         kind, words = RESULT_WORDS[verdict]
         wins += verdict == ad.FORECAST
         label = f"{item.auction_date:%b} {item.auction_date.day}: {words}"
-        marks.append(f'<span class="tr-form-{kind}" title="{label}" aria-label="{label}"></span>')
+        marks.append(
+            f'<span class="tr-form-{kind}" title="{label}" role="img" aria-label="{label}"></span>'
+        )
     return (
         f'<div class="tr-form"><div class="tr-form-marks">{"".join(marks)}</div>'
         f"<div>Closer than the usual level in <b>{wins} of the last {len(recent)}</b></div></div>"
@@ -179,6 +251,90 @@ def css(t: ModuleType | object, navigation: str) -> str:
 .st-key-topnav [data-testid="stPageLink"] a {{ gap: 0; }}
 .st-key-topbar.st-key-topbar {{ border-bottom: 0 !important; margin-bottom: 0; padding-bottom: 0; }}
 .tr-welcome, .st-key-topnav + * {{ margin-top: 0.4rem; }}
+/* Derniers résultats : un bloc par adjudication, la note de demande en haut à droite. */
+.tr-results {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }}
+.tr-result {{ padding: 0.5rem 1rem 0.9rem 1rem; color: {t.INK_SOFT}; font-size: 0.86rem;
+  line-height: 1.5; }}
+.tr-result + .tr-result {{ border-left: 1px solid {t.RULE}; }}
+.tr-result b {{ color: {t.INK}; font-variant-numeric: tabular-nums; }}
+.tr-result small {{ display: block; color: {t.INK_SOFT}; font-size: 0.8rem; }}
+.tr-result-head {{ display: flex; justify-content: space-between; align-items: flex-start; }}
+.tr-result-head b {{ font-size: 1.02rem; }}
+.tr-result-value {{ font-size: 2rem; font-weight: 600; line-height: 1.25; color: {t.INK};
+  font-variant-numeric: tabular-nums; }}
+.stApp .tr-result-win {{ color: {t.UP}; }} .stApp .tr-result-loss {{ color: {t.ALERT}; }}
+.tr-grade {{ display: inline-grid; place-items: center; min-width: 1.9rem; height: 1.9rem;
+  font-weight: 700; font-size: 1rem; border: 2px solid currentColor; line-height: 1; }}
+td .tr-grade {{ min-width: 1.5rem; height: 1.5rem; font-size: 0.82rem; }}
+.stApp .tr-grade-a, .stApp .tr-grade-b {{ color: {t.UP}; }}
+.stApp .tr-grade-c {{ color: {t.INK_SOFT}; }}
+.stApp .tr-grade-d, .stApp .tr-grade-f {{ color: {t.ALERT}; }}
+/* Accueil : la question en grand, une phrase d'explication. */
+.tr-lead {{ margin: 0.2rem 0 1.1rem 0; }}
+.stApp .tr-lead h1 {{ font-size: 2.1rem !important; line-height: 1.12 !important;
+  margin: 0 0 0.35rem 0; padding: 0 !important; }}
+.tr-lead p {{ margin: 0; color: {t.INK_SOFT}; font-size: 0.95rem !important; }}
+/* En-tête et largeurs intermédiaires : le bouton de droite n'est jamais coupé. */
+@media (min-width: 641px) {{
+  .st-key-topbar [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; }}
+  .st-key-topbar [data-testid="stColumn"]:first-child {{ flex: 1 1 0 !important;
+    min-width: 0 !important; }}
+  .st-key-topbar [data-testid="stColumn"]:last-child {{ flex: 0 0 auto !important;
+    width: auto !important; min-width: 11rem !important; }}
+}}
+@media (max-width: 1100px) {{
+  .st-key-home_grid [data-testid="stHorizontalBlock"]:has(.st-key-panel_gaps) {{
+    flex-wrap: wrap; }}
+  .st-key-home_grid [data-testid="stHorizontalBlock"]:has(.st-key-panel_gaps)
+    > [data-testid="stColumn"] {{ flex: 1 1 100% !important; min-width: 100% !important; }}
+}}
+[class*="st-key-panel"] .tr-small {{ padding-bottom: 0.6rem; }}
+table.tr-table th, table.tr-table td {{ border-left: 0 !important; border-right: 0 !important; }}
+/* Nombres et leurs en-têtes alignés à droite ensemble. */
+table.tr-table th.tr-right {{ text-align: right !important; }}
+/* Repère visible au clavier. */
+.stApp a:focus-visible, .stApp summary:focus-visible, .stApp button:focus-visible {{
+  outline: 2px solid {t.PRIMARY} !important; outline-offset: 2px; }}
+/* Bas de page. */
+.tr-footer {{ border-top: 1px solid {t.RULE}; margin-top: 1.6rem; padding: 1rem 0 0.4rem 0; }}
+.tr-footer p {{ color: {t.MUTED}; font-size: 0.78rem !important; line-height: 1.5;
+  margin: 0 0 0.25rem 0; }}
+.tr-footer a {{ color: inherit; text-decoration: underline; }}
+.tr-scene-svg.tr-narrow {{ display: none; }}
+@media (max-width: 900px) {{
+  .st-key-topnav.st-key-topnav {{ gap: 0.1rem !important; }}
+  .st-key-topnav [data-testid="stPageLink"] a p {{ letter-spacing: 0.02em; }}
+  .tr-scene {{ grid-template-columns: 1fr; padding: 1rem 0; }}
+  .tr-scene-svg.tr-wide {{ display: none; }}
+  .tr-scene-svg.tr-narrow {{ display: block; max-height: 320px; }}
+  .tr-narrow .st-tick, .tr-narrow .st-small {{ font-size: 15px !important; }}
+  .tr-narrow .st-label {{ font-size: 17px !important; }}
+}}
+@media (max-width: 640px) {{
+  .block-container {{ padding: 0.6rem 1rem 3rem 1rem !important; }}
+  .st-key-stylebar.st-key-stylebar {{ margin: 0 !important; }}
+  .tr-topline .tr-meta {{ font-size: 0.75rem !important; text-transform: none !important;
+    letter-spacing: 0 !important; }}
+  .stApp .tr-lead h1 {{ font-size: 1.45rem !important; }}
+  .tr-lead {{ margin-bottom: 0.7rem; }}
+  .tr-hero .tr-foot {{ display: none; }}
+  .tr-result + .tr-result {{ border-left: 0; border-top: 1px solid {t.RULE}; }}
+  table.tr-table th {{ white-space: normal !important; font-size: 0.72rem !important;
+    letter-spacing: 0 !important; }}
+  table.tr-table td, table.tr-table th {{ padding: 0.45rem 0.35rem !important; }}
+  table.tr-table td {{ font-size: 0.8rem !important; }}
+  /* Cibles assez grandes pour le doigt. */
+  .stApp [data-variant="segmented_control"], .stApp [data-variant="pills"],
+  .stApp [data-testid="stPageLink"] a, .stApp [data-testid="stExpander"] summary,
+  .stApp [data-testid="stMain"] button {{ min-height: 44px; }}
+  /* Jeu : les deux réponses restent sous le pouce, côte à côte. */
+  [data-testid="stLayoutWrapper"]:has(> .st-key-game_answer) {{ position: sticky; bottom: 0;
+    z-index: 80; }}
+  .st-key-game_answer {{ background: {navigation}; padding: 0.5rem 0; }}
+  .st-key-game_answer [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important;
+    gap: 0.6rem; }}
+  .st-key-game_answer [data-testid="stColumn"] {{ min-width: 0 !important; }}
+}}
 @media (max-width: 640px) {{
   /* Téléphone : cinq onglets au plus, icône et nom, sur une seule ligne. « Data » reste
      accessible à la fin de « How it works ». */
@@ -199,7 +355,7 @@ def css(t: ModuleType | object, navigation: str) -> str:
     text-transform: none !important; }}
   .st-key-topnav [data-testid="stPageLink"] a > * {{ height: auto !important;
     flex: 0 0 auto !important; line-height: 1 !important; overflow: visible !important; }}
-  .st-key-topnav [data-testid="stPageLink"] a p {{ font-size: 0.64rem !important;
+  .st-key-topnav [data-testid="stPageLink"] a p {{ font-size: 0.72rem !important;
     letter-spacing: 0 !important; text-transform: none !important; line-height: 1.15;
     text-align: center; white-space: normal !important; }}
   .st-key-topnav > [data-testid="stLayoutWrapper"]:has([class*="_donnees"]),

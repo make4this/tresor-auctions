@@ -74,7 +74,7 @@ def family_panel(live: pd.DataFrame) -> str:
         if row.auctions < 20
     ]
     return ui.panel(
-        "Bills and bonds apart",
+        "Live results by type",
         ui.table(
             ["Securities", "Forecast closer", "Usual closer", "Ties", "Errors avoided"],
             lines,
@@ -84,9 +84,80 @@ def family_panel(live: pd.DataFrame) -> str:
         [
             "<b>Closer</b>: which of the two landed nearer the result, on the errors as shown"
             " (2 decimals); equal errors are a tie.",
-            "<b>Errors avoided</b>: how much smaller the forecast's squared errors are.",
+            "<b>Errors avoided</b>: how much smaller the forecast's squared errors are than the"
+            " usual level's.",
         ],
     )
+
+
+LAST = 15  # résultats montrés dans le graphique des écarts
+ENOUGH = 20  # résultats nécessaires pour tracer un gain cumulé
+
+
+def error_chart(rows: pd.DataFrame, decimals: int) -> go.Figure:
+    """Écart absolu au résultat, de la prévision et du niveau habituel, enchère par enchère."""
+    figure = go.Figure()
+    places = list(range(len(rows)))
+    mine, usual = rows["error"].abs() * scale, rows["bench_error"].abs() * scale
+    colours = {ad.FORECAST: ui.UP, ad.LAST3: ui.ALERT, ad.TIE: ui.MUTED}
+    verdicts = [ad.closer(a, b, decimals) for a, b in zip(mine, usual, strict=True)]
+    for verdict, colour in colours.items():  # une seule courbe par couleur, avec des coupures
+        xs, ys = [], []
+        for y, a, b, kind in zip(places, mine, usual, verdicts, strict=True):
+            if kind == verdict:
+                xs += [a, b, None]
+                ys += [y, y, None]
+        if xs:
+            figure.add_scatter(x=xs, y=ys, mode="lines", showlegend=False, hoverinfo="skip",
+                               line={"color": colour, "width": 3})  # fmt: skip
+    for values, name, symbol, colour in (
+        (usual, "Usual level", "circle", ui.MUTED),
+        (mine, "Forecast", "diamond", ui.SERIES[0]),
+    ):
+        figure.add_scatter(
+            x=values, y=places, mode="markers", name=name,
+            marker={"symbol": symbol, "size": 11, "color": colour,
+                    "line": {"color": ui.CARD, "width": 1.5}},
+            hovertemplate=f"{name} off by %{{x:.{decimals}f}}<extra></extra>",
+        )  # fmt: skip
+    labels = [
+        f"{day:%b} {day.day}  <b>{escape(ad.MATURITY_LABELS.get(bucket, bucket))}</b>"
+        for day, bucket in zip(rows["auction_date"], rows["maturity_bucket"], strict=True)
+    ]
+    figure.update_yaxes(tickvals=places, ticktext=labels, zeroline=False)
+    figure.update_xaxes(title=f"Distance from the result{unit}", rangemode="tozero")
+    figure.update_layout(showlegend=True)
+    return figure
+
+
+def gain_curves(live: pd.DataFrame) -> tuple[dict[str, pd.Series], list[str]]:
+    """Gain cumulé par famille, une valeur par date ; et les familles trop peu fournies."""
+    curves, few = {}, []
+    for family, label in ad.FAMILY_LABELS.items():
+        part = live[live["family"] == family]
+        if len(part) < ENOUGH:
+            few.append(f"{label}, {len(part)} auctions so far")
+            continue
+        usual = part["bench_error"] ** 2
+        saved = (usual - part["error"] ** 2).groupby(part["auction_date"]).sum().cumsum()
+        curves[family] = saved / usual.sum() * 100
+    return curves, few
+
+
+def gain_chart(curves: dict[str, pd.Series]) -> go.Figure:
+    figure = go.Figure()
+    for family, colour in zip(ad.FAMILY_LABELS, ui.SERIES, strict=False):
+        if family in curves:
+            figure.add_scatter(
+                x=curves[family].index, y=curves[family], mode="lines+markers",
+                name=ad.FAMILY_LABELS[family], line={"color": colour, "width": 2, "shape": "hv"},
+                hovertemplate="%{x|%b %d}: %{y:.0f}%<extra></extra>",
+            )  # fmt: skip
+    figure.add_hline(y=0, line={"color": ui.MUTED, "width": 1})
+    figure.update_yaxes(ticksuffix="%")
+    figure.update_xaxes(nticks=5, tickangle=0)
+    figure.update_layout(showlegend=True)
+    return figure
 
 
 CLOSER_TAGS = {
@@ -116,61 +187,42 @@ if done.empty:
 else:
     if target == "btc":
         st.markdown(family_panel(done), unsafe_allow_html=True)
+    decimals = 2 if target == "btc" else 1  # précision affichée (parts en %, tail en bp)
     left, right = st.columns(2)
     with (
         left,
         ui.box(
-            "live_scatter",
-            "Forecast versus actual",
+            "live_errors",
+            f"Who landed closer, last {min(len(done), LAST)} results",
             [
-                "Each point is one auction: forecast across, actual result up.",
-                "On the dotted diagonal the forecast was exact; the closer, the better.",
-                "<b>Blue dots</b>: 5-model average. <b>Orange diamonds</b>: last-3 average.",
+                "One line per auction, newest on top: how far each number was from the published"
+                " result. Closer to 0 is better.",
+                "<b>Diamond</b>: the forecast. <b>Circle</b>: the usual level.",
+                "<b>Green line</b>: the forecast was closer. <b>Red</b>: the usual level.",
             ],
         ),
     ):
-        figure = go.Figure()
-        low = min(done["actual"].min(), done["pred"].min(), done["bench_mean3"].min()) * scale
-        high = max(done["actual"].max(), done["pred"].max(), done["bench_mean3"].max()) * scale
-        figure.add_scatter(x=[low, high], y=[low, high], mode="lines", name="Perfect forecast",
-                           line={"color": ui.MUTED, "dash": "dot", "width": 1})  # fmt: skip
-        figure.add_scatter(
-            x=done["pred"] * scale, y=done["actual"] * scale, mode="markers",
-            name="5-model average", marker={"color": ui.SERIES[0], "size": 9},
-            text=[ui.date_en(day) for day in done["auction_date"]],
-            hovertemplate="%{text}<br>forecast %{x:.2f}<br>actual %{y:.2f}<extra></extra>",
-        )  # fmt: skip
-        figure.add_scatter(
-            x=done["bench_mean3"] * scale, y=done["actual"] * scale, mode="markers",
-            name="Last-3 average",
-            marker={"color": ui.SERIES[1], "size": 8, "symbol": "diamond"},
-            hovertemplate="last-3 average %{x:.2f}<br>actual %{y:.2f}<extra></extra>",
-        )  # fmt: skip
-        figure.update_xaxes(title=f"Forecast{unit}")
-        figure.update_yaxes(title=f"Actual{unit}")
-        ui.chart(figure, height=360)
+        ui.chart(error_chart(done.tail(LAST), decimals), height=460)
     with (
         right,
         ui.box(
             "live_gain",
-            "Cumulative gain versus the last-3 average",
+            "Errors avoided since the start",
             [
                 "Running total of how much smaller the forecast's squared errors are than those of"
-                " the last-3 average, as a share of the latter.",
-                "Above 0, the forecast does better so far; the last point is the live R².",
+                " the usual level, as a share of the latter.",
+                "Above 0, the forecast does better so far.",
+                f"A line appears once a type has {ENOUGH} results: fewer say little.",
             ],
         ),
     ):
-        figure = go.Figure()
-        figure.add_scatter(x=done["auction_date"], y=done["gain"] * 100, mode="lines+markers",
-                           name="Cumulative gain",
-                           line={"color": ui.SERIES[0], "width": 2})  # fmt: skip
-        figure.update_layout(showlegend=False)
-        figure.update_yaxes(ticksuffix="%")
-        ui.chart(figure, height=360)
+        curves, few = gain_curves(done)
+        if curves:
+            ui.chart(gain_chart(curves), height=430)
+        if few:
+            ui.small(escape(f"{'; '.join(few)}: too few to chart."))
 
-    newest = done.iloc[::-1]  # les plus récentes d'abord
-    decimals = 2 if target == "btc" else 1  # précision affichée (parts en %, tail en bp)
+    newest = ui.with_grades(done.iloc[::-1])  # les plus récentes d'abord
     winners = [
         ad.closer(e * scale, b * scale, decimals)
         for e, b in zip(newest["error"], newest["bench_error"], strict=True)
@@ -185,6 +237,7 @@ else:
             shown(row.error, sign=True),
             shown(row.bench_error, sign=True),
             CLOSER_TAGS[winner],
+            ui.grade_tag(row.grade),
         ]
         for row, winner in zip(newest.itertuples(), winners, strict=True)
     ]
@@ -202,6 +255,7 @@ else:
                     "Forecast error",
                     "Usual error",
                     "Closer",
+                    "Demand grade",
                 ],
                 rows,
                 right={2, 3, 4, 5, 6},
@@ -212,6 +266,7 @@ else:
             [
                 "<b>Error</b> = actual − forecast (or actual − last-3 average).",
                 "<b>Closer</b>: which of the two landed nearer the published result.",
+                ui.GRADE_GUIDE,
             ],
         ),
         unsafe_allow_html=True,

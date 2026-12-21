@@ -1,5 +1,7 @@
 # CoverCast (tresor-auctions)
 
+Demand forecasts for US Treasury auctions, frozen before each sale and scored against the published result.
+
 *CoverCast* : prévision de la demande aux enchères du Trésor américain. Le nom vient de *bid-to-**cover*** (la mesure principale) et de *fore**cast*** (prévision). Site : https://tresor-auctions.streamlit.app
 
 **Peut-on prévoir la qualité d'une adjudication du Trésor américain avant qu'elle ait lieu, avec uniquement des données publiques mises à jour automatiquement ?**
@@ -43,6 +45,8 @@ Les 11 phases du plan sont faites : collecte, nettoyage, variables point-in-time
 | `src/tresor/rules.py` | deuxième règle simple à battre (moyenne pondérée) et correction des mesures mal prévues |
 | `src/tresor/cards.py` | accueil : liste des enchères avec mini-courbe et chance, série des derniers résultats, menu collé en haut |
 | `src/tresor/drivers.py` | « Why this forecast? » : du niveau habituel à la prévision, effet par effet |
+| `src/tresor/grades.py` | note de demande A à F d'une enchère passée, contre les précédentes de sa série |
+| `src/tresor/exports.py` | calendrier .ics et fiche de la semaine à imprimer |
 | `src/tresor/story.py` | « How it works » en cinq scènes, sur la dernière enchère de notes ou bonds |
 | `src/tresor/pixels.py` | pixel art du site (personnages, objets, police 3 × 5), dessiné pixel par pixel : une seule source pour la salle des ventes et les pages |
 | `src/tresor/journal_theme.py` | style du mode « Finance » (clair, sobre, compact) et la traduction des couleurs sombres pour les graphiques et la salle des ventes |

@@ -20,7 +20,7 @@ from fresh_project import load_fresh  # noqa: E402
 # Après une mise à jour du dépôt, le code de src/ est relu s'il a changé (voir fresh_project).
 load_fresh("tresor", SOURCE)
 
-from tresor.app_ui import page_style, top_bar  # noqa: E402
+from tresor.app_ui import footer, page_style, restore_mode, run_page, top_bar  # noqa: E402
 
 st.set_page_config(page_title="CoverCast · US Treasury auctions", page_icon="📈", layout="wide")
 
@@ -40,6 +40,10 @@ PAGES = [
 
 # Les onglets sont dessinés dans le bandeau du site (app_ui.top_bar), pas par Streamlit.
 page = st.navigation(PAGES, position="hidden")
+restore_mode()
 page_style()
 top_bar(PAGES, page)
-page.run()
+try:
+    run_page(page)
+finally:  # même quand une page s'arrête en route (fin de partie du jeu)
+    footer()

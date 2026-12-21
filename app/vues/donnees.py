@@ -14,13 +14,13 @@ from tresor.formats import en
 
 ui.page_header(
     "Data",
-    "Everything behind the site, free to download, rebuilt every weekday evening.",
+    "Free CSV downloads, rebuilt every weekday evening.",
 )
 
 # --- Les sources sont-elles à jour ? Une ligne par source, en couleur -------------------------
 quality_report = ui.json_file("data_quality.json")
 quality = ad.quality_table(quality_report)
-colours = {"vert": ui.UP, "orange": ui.WARN, "rouge": ui.ALERT}
+colours = ui.status_colours()
 words = {"vert": "up to date", "orange": "to check", "rouge": "problem"}
 source_rows = [
     [
@@ -125,7 +125,7 @@ for key, title, name, folder, filename, meanings, text in DATASETS:
                 unsafe_allow_html=True,
             )
 
-restricted = ", ".join(sorted({f"{p}" for p in ad.RESTRICTED_COLUMNS.values()}))
+restricted = ", ".join(sorted(set(ad.RESTRICTED_COLUMNS.values())))
 st.markdown(
     ui.panel(
         "Sources and reuse",
@@ -134,10 +134,11 @@ st.markdown(
         " Treasury.gov, FRED (St. Louis Fed), New York Fed (including the ACM term premium), CFTC,"
         " Cboe, Bundesbank, Japan Ministry of Finance; investor class allotments from the"
         " Treasury.</li>"
-        f"<li>Columns based on data from {escape(restricted)} (the VIX, the VXTLT and the"
-        " Baa credit spread) are used by the models but left out of the downloads, because"
-        " their providers"
-        " restrict redistribution.</li>"
+        f"<li>Columns built on data from {escape(restricted)} are used by the models but left out"
+        " of the downloads, because their providers restrict redistribution.</li>"
+        "<li>News indices tested: Economic Policy Uncertainty (Baker, Bloom and Davis),"
+        " Geopolitical Risk (Caldara and Iacoviello), Daily News Sentiment (San Francisco Fed)."
+        "</li>"
         "<li>Dates are New York dates; amounts are in dollars, rates in %, the tail in basis"
         " points.</li></ul></div>",
     ),

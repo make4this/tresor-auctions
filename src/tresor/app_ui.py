@@ -5,18 +5,21 @@ from __future__ import annotations
 import base64
 import contextvars
 import json
+import logging
+import re
 import runpy
 import sys
 from html import escape
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
 from tresor import app_data as ad
-from tresor import arena, cards, live, pixels
+from tresor import arena, cards, exports, grades, live, pixels
 from tresor import intervals as iv
 from tresor import journal_theme as jt
 from tresor.config import CLEAN_DIR, GITHUB_REPOSITORY, NEW_YORK_TZ, OUTPUT_DIR, SIGNAL_THRESHOLD
@@ -39,7 +42,7 @@ PRIMARY = "#D9A441"  # accent : laiton
 BRASS_SOFT = "rgba(217, 164, 65, 0.55)"
 NAVY = INK  # ancien nom, gardé pour les graphiques (lignes de référence)
 ALERT = "#E0675C"  # rouge éteint
-RED = "#B4544B"  # rouge brique : boutons d'action, comme un jeu vidéo
+RED = "#A0443C"  # rouge brique : boutons d'action, comme un jeu vidéo
 UP = "#34C48B"  # vert émeraude
 WARN = "#E0A646"
 SERIES = ("#4F9BE8", "#E3A04F", "#A58BF0", "#3CC5A8")
@@ -74,6 +77,35 @@ def site_mode() -> str:
     return mode if mode in MODES else GAME
 
 
+MODE_PARAM = "mode"  # ?mode=finance : le mode survit au rechargement et se partage par un lien
+
+
+def restore_mode() -> None:
+    """Au premier affichage, reprend le mode écrit dans l'adresse."""
+    if MODE_KEY not in st.session_state and st.query_params.get(MODE_PARAM) == FINANCE:
+        st.session_state[MODE_KEY] = FINANCE
+
+
+def link_params(**extra: str) -> dict[str, str]:
+    """Paramètres d'un lien interne : le mode, puis ceux de la page visée."""
+    return ({MODE_PARAM: FINANCE} if site_mode() == FINANCE else {}) | extra
+
+
+def _remember_mode() -> None:
+    """Garde l'adresse en accord avec le mode affiché."""
+    shown = st.query_params.get(MODE_PARAM)
+    if site_mode() == FINANCE and shown != FINANCE:
+        st.query_params[MODE_PARAM] = FINANCE
+    elif site_mode() == GAME and shown is not None:
+        del st.query_params[MODE_PARAM]
+
+
+def status_colours() -> dict[str, str]:
+    """Couleurs des états des sources, dans la palette du mode affiché."""
+    theme = jt if site_mode() == FINANCE else sys.modules[__name__]
+    return {"vert": theme.UP, "orange": theme.WARN, "rouge": theme.ALERT}
+
+
 def words(game: str, finance: str) -> str:
     """Le texte du mode en cours : celui du jeu, ou la version courte et sobre du mode Finance."""
     return finance if site_mode() == FINANCE else game
@@ -96,6 +128,7 @@ NAV_ICONS = {
     "Data": ":material/database:",
 }
 FINANCE_INTROS = {
+    "Data": "CSV downloads, rebuilt every weekday evening.",
     "Auction Arena": "Replay an auction against its forecast. Totals are actual; bid timing is"
     " illustrative.",
 }
@@ -126,8 +159,9 @@ def _version(path: Path) -> tuple[int, int]:
 
 
 def parquet(name: str, folder: str = "output") -> pd.DataFrame:
-    """Table de data/output (ou data/clean)."""
-    path = (OUTPUT_DIR if folder == "output" else CLEAN_DIR) / name
+    """Table de data/output (ou data/clean, data/raw)."""
+    folders = {"output": OUTPUT_DIR, "clean": CLEAN_DIR, "raw": CLEAN_DIR.parent / "raw"}
+    path = folders[folder] / name
     return _read_parquet(str(path), _version(path))
 
 
@@ -199,6 +233,54 @@ def arena_lots() -> pd.DataFrame:
     return _arena_lots(tuple(map(str, paths)), tuple(_version(path) for path in paths))
 
 
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def _live_ranges(paths: tuple[str, str], versions: tuple) -> pd.DataFrame:
+    tracking, backtest = (pd.read_parquet(path) for path in paths)
+    return ad.live_ranges(tracking, backtest)
+
+
+def live_ranges() -> pd.DataFrame:
+    """Résultats en direct avec leur fourchette (app_data.live_ranges), en cache."""
+    paths = (OUTPUT_DIR / live.TRACKING_FILE, OUTPUT_DIR / "backtest_predictions.parquet")
+    return _live_ranges(tuple(map(str, paths)), tuple(_version(path) for path in paths))
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def _demand_grades(path: str, version: tuple[int, int]) -> pd.DataFrame:
+    return grades.grade(pd.read_parquet(path))
+
+
+def demand_grades() -> pd.DataFrame:
+    """Note A à F de chaque adjudication passée (module grades), en cache."""
+    path = CLEAN_DIR / "auctions.parquet"
+    return _demand_grades(str(path), _version(path))
+
+
+def with_grades(frame: pd.DataFrame) -> pd.DataFrame:
+    """Ajoute `grade` à une table d'adjudications passées (vide si la note manque)."""
+    table = demand_grades().astype({"cusip": str})[["cusip", "auction_date", "grade"]]
+    joined = frame.astype({"cusip": str}).merge(table, on=["cusip", "auction_date"], how="left")
+    return joined.assign(grade=joined["grade"].fillna(""))
+
+
+GRADE_GUIDE = (
+    "<b>Demand grade</b>, A to F: how the bid-to-cover and the share of indirect bidders compare"
+    " with earlier auctions of the same series. C is in line with usual, and about 1 in 7 gets an"
+    " F. Two neighbouring letters are close."
+)
+
+
+def grade_tag(grade: str) -> str:
+    """Pastille de la note de demande, avec son sens au survol."""
+    if not grade:
+        return "–"
+    meaning = escape(grades.MEANING[grade])
+    return (
+        f'<span class="tr-grade tr-grade-{grade.lower()}" title="Demand grade {grade}: {meaning}"'
+        f' role="img" aria-label="Demand grade {grade}: {meaning}">{grade}</span>'
+    )
+
+
 def range_widths() -> pd.DataFrame:
     """Largeurs des fourchettes des enchères à venir (erreurs des 3 dernières années)."""
     return iv.current_widths(parquet("backtest_predictions.parquet"), today_new_york())
@@ -236,12 +318,21 @@ def style(figure: go.Figure, height: int = 380) -> go.Figure:
             "bordercolor": PRIMARY,
         },
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
+        dragmode=False,  # au doigt, faire défiler la page ne zoome pas le graphique
     )
     figure.update_xaxes(
-        gridcolor=GRID, zeroline=False, linecolor=RULE, tickfont={"family": MONO, "size": 11}
+        gridcolor=GRID,
+        zeroline=False,
+        linecolor=RULE,
+        fixedrange=True,
+        tickfont={"family": MONO, "size": 12},
     )
     figure.update_yaxes(
-        gridcolor=GRID, zerolinecolor=MUTED, linecolor=RULE, tickfont={"family": MONO, "size": 11}
+        gridcolor=GRID,
+        zerolinecolor=MUTED,
+        linecolor=RULE,
+        fixedrange=True,
+        tickfont={"family": MONO, "size": 12},
     )
     return figure
 
@@ -267,11 +358,14 @@ def _journal_style(figure: go.Figure, height: int) -> go.Figure:
         font={"size": 13, "family": jt.SANS, "color": jt.INK_SOFT},
         hoverlabel={"font_size": 13, "font_family": jt.SANS},
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
+        dragmode=False,  # au doigt, faire défiler la page ne zoome pas le graphique
     )
     figure.update_xaxes(gridcolor=jt.GRID, zeroline=False, linecolor=jt.RULE,
-                        tickfont={"family": jt.SANS, "size": 12})  # fmt: skip
+                        title_font_size=12,
+                        tickfont={"family": jt.SANS, "size": 12}, fixedrange=True)  # fmt: skip
     figure.update_yaxes(gridcolor=jt.GRID, zerolinecolor=jt.MUTED, linecolor=jt.RULE,
-                        tickfont={"family": jt.SANS, "size": 12})  # fmt: skip
+                        title_font_size=12,
+                        tickfont={"family": jt.SANS, "size": 12}, fixedrange=True)  # fmt: skip
     return figure
 
 
@@ -498,6 +592,25 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   margin-right: 0.45rem; }}
 [class*="st-key-panel"] {{ background: {CARD}; border: 1px solid {RULE} !important;
   border-top: 2px solid {BRASS_SOFT} !important; border-radius: 0; }}
+/* Jeu : le verdict tamponné, le score final, et deux réponses de couleurs différentes. */
+.tr-verdict {{ display: inline-block; font-family: {DISPLAY}; font-size: 3.4rem; line-height: 1;
+  text-transform: uppercase; padding: 0.35rem 0.9rem; border: 4px solid currentColor;
+  transform: rotate(-2deg); margin: 0.2rem 0 0.9rem 0; }}
+@media (prefers-reduced-motion: no-preference) {{
+  .tr-verdict {{ animation: tr-stamp 0.28s steps(4) both; }} }}
+@keyframes tr-stamp {{ from {{ transform: rotate(-2deg) scale(1.7); opacity: 0; }}
+  to {{ transform: rotate(-2deg) scale(1); opacity: 1; }} }}
+.tr-score {{ font-family: {DISPLAY}; font-size: 4.6rem; line-height: 1; color: {INK};
+  margin: 0.5rem 0 0.2rem 0; }}
+.tr-question {{ font-family: {DISPLAY}; font-size: 1.7rem; line-height: 1.2; color: {INK};
+  margin: 0.2rem 0 0.6rem 0; }}
+.st-key-call_up [data-testid="stBaseButton-primary"] {{ background: #1E7552 !important;
+  box-shadow: inset 0 -4px 0 #125039, inset 0 0 0 2px #3FA97F; }}
+.st-key-call_down [data-testid="stBaseButton-primary"] {{ background: #A2463E !important; }}
+[class*="st-key-call_"] button {{ min-height: 56px; }}
+[class*="st-key-call_"] button p {{ font-size: 1.05rem !important; }}
+[data-testid="stProgress"] [role="progressbar"] *, [data-variant="segmented_control"],
+[data-variant="pills"] {{ border-radius: 0 !important; }}
 /* Boutons d'action : rouge brique, coins en escalier, ombre portée en dessous : des boutons
    de jeu vidéo en pixels. Les autres boutons gardent la même forme, en bleu nuit. */
 [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"] {{
@@ -629,7 +742,7 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 
 # Mode « Finance » : l'habit d'origine du site, façon journal financier, en clair
 # (journal_theme), à la place du style « Auction game ».
-FINANCE_CSS = jt.JOURNAL_CSS + jt.WIDGETS_CSS + cards.css(jt, jt.CARD)
+FINANCE_CSS = jt.JOURNAL_CSS + jt.WIDGETS_CSS + cards.css(jt, jt.CARD) + jt.FINISH_CSS
 PAGE_CSS += cards.css(sys.modules[__name__], PAPER)
 
 
@@ -653,6 +766,44 @@ LOGO_FINANCE = (
 BRAND = '<span class="tr-brand">Cover<span class="tr-cast">Cast</span></span>'
 
 
+def stale_since(run_at: object, today: pd.Timestamp) -> str:
+    """Jour de la dernière mise à jour si elle a plus de deux jours ouvrés (le passage du soir
+    arrive parfois dans la nuit) ; vide si elle est récente ou illisible."""
+    try:
+        day = pd.Timestamp(str(run_at)).tz_convert(NEW_YORK_TZ)
+    except (ValueError, TypeError):
+        return ""
+    if pd.isna(day) or np.busday_count(day.date(), pd.Timestamp(today).date()) <= 2:
+        return ""
+    return date_en(day, year=False)
+
+
+def run_page(page: object) -> None:
+    """Affiche la page ; un fichier de données absent ou illisible donne un message clair, et le
+    détail va dans le journal du serveur."""
+    try:
+        page.run()  # type: ignore[attr-defined]
+    except OSError:
+        logging.getLogger(__name__).exception("page illisible")
+        st.error("This page cannot read its data right now. Please try again in a few minutes.")
+
+
+FRED_TERMS = "https://fred.stlouisfed.org/docs/api/terms_of_use.html"
+
+
+def footer() -> None:
+    """Bas de chaque page : ce que le site n'est pas, et la mention demandée par FRED."""
+    st.markdown(
+        f'<footer class="tr-footer"><p>{exports.DISCLAIMER} Not affiliated with the US'
+        " Treasury.</p><p>This product uses the FRED® API but is not endorsed or certified by"
+        " the Federal Reserve Bank of St. Louis. By using this site you agree to the"
+        f' <a href="{FRED_TERMS}" target="_blank" rel="noopener">FRED® API Terms of Use</a>.</p>'
+        f'<p><a href="{REPOSITORY_URL}" target="_blank" rel="noopener">Source code</a></p>'
+        "</footer>",
+        unsafe_allow_html=True,
+    )
+
+
 def top_bar(pages: list | None = None, current: object | None = None) -> None:
     """En-tête du site, sur chaque page : nom et logo, heure de la dernière mise à jour, alerte
     éventuelle sur les sources, bouton de mise à jour, puis les onglets des pages."""
@@ -664,8 +815,11 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
         problems.append(f"{len(ad.failed_sources(fetch))} source(s) failed to update")
     if quality and quality.get("status") == "rouge":
         problems.append("data check failed")
+    if late := stale_since(status.get("run_at"), today_new_york()):
+        problems.append(f"no update since {late}")
     alert = (
-        f'<a class="tr-alert" href="donnees" target="_self">⚠ {escape("; ".join(problems))}</a>'
+        f'<a class="tr-alert" href="donnees{words("", "?mode=finance")}" target="_self">'
+        f"⚠ {escape('; '.join(problems))}</a>"
         if problems
         else ""
     )
@@ -683,18 +837,20 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
             key=MODE_KEY,
             label_visibility="collapsed",
         )
+        _remember_mode()
         st.markdown(
             f'<span class="tr-switch-hint"><span class="tr-arrow">←</span>'
             f" {MODE_HINT[site_mode()]}</span>",
             unsafe_allow_html=True,
         )
+    updated = re.sub(r", \d{4}", "", moment_en(status.get("run_at")))  # sans l'année
     with st.container(key="topbar"):
         left, right = st.columns([6, 1], vertical_alignment="center")
         logo = LOGO_FINANCE if site_mode() == FINANCE else LOGO + BRAND  # le nom est dans l'image
         left.markdown(
             f'<div class="tr-topline">{logo}'
             f'<span class="tr-tagline">{tagline}</span>'
-            f'<span class="tr-meta">Data updated {escape(moment_en(status.get("run_at")))}</span>'
+            f'<span class="tr-meta">Data updated {escape(updated)}</span>'
             f"{alert}</div>",
             unsafe_allow_html=True,
         )
@@ -714,7 +870,10 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
                     label = item.title
                     if site_mode() == FINANCE:
                         label = FINANCE_PAGES.get(label, label)
-                    st.page_link(item, label=label, icon=NAV_ICONS.get(item.title))
+                    st.page_link(
+                        item, label=label, icon=NAV_ICONS.get(item.title),
+                        query_params=link_params(),
+                    )  # fmt: skip
     if clicked:  # les messages s'affichent sous le bandeau, pas dedans
         _refresh()
 
@@ -727,10 +886,11 @@ def panel_head(title: str, guide: list[str] | None = None) -> str:
     « How to read » (élément HTML <details> : marche sans JavaScript, au doigt comme à la
     souris)."""
     if not guide:
-        return f'<div class="tr-panel-head">{escape(title)}</div>'
-    items = "".join(f"<li>{item}</li>" for item in guide)
+        return f'<div class="tr-panel-head" role="heading" aria-level="2">{escape(title)}</div>'
+    items = "".join(f"<li>{item}</li>" for item in guide if item)
     return (
-        f'<details class="tr-help"><summary class="tr-panel-head">{escape(title)}'
+        f'<details class="tr-help"><summary class="tr-panel-head">'
+        f'<span role="heading" aria-level="2">{escape(title)}</span>'
         f'<span class="tr-how">How to read</span></summary>'
         f'<ul class="tr-help-body">{items}</ul></details>'
     )
@@ -828,18 +988,20 @@ def link(page: str, label: str) -> None:
         for game, finance in FINANCE_PAGES.items():
             label = label.replace(game, finance)
     try:
-        st.page_link(page, label=label, icon=":material/arrow_forward:")
+        st.page_link(page, label=label, icon=":material/arrow_forward:", query_params=link_params())
     except StreamlitAPIException:
         pass
 
 
-def arena_link(cusip: object, day: object, label: str) -> None:
+def arena_link(
+    cusip: object, day: object, label: str, finance: str = "See the auction replay"
+) -> None:
     """Lien qui ouvre la salle des ventes directement sur cette adjudication."""
     try:
         st.page_link(
-            "vues/arena.py", label=words(label, "Auction replay"),
+            "vues/arena.py", label=words(label, finance),
             icon=words(":material/gavel:", ":material/show_chart:"),
-            query_params={"lot": str(cusip), "date": f"{pd.Timestamp(day):%Y-%m-%d}"},
+            query_params=link_params(lot=str(cusip), date=f"{pd.Timestamp(day):%Y-%m-%d}"),
         )  # fmt: skip
     except StreamlitAPIException:
         pass
@@ -895,7 +1057,7 @@ def small(text: str) -> None:
     st.markdown(f'<div class="tr-small">{text}</div>', unsafe_allow_html=True)
 
 
-def upcoming_guide(more: bool = False) -> list[str]:
+def upcoming_guide(more: bool = False, chances: bool = False) -> list[str]:
     """Aide « How to read » du tableau des enchères à venir (accueil et page détaillée)."""
     threshold = en(SIGNAL_THRESHOLD, 2)
     guide = [
@@ -904,7 +1066,10 @@ def upcoming_guide(more: bool = False) -> list[str]:
         f"<b>Forecast</b>, small grey figures: the likely range, which held the result"
         f" {en(iv.LEVEL * 100, 0)}% of the time or more in past tests.",
         "<b>Usual</b>: average bid-to-cover of the last 3 auctions of the same maturity.",
-        f"<b>Difference</b> = Forecast − Usual. <b>Weaker</b> if −{threshold} or less,"
+        "<b>Difference</b> = Forecast − Usual. <b>Chance</b>: how often a result lands on that"
+        " side of usual, given the model's past errors."
+        if chances
+        else f"<b>Difference</b> = Forecast − Usual. <b>Weaker</b> if −{threshold} or less,"
         f" <b>Stronger</b> if +{threshold} or more, otherwise <b>Normal</b>.",
         "<b>Size (est.)</b>: not announced yet, so the size of the previous auction is used.",
     ]
@@ -926,7 +1091,9 @@ def forecast_cell(prediction: float, low: float | None, high: float | None) -> s
 
 def upcoming_html(frame: pd.DataFrame, more: bool = False) -> str:
     """Tableau des enchères à venir ; `more` ajoute les prévisions des trois autres mesures."""
-    headers = ["Date", "Auction", "Size", "Forecast", "Usual", "Difference", "Demand"]
+    chances = "chance_below" in frame
+    last = "Chance" if chances else "Demand"
+    headers = ["Date", "Auction", "Size", "Forecast", "Usual", "Difference", last]
     if more:
         headers += ["Dealer share", "Indirect share", "Tail"]
     rows = []
@@ -940,7 +1107,7 @@ def upcoming_html(frame: pd.DataFrame, more: bool = False) -> str:
             ),
             en(row.bench_mean3_btc, 2),
             signed_number(row.gap_btc, 3),  # 3 décimales : le signal porte sur l'écart exact
-            demand_tag(row.signal),
+            cards.chance_text(row.chance_below) if chances else demand_tag(row.signal),
         ]
         if more:
             cells += [

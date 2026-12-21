@@ -33,10 +33,12 @@ def fr(value: float | None, decimals: int = 2, sign: bool = False, suffix: str =
 
 def en(value: float | None, decimals: int = 2, sign: bool = False, suffix: str = "") -> str:
     """Nombre à l'anglaise, pour l'application : point décimal, virgule des milliers, vrai
-    signe moins ; « – » si la valeur manque."""
+    signe moins ; « – » si la valeur manque. Un écart arrondi à zéro ne porte pas de signe."""
     text = _number(value, decimals, sign)
     if text is None:
         return MISSING
+    if sign and round(float(value), decimals) == 0:  # type: ignore[arg-type]
+        text = text.replace("+", "")
     text = text.replace("-", "−")
     if suffix.startswith(" "):
         suffix = " " + suffix[1:]

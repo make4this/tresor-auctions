@@ -17,7 +17,7 @@ PAPER_DARK = "#EEF1F5"  # encadrés
 CARD = "#FFFFFF"  # panneaux : blanc
 INK = "#111827"  # texte
 INK_SOFT = "#4B5563"  # texte secondaire
-MUTED = "#6B7280"  # notes
+MUTED = "#5B6472"  # notes
 RULE = "#E2E5EA"  # filets fins
 RULE_SOFT = "#EEF0F3"  # filets entre les lignes des tableaux
 PRIMARY = "#1D3F72"  # accent : bleu marine
@@ -192,7 +192,7 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
   font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }}
 .tr-weak {{ background: #F7E1DE; color: #8E1B13; }}
 .tr-strong {{ background: #DFEDE2; color: #1D5631; }}
-.tr-normal {{ background: #ECE7DD; color: {INK_SOFT}; }}
+.tr-normal {{ background: #EEF1F5; color: {INK_SOFT}; }}
 .tr-grid {{ display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 4px;
   padding: 0 0.9rem 0.2rem 0.9rem; font-size: 0.82rem; font-variant-numeric: tabular-nums; }}
 .tr-grid .tr-cell {{ padding: 0.55rem 0.2rem; text-align: center; border-radius: 0; }}
@@ -204,7 +204,7 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 .tr-worse-text {{ color: {ALERT}; }}
 .tr-unclear-text {{ color: {INK_SOFT}; }}
 .tr-worse {{ background: #F7E1DE; color: #8E1B13; }}
-.tr-unclear {{ background: #ECE7DD; color: {INK_SOFT}; }}
+.tr-unclear {{ background: #EEF1F5; color: {INK_SOFT}; }}
 /* Chiffres clés : grands, à empattements, séparés par des filets verticaux. */
 .tr-stats {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }}
 .tr-stats.tr-three {{ grid-template-columns: repeat(3, 1fr); }}
@@ -451,6 +451,52 @@ h3 {{ font-size: 1rem !important; }}
 </style>
 """
 
+# Finitions du mode Finance, chargées en dernier : compactes, sobres, sans effet.
+FINISH_CSS = f"""
+<style>
+.stApp .tr-up, .stApp .tr-better-text {{ color: {UP}; }}
+.stApp .tr-down, .stApp .tr-worse-text {{ color: {ALERT}; }}
+.stApp .tr-flat {{ color: {MUTED}; }}
+.stApp .tr-weak, .stApp .tr-worse {{ color: #8E1B13; }}
+.stApp .tr-strong, .stApp .tr-better {{ color: #1D5631; }}
+.stApp .tr-normal, .stApp .tr-unclear {{ color: {INK_SOFT}; }}
+.stApp .tr-how {{ color: {MUTED}; text-transform: none; letter-spacing: 0; font-weight: 500; }}
+.tr-dot {{ flex-shrink: 0; }}
+@media (min-width: 641px) {{
+  .block-container {{ padding: 1rem 2rem 3rem 2rem !important; max-width: 1320px !important;
+    margin: 0 auto; }}
+}}
+/* Tableaux : en-têtes discrets, de l'air, chiffres alignés. */
+table.tr-table th {{ text-transform: none; letter-spacing: 0; font-size: 0.78rem;
+  font-weight: 500; color: {MUTED}; padding: 0.55rem 0.9rem; }}
+table.tr-table td {{ padding: 0.55rem 0.9rem; }}
+/* Panneaux et volets : la même forme partout. */
+[class*="st-key-panel"], [data-testid="stExpander"] details {{ border-radius: 6px !important; }}
+[class*="st-key-panel"] {{ box-shadow: 0 1px 2px rgba(17, 24, 39, .04); }}
+.tr-panel .tr-stats, [class*="st-key-panel"] .tr-stats {{ border: 0 !important;
+  box-shadow: none !important; }}
+.tr-stat .tr-value {{ font-size: 1.6rem; font-weight: 600; }}
+.stApp h3 {{ font-size: 1.25rem !important; }}
+/* Le choix du style reste en haut à gauche, à sa juste taille. */
+.st-key-stylebar {{ margin: 0 0 0.5rem 0; }}
+.st-key-stylebar [role="radiogroup"], .tr-switch-hint .tr-arrow {{ animation: none; }}
+.st-key-stylebar [data-variant="segmented_control"] {{ padding: 0.35rem 0.9rem !important; }}
+.st-key-stylebar [data-variant="segmented_control"]:hover {{ transform: none; }}
+.st-key-stylebar [data-variant="segmented_control"] p {{ font-size: 0.86rem; }}
+.tr-switch-hint {{ font-size: 0.82rem; font-weight: 400; color: {MUTED}; }}
+/* Sélections : bleu marine partout. */
+body [data-variant="pills"][aria-pressed="true"] {{ background: {PRIMARY} !important;
+  color: #FFFFFF !important; border-color: {PRIMARY} !important; }}
+.react-aria-SelectionIndicator {{ background-color: {PRIMARY} !important; }}
+.react-aria-Popover, [data-testid="stPopoverBody"] {{ border: 1px solid {RULE} !important;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, .12) !important; border-radius: 6px !important; }}
+[data-testid="stTooltipIcon"] svg {{ stroke: {MUTED}; }}
+.tr-grade {{ border-radius: 4px; border-width: 1.5px; }}
+.tr-form-marks span {{ border-radius: 3px; }}
+.stApp .tr-lead h1 {{ font-weight: 650 !important; letter-spacing: -0.02em; }}
+</style>
+"""
+
 LOGO = (
     '<svg class="tr-logo" aria-label="CoverCast logo" width="30" height="30" viewBox="0 0 76 76">'
     '<rect x="0" y="0" width="76" height="76" rx="18" fill="#1A1A1A"/>'
@@ -484,6 +530,8 @@ body.finance .lot .name, body.finance .banner, body.finance .sold-stamp .word {{
 body.finance .stage.sold {{ color: #FFFFFF; }}
 body.finance button:hover:not(:disabled) {{ background: {PAPER_DARK}; }}
 body.finance button.primary:hover:not(:disabled) {{ background: #163A5C; }}
+body.finance {{ --mono: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }}
+body.finance .call {{ display: none; }}
 </style>
 """
 
@@ -493,8 +541,11 @@ def arena(html: str) -> str:
     return colours(html).replace("</head>", ARENA_CSS + "</head>", 1)
 
 
+_BY_COLOUR = {dark.lower(): light for dark, light in DARK_TO_LIGHT.items()}
+_DARK = re.compile("|".join(map(re.escape, DARK_TO_LIGHT)), re.IGNORECASE)
+
+
 def colours(text: str) -> str:
     """Le même texte (JSON d'un graphique, HTML), avec les couleurs claires du journal."""
-    for dark, light in DARK_TO_LIGHT.items():
-        text = re.sub(re.escape(dark), light, text, flags=re.IGNORECASE)
+    text = _DARK.sub(lambda m: _BY_COLOUR[m.group(0).lower()], text)
     return _RGBA.sub(lambda m: f"rgba(31, 78, 121, {min(float(m.group(3)), 0.35)})", text)

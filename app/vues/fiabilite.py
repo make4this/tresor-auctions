@@ -18,6 +18,7 @@ from tresor import app_data as ad
 from tresor import app_ui as ui
 from tresor import intervals as iv
 from tresor import rules
+from tresor.config import SIGNAL_THRESHOLD
 from tresor.formats import en
 
 backtest = ui.parquet("backtest_predictions.parquet")
@@ -34,9 +35,10 @@ totals = live_score[["wins", "losses", "ties"]].sum()
 # --- La réponse, en une phrase et quatre chiffres ------------------------------------------
 if coupons is not None:
     answer = (
-        f"Partly. For notes and bonds, a <b>weaker</b> call comes true"
+        f"{ui.words('Partly. ', '')}<b>Weaker</b> calls on notes and bonds came true"
         f" {en(coupons['weak_then_below'] * 100, 0)}% of the time, against"
-        f" {en(coupons['base_rate_below'] * 100, 0)}% by chance. Too small an edge to trade."
+        f" {en(coupons['base_rate_below'] * 100, 0)}% for all auctions. Too small an edge to"
+        " trade."
     )
 else:
     answer = "The track record appears once the tests have been run."
@@ -53,16 +55,16 @@ if coupons is not None:
 tiles += [
     (
         en(-facts["r2_coupons"] * 100, 0, sign=True, suffix="%"),
-        "forecast error against the last-3 average, notes and bonds"
+        "squared error against the usual level, notes and bonds"
         f" ({en(-facts['r2_bills'] * 100, 0, sign=True)}% for bills)",
     ),
     (
         "–".join(en(int(totals[name]), 0) for name in ("wins", "losses", "ties")),
-        "live since November 2026: wins, losses, ties against the last-3 average",
+        "live since November 2026: forecast closer, usual closer, ties",
     ),
     (
         f"{en(facts['strategy_bp'], 1, sign=True)} bp",
-        "per trade after costs: no money to be made",
+        "per trade after costs, 2020-2026: no money to be made",
     ),
 ]
 st.markdown(
@@ -88,17 +90,20 @@ rows = [
 signal_side, rule_side = st.columns(2, gap="medium")
 signal_side.markdown(
     ui.panel(
-        "How often the signal came true",
+        "How often a call came true",
         ui.table(
-            ["Securities", "Signal", "Came true", "By chance"],
+            ["Securities", "Call", "Came true", "All auctions"],
             rows,
             right={2, 3},
+            wrap={0},
         ),
         "Tests 2014-2026.",
         [
+            f"<b>Call</b>: made when the forecast is at least {en(SIGNAL_THRESHOLD, 2)} away from"
+            " the usual level.",
             "<b>Came true</b>: the bid-to-cover landed on the announced side of its usual level"
             " (below for <i>weaker</i>, above for <i>stronger</i>), by any amount.",
-            "<b>By chance</b>: how often any auction lands on that side.",
+            "<b>All auctions</b>: how often any auction lands on that side.",
         ],
     ),
     unsafe_allow_html=True,
@@ -154,7 +159,7 @@ ranges = ranges[ranges["auction_date"] >= RANGE_START]
 if not ranges.empty:
     by_family = iv.coverage(ranges).set_index("family")
     by_year = iv.coverage(ranges.assign(year=ranges["auction_date"].dt.year), ["family", "year"])
-    live_ranges = ad.live_ranges(tracking, backtest)
+    live_ranges = ui.live_ranges()
     target = en(iv.LEVEL * 100, 0)
     tiles = [
         (
@@ -200,9 +205,10 @@ if not ranges.empty:
                 customdata=part["auctions"],
                 hovertemplate="%{x}: %{y:.0f}% inside (%{customdata} auctions)<extra></extra>",
             )  # fmt: skip
-        figure.add_hline(
-            y=iv.LEVEL * 100, line={"color": ui.MUTED, "dash": "dot", "width": 1},
-            annotation_text=f"target {target}%", annotation_position="bottom right",
+        figure.add_scatter(
+            x=[by_year["year"].min(), by_year["year"].max()], y=[iv.LEVEL * 100] * 2,
+            mode="lines", name=f"Target {target}%", hoverinfo="skip",
+            line={"color": ui.MUTED, "dash": "dot", "width": 1.5},
         )  # fmt: skip
         figure.update_yaxes(title="Inside (%)", range=[50, 100])
         figure.update_xaxes(dtick=1)

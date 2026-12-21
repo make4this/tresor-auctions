@@ -42,6 +42,7 @@ upcoming = ad.upcoming_table(
     ui.today_new_york(),
     widths=ui.range_widths(),
 )
+upcoming = ad.add_chances(upcoming, ui.parquet("backtest_predictions.parquet"), ui.today_new_york())
 
 
 def label(row: pd.Series) -> str:
@@ -50,15 +51,17 @@ def label(row: pd.Series) -> str:
 
 
 # Arrivée par un lien (page d'accueil, jeu) : ?lot=CUSIP&date=AAAA-MM-JJ ouvre cette adjudication,
-# une seule fois, pour que le visiteur puisse ensuite en choisir une autre.
+# puis quitte l'adresse, pour que le visiteur puisse ensuite en choisir une autre.
 wanted = (st.query_params.get("lot"), st.query_params.get("date"))
-if wanted[0] and st.session_state.get("arena_link") != wanted:
-    st.session_state["arena_link"] = wanted
-    day = pd.Timestamp(wanted[1]) if wanted[1] else None
+if wanted[0]:
+    for name in ("lot", "date"):
+        if name in st.query_params:
+            del st.query_params[name]
+    day = pd.to_datetime(wanted[1], errors="coerce") if wanted[1] else None
 
     def find(frame: pd.DataFrame) -> int | None:
         hits = frame["cusip"].astype(str) == wanted[0]
-        if day is not None:
+        if day is not None and pd.notna(day):
             hits &= pd.to_datetime(frame["auction_date"]) == day
         return int(hits.to_numpy().nonzero()[0][0]) if hits.any() else None
 
@@ -151,7 +154,7 @@ with (
         f"Model vs market: {arena.lot_title(row).split(' (')[0]} auctions, last"
         f" {'year' if YEARS == 1 else f'{YEARS} years'}",
         [
-            "<b>Line</b>: the real bid-to-cover of each auction. <b>Brass diamonds</b>: the model's"
+            "<b>Line</b>: the real bid-to-cover of each auction. <b>Diamonds</b>: the model's"
             " forecast, made before each auction. <b>Shaded band</b>: its 80% likely range.",
             "Forecasts come from the live record when there is one, otherwise from the backtest"
             " (model trained on earlier quarters only).",
@@ -191,6 +194,7 @@ with (
                 hovertemplate="in the room: %{y:.2f}<extra></extra>",
             )  # fmt: skip
         figure.update_yaxes(title="Bid-to-cover", tickformat=".2f")
+        figure.update_xaxes(nticks=5, tickangle=0)
         figure.update_layout(showlegend=True)
         ui.chart(figure, height=330)
         done = history.dropna(subset=["low", "high"])

@@ -188,6 +188,7 @@ def preview_payload(row: pd.Series) -> dict[str, object]:
     """Une adjudication à venir : présentée avec la prévision, sans offres (rien n'a eu lieu)."""
     family = row["family"]
     day = pd.Timestamp(row["auction_date"])
+    chance = row.get("chance_below", float("nan"))
     return {
         "mode": "preview",
         "title": lot_title(row),
@@ -209,7 +210,7 @@ def preview_payload(row: pd.Series) -> dict[str, object]:
             "live": True,
         },
         "usual": _number(row["bench_mean3_btc"]),
-        "signal": row["signal"],
+        "chance": ad.chance_words(chance)[1] if pd.notna(chance) else "",
         "paddles": list(PADDLES),
         "classes": [{"key": k, "label": label, "note": note} for k, label, note in CLASSES],
     }

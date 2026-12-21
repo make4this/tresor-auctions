@@ -17,7 +17,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from tresor import app_data as ad
-from tresor import app_ui, journal_theme, refresh
+from tresor import app_ui, cards, journal_theme, refresh
 from tresor.config import CLEAN_DIR, OUTPUT_DIR
 from tresor.formats import en
 
@@ -114,17 +114,15 @@ def test_the_home_page_lists_every_upcoming_auction_once(today: pd.Timestamp) ->
     for row in upcoming.itertuples():
         assert f"<b>{row.title}</b>" in panel
         assert app_ui.signed_number(row.gap_btc, 3) in panel
-    counts = ad.demand_counts(upcoming)
-    assert (
-        f"{len(upcoming)} auctions announced: {counts[ad.WEAK]} weaker,"
-        f" {counts[ad.NORMAL]} normal, {counts[ad.STRONG]} stronger." in html
-    )
+    chances = ad.add_chances(
+        upcoming, pd.read_parquet(OUTPUT_DIR / "backtest_predictions.parquet"), today
+    )["chance_below"]
+    assert cards.outlook(chances) in html
     first = upcoming.iloc[0]
     hero = html.split('class="tr-hero', 1)[1].split('class="tr-foot"', 1)[0]
     assert escape(app_ui.date_en(first["auction_date"], year=False)) in hero
     assert en(first["pred_btc"], 2) in hero and en(first["bench_mean3_btc"], 2) in hero
-    backtest = pd.read_parquet(OUTPUT_DIR / "backtest_predictions.parquet")
-    chance = ad.add_chances(upcoming, backtest, today)["chance_below"].iloc[0]
+    chance = chances.iloc[0]
     count, words = ad.chance_words(chance)
     assert words in hero and hero.count("tr-up-paddle") == count  # « 7 in 10 » : 7 levés
     assert 'class="tr-track"' not in html  # plus de bandeau défilant : une seule liste
@@ -169,21 +167,12 @@ def test_the_expected_demand_chart_can_be_reshaped(today: pd.Timestamp) -> None:
     # « Range » : une ligne par enchère, avec sa fourchette, son niveau habituel, sa prévision.
     app.segmented_control(key="hero_view").set_value("range").run()
     assert [t["name"] for t in traces()] == ["Likely range (8 in 10)", "Usual", "Forecast"]
-    app.segmented_control(key="hero_view").set_value("gap").run()
-    assert [t["type"] for t in traces()] == ["bar"]
-    app.segmented_control(key="hero_view").set_value("levels").run()
-    # Valeurs côte à côte : des barres cacheraient l'écart, la vue passe en points reliés.
-    assert [t.get("name") for t in traces()] == [None, "Usual (last-3 average)", "Forecast"]
-    assert all(t["type"] == "scatter" for t in traces())
-    app.segmented_control(key="hero_style").set_value("line").run()
-    assert all(t["mode"] == "lines+markers" for t in traces())
-    app.segmented_control(key="hero_axis").set_value("date").run()
     app.segmented_control(key="hero_horizon").set_value("7").run()
     week = upcoming[upcoming["auction_date"] < today + pd.Timedelta(days=7)]
-    assert len(traces()[0]["x"]) == len(week)
+    assert len(traces()[-1]["y"]) == len(week)
     app.pills(key="hero_families").set_value(["nominal_coupon"]).run()
     coupons = week[week["family"] == "nominal_coupon"]
-    assert len(traces()[0]["x"]) == len(coupons) if len(coupons) else True
+    assert len(traces()[-1]["y"]) == len(coupons) if len(coupons) else True
     assert not app.exception, app.exception
 
 
@@ -676,6 +665,48 @@ def test_the_mode_button_switches_between_game_and_finance() -> None:
     assert not app.exception, app.exception
     assert any(m.value.strip() == finance for m in app.markdown)
     assert app_ui.LOGO_FINANCE in home_html(app)
+    assert "finance" in app.query_params["mode"]  # le mode se partage par l'adresse
+
+
+def test_a_link_opens_the_site_in_finance_mode() -> None:
+    app = main()
+    app.query_params["mode"] = "finance"
+    app.run()
+
+    assert not app.exception, app.exception
+    assert app.session_state[app_ui.MODE_KEY] == app_ui.FINANCE
+
+
+def test_the_home_page_shows_the_latest_results_with_their_grade() -> None:
+    live = ad.live_results(pd.read_parquet(OUTPUT_DIR / "live_tracking.parquet"), "btc")
+
+    html = home_html(main().run())
+
+    panel = html.split(">Latest results<", 1)[1].split("tr-footer", 1)[0]
+    assert panel.count('class="tr-result"') == 3
+    assert f'<div class="tr-result-value">{en(live["actual"].iloc[-1], 2)}</div>' in panel
+    assert "tr-grade-" in panel
+    assert "Not investment advice" in html and "not endorsed or certified" in html
+
+
+def test_an_old_update_is_said_in_the_header() -> None:
+    monday = pd.Timestamp("2026-12-21")
+
+    assert app_ui.stale_since("2026-12-17T23:20:00+00:00", monday) == ""  # deux jours ouvrés
+    assert app_ui.stale_since("2026-12-16T23:20:00+00:00", monday) == "Wed, Dec 16"
+    assert app_ui.stale_since("pas une date", monday) == ""
+
+
+def test_the_arena_link_works_twice() -> None:
+    lots = app_ui.arena_lots()
+    app = page("arena")
+    for index in (5, 9, 5):
+        app.query_params["lot"] = str(lots.iloc[index]["cusip"])
+        app.query_params["date"] = f"{lots.iloc[index]['auction_date']:%Y-%m-%d}"
+        app.run()
+        assert not app.exception, app.exception
+        assert f'"cusip": "{lots.iloc[index]["cusip"]}"' in app.get("iframe")[0].proto.srcdoc
+        assert "lot" not in app.query_params
 
 
 def test_the_arena_turns_into_a_chart_in_finance_mode() -> None:
