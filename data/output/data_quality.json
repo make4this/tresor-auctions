@@ -1080,7 +1080,7 @@
       "status": "vert"
     },
     "frbsf_news_sentiment": {
-      "rows": 9844,
+      "rows": 9851,
       "rows_by_year": {
         "2000": 366,
         "2001": 365,
@@ -1108,7 +1108,7 @@
         "2023": 365,
         "2024": 366,
         "2025": 365,
-        "2026": 347
+        "2026": 354
       },
       "rows_by_year_reference": {
         "2000": 366,
@@ -1137,12 +1137,12 @@
         "2023": 365,
         "2024": 366,
         "2025": 365,
-        "2026": 347
+        "2026": 354
       },
       "first_date": "2000-01-01",
-      "last_date": "2026-12-13",
-      "last_published": "2026-12-13",
-      "business_days_since_last": 6,
+      "last_date": "2026-12-20",
+      "last_published": "2026-12-20",
+      "business_days_since_last": 1,
       "alerts": [],
       "status": "vert"
     },
@@ -3305,9 +3305,9 @@
       "news_sentiment": {
         "publication": "hebdomadaire",
         "observation": "quotidienne",
-        "last_date": "2026-12-13",
-        "last_published": "2026-12-16",
-        "business_days_since_last_publication": 3,
+        "last_date": "2026-12-20",
+        "last_published": "2026-12-23",
+        "business_days_since_last_publication": -2,
         "largest_gaps_since_2009": [
           {
             "after": "2009-01-01",

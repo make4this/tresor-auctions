@@ -143,7 +143,7 @@
     }
   },
   "market": {
-    "rows": 304538,
+    "rows": 304545,
     "raw_rows": {
       "bundesbank_bund_yield": 9852,
       "cboe_vix": 9341,
@@ -152,7 +152,7 @@
       "fiscaldata_auctions": 7905,
       "fiscaldata_cash_balance": 16870,
       "fiscaldata_debt": 6767,
-      "frbsf_news_sentiment": 9844,
+      "frbsf_news_sentiment": 9851,
       "fred_release_dates": 998,
       "fred_series": 34107,
       "mof_jgb_yield": 6606,
@@ -555,9 +555,9 @@
       "news_sentiment": {
         "source": "frbsf_news_sentiment",
         "unit": "score de ton (négatif < 0 < positif)",
-        "rows": 9844,
+        "rows": 9851,
         "first_date": "2000-01-01",
-        "last_date": "2026-12-13"
+        "last_date": "2026-12-20"
       },
       "tga_close": {
         "source": "fiscaldata_cash_balance",
