@@ -146,7 +146,10 @@ def chance_below(
     """Probabilité que le bid-to-cover tombe sous le niveau habituel (`usual`), par enchère.
 
     Part des erreurs passées de la maturité (3 ans ; la famille si elles sont trop peu) qui, si
-    elles se répétaient, mettraient le résultat sous ce niveau. Le « + 1, + 2 » évite 0 et 100 %.
+    elles se répétaient, mettraient le résultat sous ce niveau. Chaque erreur compte dans les
+    deux sens, comme pour la fourchette : la chance penche donc toujours du côté de la
+    prévision, au lieu d'être annulée par le hasard de quelques dizaines d'erreurs tombées du
+    même côté (cas du 52 semaines en décembre 2026). Le « + 1, + 2 » évite 0 et 100 %.
     """
     window = _signed_errors(past, before)
     by_family = {key: part["signed"].to_numpy() for key, part in window.groupby("family")}
@@ -160,7 +163,10 @@ def chance_below(
         if len(known) < MIN_ERRORS or pd.isna(forecast) or pd.isna(level):
             values.append(np.nan)
         else:
-            values.append((int((forecast + known < level).sum()) + 1) / (len(known) + 2))
+            both = np.concatenate([known, -known])
+            gap = level - forecast
+            below = (both < gap).sum() + (both == gap).sum() / 2  # à égalité : une demi-voix
+            values.append(float(below + 1) / (len(both) + 2))
     return pd.Series(values, index=frame.index, dtype=float)
 
 

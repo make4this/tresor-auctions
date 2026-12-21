@@ -1698,3 +1698,12 @@ Dates de publication prudentes : le surlendemain pour le premier, le mercredi qu
 - **Un menu toujours visible** : collé en haut de l'écran, avec icônes et cinq onglets au plus sur téléphone (conseil du Nielsen Norman Group). « Data » y est accessible à la fin de « How it works ».
 
 **Pas repris :** séries de jours et notifications (il faudrait des comptes), confettis et couleurs pendant une attente. Les sources sur ce qui « marche » sont surtout des blogs d'agences et des chiffres publiés par les entreprises elles-mêmes, pas des études indépendantes.
+
+## Le cas du 52 semaines : « weaker » mais 5 sur 10 (21 décembre 2026)
+
+**Ma demande :** corriger l'enchère de 52 semaines, annoncée « weaker » avec une chance de 5 sur 10.
+
+- **Cause :** la chance gardait le signe des 38 dernières erreurs de cette maturité, surtout positives. Ce biais, estimé sur peu de cas, annulait la prévision.
+- **Correction :** chaque erreur compte dans les deux sens, comme pour la fourchette probable. La chance penche donc toujours du côté de la prévision. Le 52 semaines passe à 7 sur 10 ; les autres enchères bougent un peu.
+- **Vérification :** sur 2020-2026, l'erreur des chances (Brier) ne change pas nettement : 0,223 → 0,224 pour les bills, 0,235 → 0,234 pour les notes et bonds. Sur 2017-2019, elle est un peu moins bonne pour les bills (0,218 → 0,224). Quand le signal « weaker » allait avec une chance sous 55 %, la demande faible est arrivée 74 % du temps (19 cas). Le gain est la cohérence, pas la précision.
+- **Chiffres remplacés :** sur 2017-2026, pour environ 74 % annoncés, c'est arrivé 70 % du temps pour les deux familles (avant : 73 % et 69 %).

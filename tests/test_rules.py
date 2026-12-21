@@ -88,9 +88,26 @@ def test_the_chance_counts_past_errors_and_never_says_never() -> None:
 
     chance = iv.chance_below(asked, past, pd.Timestamp("2025-01-01"), "pred", "usual")
 
-    assert chance.tolist() == [0.5, pytest.approx(1 / 40)]
+    assert chance.tolist() == [0.5, pytest.approx(1 / 78)]
     none_known = iv.chance_below(asked, past, days[0], "pred", "usual")
     assert none_known.isna().all()
+
+
+def test_the_chance_always_leans_the_way_of_the_forecast() -> None:
+    """Des erreurs passées presque toutes du même côté n'annulent pas la prévision."""
+    days = pd.date_range("2024-01-01", periods=38, freq="7D")
+    past = pd.DataFrame(
+        {"family": "bill", "maturity_bucket": "52W", "auction_date": days, "prediction": 3.0,
+         "actual": 3.0 + np.where(np.arange(38) >= 30, -0.2, np.linspace(0, 0.4, 38))}
+    )  # fmt: skip
+    asked = pd.DataFrame(
+        {"family": "bill", "maturity_bucket": "52W", "pred": [3.0, 3.17, 3.085], "usual": 3.085}
+    )
+
+    chance = iv.chance_below(asked, past, pd.Timestamp("2025-01-01"), "pred", "usual")
+
+    assert chance[0] > 0.6 and chance[1] == pytest.approx(1 - chance[0])  # même écart, miroir
+    assert chance[2] == pytest.approx(0.5)
 
 
 def test_chances_are_worded_on_the_likely_side() -> None:
