@@ -239,14 +239,17 @@ def upcoming_table(
 ) -> pd.DataFrame:
     """Une ligne par enchère du jour ou à venir : prévisions de la moyenne des 5 et signal.
 
+    Une enchère du jour dont le résultat est déjà publié n'est plus à venir : elle est retirée.
     Avec `widths` (intervals.current_widths), la fourchette du bid-to-cover : `low_btc` et
     `high_btc`. Les valeurs restent numériques ; le formatage est fait à l'affichage.
     """
-    rows = log[(log["model"] == model) & (log["auction_date"] >= today)]
+    keys = {"cusip": "string", "auction_date": "datetime64[us]"}
+    rows = log[(log["model"] == model) & (log["auction_date"] >= today)].astype(keys)
+    completed = auctions["status"].eq("completed") & (auctions["auction_date"] == today)
+    done = auctions.loc[completed, "cusip"].astype("string")
+    rows = rows[~((rows["auction_date"] == today) & rows["cusip"].isin(done))]
     if rows.empty:
         return pd.DataFrame()
-    keys = {"cusip": "string", "auction_date": "datetime64[us]"}
-    rows = rows.astype(keys)
     wide = rows.pivot_table(
         index=["cusip", "auction_date", "family", "maturity_bucket"],
         columns="target",

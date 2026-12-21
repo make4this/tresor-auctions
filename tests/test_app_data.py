@@ -108,6 +108,7 @@ AUCTIONS = pd.DataFrame(
         ),
         "reopening": [True, True, True, False, False],
         "security_term": ["13-Week", "19-Year 10-Month", "19-Year 10-Month", "52-Week", "6-Week"],
+        "status": "upcoming",
     }
 )
 
@@ -129,6 +130,17 @@ def test_upcoming_table_keeps_today_and_later_with_the_reference_model() -> None
     assert table["pred_tail_bp"].tolist() == pytest.approx([0.4] * 4)
     assert list(table["offering_estimated"]) == [0, 0, 0, 1]
     assert table.loc[3, "offering_amt"] == 54e9
+
+
+def test_upcoming_table_drops_an_auction_whose_result_is_known() -> None:
+    """Le jour même, dès que le résultat est publié, l'enchère n'est plus « à venir »."""
+    known = AUCTIONS.assign(status=["completed", *["upcoming"] * 4])
+
+    table = ad.upcoming_table(log_rows(), known, pd.Timestamp("2026-11-13"))
+    assert list(table["cusip"]) == ["C", "E", "D"]
+
+    only_today = log_rows().loc[lambda log: log["auction_date"] == "2026-11-13"]
+    assert ad.upcoming_table(only_today, known, pd.Timestamp("2026-11-13")).empty
 
 
 def test_upcoming_table_without_any_mean3_does_not_crash() -> None:
@@ -578,7 +590,7 @@ def test_the_game_history_stops_the_day_before() -> None:
 
 def test_upcoming_auctions_get_their_likely_range() -> None:
     log = log_rows()
-    auctions = pd.DataFrame(columns=["cusip", "auction_date", "reopening", "security_term"])
+    auctions = pd.DataFrame(columns=[*AUCTIONS.columns])
     today = pd.Timestamp(log["auction_date"].min())
     widths = pd.DataFrame(
         {"family": ["nominal_coupon", "bill"], "maturity_bucket": [None, None],

@@ -24,6 +24,9 @@ jobs:
       # Actions figées par l'empreinte de leur commit : une étiquette (v7) peut être déplacée.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          # La dernière version de main, pas celle du moment du lancement : un passage qui a
+          # attendu la fin d'un autre doit partir des données que celui-ci vient d'enregistrer.
+          ref: main
           persist-credentials: false  # le jeton n'est donné qu'aux étapes qui écrivent
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
