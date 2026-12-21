@@ -80,8 +80,7 @@ rows = [
     [
         escape(ad.FAMILY_LABELS.get(item.family, item.family)),
         ui.demand_tag(item.signal),
-        en(item.cases, 0),
-        f"{en(item.right, 0)} ({en(item.share * 100, 0)}%)" if item.cases else "–",
+        f"<b>{en(item.share * 100, 0)}%</b> of {en(item.cases, 0)}" if item.cases else "–",
         f"{en(item.base * 100, 0)}%",
     ]
     for item in table.itertuples()
@@ -91,9 +90,9 @@ signal_side.markdown(
     ui.panel(
         "How often the signal came true",
         ui.table(
-            ["Securities", "Signal", "Times given", "Came true", "By chance"],
+            ["Securities", "Signal", "Came true", "By chance"],
             rows,
-            right={2, 3, 4},
+            right={2, 3},
         ),
         "Tests 2014-2026.",
         [
