@@ -613,8 +613,11 @@ function bookDraw(bids, final) {
   bids.forEach(bd => svgAdd(bookLive, 'circle', { cx: bxs(bd.before_close), cy: bys(bd.cover), r: 2.6, fill: colour }));
   const last = bids[bids.length - 1];
   const lx = Math.min(bxs(last.before_close) + 6, BW - BR - (NARROW ? 96 : 120));
-  svgAdd(bookLive, 'text', { x: lx, y: bys(last.cover) - 8, fill: '#EFE3C8', class: 'num halo' },
-    final ? `Final ${DATA.actual.btc.toFixed(2)}×` : `${FIN ? '' : '#' + last.paddle + ' '}+${bn(last.amount)} → ${last.cover.toFixed(2)}×`);
+  // Le résultat final s'écrit sous la courbe, loin des lignes « Usual » et « Model ».
+  if (final) svgAdd(bookLive, 'text', { x: bxs(0) - 8, y: bys(DATA.actual.btc * 0.62), 'text-anchor': 'end',
+    fill: '#EFE3C8', class: 'num halo' }, `Final ${DATA.actual.btc.toFixed(2)}×`);
+  else svgAdd(bookLive, 'text', { x: lx, y: bys(last.cover) - 8, fill: '#EFE3C8', class: 'num halo' },
+    `${FIN ? '' : '#' + last.paddle + ' '}+${bn(last.amount)} → ${last.cover.toFixed(2)}×`);
 }
 let bookBids = [];
 if (FIN) bookFrame();
