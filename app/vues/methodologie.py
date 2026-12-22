@@ -178,17 +178,23 @@ def new_data_panel() -> str | None:
     return ui.panel("New data tested (November 2026)", body, note)
 
 
-def screened_panel() -> str | None:
-    """Autres idées (décembre 2026) : tri rapide, puis confirmation des survivantes."""
-    names = ("feature_screen.csv", "feature_confirm.csv")
+def screened_panel(
+    names: tuple[str, str] = ("feature_screen.csv", "feature_confirm.csv"),
+    title: str = "Other ideas screened (December 2026)",
+    counted: int | None = None,
+) -> str | None:
+    """Idées triées vite, puis confirmation des survivantes. `counted` : nombre de comparaisons
+    de la correction de Holm, s'il dépasse celles de ce tri (idées déjà regardées avant)."""
     if not all((ui.OUTPUT_DIR / name).exists() for name in names):
         return None
-    screened = ui.csv("feature_screen.csv")
+    screened = ui.csv(names[0])
     tested = screened[screened["group"] != "placebo"]
     try:
-        confirm = ad.confirmed_rows(ui.csv("feature_confirm.csv"))
+        confirm = ad.confirmed_rows(ui.csv(names[1]))
     except pd.errors.EmptyDataError:
         confirm = pd.DataFrame()
+    if not confirm.empty and "screened_comparisons" in confirm:
+        counted = int(confirm["screened_comparisons"].max())
     css = {ad.HELPS: "tr-up", ad.PROMISING: "tr-up", ad.HURTS: "tr-down", ad.NO_EFFECT: ""}
     lines = []
     for row in confirm.itertuples():
@@ -209,7 +215,7 @@ def screened_panel() -> str | None:
             ["Idea", "Auctions · measure", "Years with a gain", "Gain, all 5 models"],
             lines,
             right={2},
-            wrap={0, 1},
+            wrap={0, 1, 3},
         )  # fmt: skip
         if lines
         else '<div class="tr-body"><p>No idea passed the quick screen.</p></div>'
@@ -218,9 +224,45 @@ def screened_panel() -> str | None:
         f"{len(tested)} combinations screened with the 3 linear models (ideas × securities ×"
         f" measures); {int(tested['survives'].sum())} beat a placebo of pure noise and passed"
         " to the full 5-model test shown here (2014-2026, 90% interval). The Holm correction"
-        f" counts all {len(tested)} screened combinations."
+        f" counts all {counted or len(tested)} combinations screened up to then."
     )
-    return ui.panel("Other ideas screened (December 2026)", body, note)
+    return ui.panel(title, body, note)
+
+
+def light_model_panel() -> str | None:
+    """Le modèle du site sans les 7 variables FRED et Cboe : la prévision tient-elle ?"""
+    name = "experiments/sans_fred_cboe.csv"
+    if not (ui.OUTPUT_DIR / name).exists():
+        return None
+    table = ui.csv(name)
+    table = table[table["period"] == "2014-2026"]
+    lines = []
+    for target in ad.TARGET_LABELS:
+        for family in ("nominal_coupon", "bill"):
+            row = table[(table["target"] == target) & (table["family"] == family)]
+            if row.empty:
+                continue
+            row = row.iloc[0]
+            lines.append(
+                [
+                    escape(f"{ad.FAMILY_LABELS[family]} · {ad.TARGET_LABELS[target]}"),
+                    en(row["r2_with"] * 100, 1, suffix="%"),
+                    en(row["r2_without"] * 100, 1, suffix="%"),
+                    f"{points(row['gap'])} [{points(row['gap_ci_low'])};"
+                    f" {points(row['gap_ci_high'])}]",
+                ]
+            )
+    body = ui.table(
+        ["Auctions · measure", "With", "Without", "Change"], lines, right={1, 2}, wrap={0, 3}
+    )
+    note = (
+        "The site's model run again without its 7 FRED and Cboe inputs (dollar, credit"
+        " spread, inflation expectations, reverse repo, Fed balance sheet, VIX): R² against the"
+        " last-3 average, 5-model average, walk-forward 2014-2026, 90% interval. The rule, set"
+        " before the run: no loss beyond 2 points at the bottom of the interval for the"
+        " bid-to-cover. It holds: the forecast does not depend on these inputs."
+    )
+    return ui.panel("Without FRED and Cboe data (December 2026)", body, note)
 
 
 # --- Recherche : les données testées et écartées, repliées pour ne pas noyer l'essentiel -------
@@ -229,7 +271,16 @@ with st.expander("Research notes"):
         "Ideas tested on the same auctions. One joins the model only if its gain survives a"
         " correction for the number of ideas tried. None has so far."
     )
-    for panel in (new_data_panel(), screened_panel()):
+    panels = (
+        new_data_panel(),
+        screened_panel(),
+        screened_panel(
+            ("experiments/new_sources_screen.csv", "experiments/new_sources_confirm.csv"),
+            "Three more free sources (December 2026)",
+        ),
+        light_model_panel(),
+    )
+    for panel in panels:
         if panel is not None:
             st.markdown(panel, unsafe_allow_html=True)
 

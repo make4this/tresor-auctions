@@ -908,17 +908,24 @@ def table(
     right: set[int] | None = None,
     wrap: set[int] | None = None,
     scroll: bool = False,
+    wide_only: set[int] | None = None,
 ) -> str:
     """Tableau compact ; `right` : colonnes alignées à droite (nombres), `wrap` : colonnes dont
     le texte peut passer à la ligne (les autres restent sur une ligne), `scroll` : tableau long
-    qui défile sous son en-tête. Une cellule peut être un couple (texte, classe CSS)."""
-    right, wrap = right or set(), wrap or set()
+    qui défile sous son en-tête, `wide_only` : colonnes masquées sur téléphone. Une cellule peut
+    être un couple (texte, classe CSS)."""
+    right, wrap, wide_only = right or set(), wrap or set(), wide_only or set()
 
     def cell(tag: str, index: int, content: str | tuple[str, str]) -> str:
         extra = ""
         if isinstance(content, tuple):  # (texte, classe CSS en plus)
             content, extra = content
-        flags = (("tr-right", index in right), ("tr-wrap", index in wrap), (extra, bool(extra)))
+        flags = (
+            ("tr-right", index in right),
+            ("tr-wrap", index in wrap),
+            ("tr-wide-only", index in wide_only),
+            (extra, bool(extra)),
+        )
         classes = " ".join(name for name, on in flags if on)
         return (
             f'<{tag} class="{classes}">{content}</{tag}>'
@@ -1117,7 +1124,9 @@ def upcoming_html(frame: pd.DataFrame, more: bool = False) -> str:
             ]
         rows.append(cells)
     right = {2, 3, 4, 5} | ({7, 8, 9} if more else set())
-    return table(headers, rows, right=right, wrap={2})  # « (est.) » passe à la ligne si besoin
+    # « (est.) » passe à la ligne si besoin ; sur téléphone, taille, niveau habituel et écart
+    # s'effacent, comme les trois autres mesures : restent date, enchère, prévision et chance.
+    return table(headers, rows, right=right, wrap={1, 2}, wide_only={2, 4, 5, 7, 8, 9})
 
 
 def chart(figure: go.Figure, height: int = 380, container: object = st) -> None:

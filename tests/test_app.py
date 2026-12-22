@@ -231,7 +231,7 @@ def test_does_it_work_gives_the_answer_from_the_files() -> None:
     assert f"{en(coupons['weak_then_below'] * 100, 0)}%" in app.markdown[0].value or (
         f"{en(coupons['weak_then_below'] * 100, 0)}% of the time" in html
     )
-    assert en(-facts["r2_coupons"] * 100, 0, sign=True, suffix="%") in html
+    assert en(facts["r2_coupons"] * 100, 0, sign=True, suffix="%") in html  # erreurs évitées
     assert f"{en(facts['strategy_bp'], 1, sign=True)} bp" in html
     assert "Tracking so far" in html  # le direct, intégré
     # Les parties pour experts s'ouvrent à la demande, sans erreur.
@@ -585,6 +585,9 @@ def test_the_method_page_quotes_the_files() -> None:
     text = " ".join(m.value for m in app.markdown)
     assert f"{en(coupons * 100, 1, sign=True)}% R²" in text
     assert "LLM" not in text and not app.caption  # ni mention des LLM ni versions sur le site
+    html = " ".join(m.value for m in app.markdown)
+    assert "Without FRED and Cboe data" in html  # expérience du 21 décembre 2026
+    assert "Three more free sources" in html  # et celle du 22
 
 
 def test_the_site_header_links_every_page_and_marks_the_current_one() -> None:

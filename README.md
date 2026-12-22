@@ -22,6 +22,8 @@ Le modèle de référence est la moyenne des prévisions de 5 modèles. Elle a �
 - **Part des dealers** (notes et bonds) : la prévision fait pire que `mean3`, avec un R² de −28,5 % [−45,9 ; −14,7] (même fichier). Depuis le 21 décembre 2026, les nouvelles prévisions de cette mesure sont ramenées vers `mean3`. La décision se lit sur 2014-2019 et le poids sur les seules erreurs passées. En test, le R² remonte à +0,1 % [−3,0 ; 3,0] : la prévision ne fait plus pire, mais ne fait pas mieux ([corrections.csv](data/output/corrections.csv)).
 - **Nouvelles sources** (dealers, CFTC, liquidité) : elles n'améliorent la prévision d'aucune cible ; pour 4 cibles sur 8, elles la dégradent un peu ([new_sources_comparison.csv](data/output/new_sources_comparison.csv)).
 - **Nouvelles données testées en novembre 2026** (moyenne des 5, 4 cibles, 2014-2026) : la dette américaine gardée pour les banques centrales étrangères, le calendrier des annonces (Fed, inflation, emploi) et les taux allemand et japonais. Le plus prometteur : les taux étrangers pour le bid-to-cover des notes et bonds, +0,58 point [+0,23 ; +0,97], positif 10 années sur 13. Mais avec 32 comparaisons, aucun gain ne tient après la correction de Holm (0,22 pour celui-ci) : le modèle du site ne change pas, et ces variables restent suivies ([new_data_test.csv](data/output/new_data_test.csv)).
+- **Sans les données FRED et Cboe** (décembre 2026, 4 cibles, 2014-2026) : le modèle relancé sans ses 7 variables tirées de FRED et du VIX garde le même R² sur le bid-to-cover (20,2 % → 20,3 % pour les bills, 11,5 % → 12,2 % pour les notes et bonds). La règle fixée avant l'essai tient : la prévision ne dépend pas de ces données ([sans_fred_cboe.csv](data/output/experiments/sans_fred_cboe.csv)).
+- **Trois sources gratuites de plus** (décembre 2026) : le portage contre le taux au jour le jour (EFFR), les titres de la Fed arrivant à échéance et réinvestis à l'enchère, et les fonds monétaires (OFR). Rien pour le bid-to-cover ; trois gains « prometteurs » pour les bills (parts des dealers et des indirects), mais aucun ne tient après la correction de Holm sur les 104 comparaisons du projet : le modèle du site ne change pas ([new_sources_confirm.csv](data/output/experiments/new_sources_confirm.csv)).
 - **Lien avec le marché** (notes et bonds, 2009-2026) : pour les 20 % d'enchères dont le bid-to-cover est le plus en dessous de `mean3`, le taux de la maturité varie en moyenne de +2,0 pb [+1,2 ; +2,8] entre la clôture de la veille et celle du jour de l'enchère ; pour les 20 % les plus au-dessus, de −1,4 pb [−1,7 ; −1,0]. C'est une association, pas une cause ([quintiles.csv](data/output/quintiles.csv)).
 - **Stratégie illustrative** : aucun gain démontré. Sur 2020-2026, elle perd 1,40 pb par trade après coût, contre 1,27 pb pour la règle « toujours vendeur », soit un écart de −0,13 pb [−0,84 ; +0,58] ([strategy_summary.csv](data/output/strategy_summary.csv)).
 - Tous les chiffres du rapport et de l'oral, avec le fichier qui produit chacun, sont dans [reports/chiffres_cles.md](reports/chiffres_cles.md). Les figures sont dans [reports/figures/](reports/figures/).
@@ -31,6 +33,24 @@ Ces prévisions sont un exercice académique, pas un conseil en investissement.
 ## État d'avancement
 
 Les 11 phases du plan sont faites : collecte, nettoyage, variables point-in-time, modèles, stratégie, prévisions en direct avec journal figé, application, automatisation et mise en ligne, supports pour l'oral et le rapport. Reste à faire par l'étudiant : ouvrir l'application depuis un autre appareil (critère de la phase 10), relire le code, écrire le rapport et préparer l'oral.
+
+## Le pipeline en un schéma
+
+```mermaid
+flowchart LR
+    A["20 sources publiques<br/>Trésor, Fed, FRED, CFTC, Cboe…"] -->|--fetch| B["data/raw/<br/>tables brutes"]
+    B -->|--clean| C["data/clean/<br/>enchères et marchés nettoyés"]
+    C -->|point-in-time| D["features.parquet<br/>46 variables connues la veille"]
+    D -->|--backtest| E["walk-forward 2014-2026<br/>5 modèles, benchmarks, intervalles"]
+    D -->|--train| F["modèles finaux"]
+    F -->|--predict| G["journal figé<br/>predictions_log.parquet"]
+    E --> H["site Streamlit"]
+    G --> H
+    G -->|résultat publié| I["suivi en direct"]
+    I --> H
+```
+
+Chaque soir de semaine, GitHub Actions refait `--fetch --clean --train --predict`. Le backtest et les expériences se relancent à la main.
 
 ## Organisation du dépôt
 
@@ -58,6 +78,7 @@ Les 11 phases du plan sont faites : collecte, nettoyage, variables point-in-time
 | `data/raw/`, `data/clean/`, `data/output/` | données brutes, nettoyées, et résultats, mis à jour chaque soir |
 | `data/static/` | calendrier des réunions de la Fed depuis 2000, relu une fois par an (`python -m tresor.sources.fed_calendar`) |
 | `reports/` | figures et chiffres clés pour le rapport et l'oral (`python reports/make_figures.py`) |
+| `reports/experiments/` | expériences ponctuelles, avec leur règle de décision fixée avant le résultat : le modèle sans FRED ni Cboe, trois sources de plus |
 | `tests/` | tests automatiques (sans réseau) |
 | `.github/workflows/` | passage du soir, tests, contrôle du journal figé |
 

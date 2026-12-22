@@ -628,6 +628,10 @@ SCREEN_GROUP_LABELS = {
     "bid_dispersion": "Bid dispersion at past auctions",
     "news_uncertainty": "News: policy uncertainty and geopolitical risk",
     "news_mood": "News: tone of economic news",
+    # Sources ajoutées le 22 décembre 2026 (reports/experiments/new_sources.py).
+    "overnight_carry": "Yield vs the overnight rate (EFFR)",
+    "fed_rollover": "Fed holdings maturing, rolled over at the auction",
+    "money_funds": "Money market fund assets and Treasury share (OFR)",
 }
 
 

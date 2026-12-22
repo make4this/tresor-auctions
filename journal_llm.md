@@ -1720,3 +1720,30 @@ Dates de publication prudentes : le surlendemain pour le premier, le mercredi qu
 - **Preuves en direct :** écart de la prévision et du niveau habituel, enchère par enchère. Le gain cumulé n'est tracé qu'à partir de 20 résultats par type.
 - **Corrigé :** un second lien vers la salle des ventes ouvrait la mauvaise enchère, le mode se perdait au rechargement, le mode Finance n'affichait plus les couleurs du signal.
 - **Droits :** les colonnes tirées de FRED et du sentiment de la Fed de San Francisco ne sont plus dans les téléchargements, le niveau du VIX n'est plus dans les taux du jour, et la mention demandée par FRED figure en bas de page.
+
+## Le modèle sans les données FRED et Cboe (21 décembre 2026)
+
+**Ma demande :** tester si le modèle reste aussi bon sans les données à usage restreint. J'avais parlé d'« abonnement » pour viser un site soigné, pas une vente ; le LLM l'a d'abord compris comme un projet commercial et a vérifié les licences (FRED, Cboe, Streamlit). Rien n'a été retiré du site au final : les colonnes FRED et le VIX, sortis des téléchargements la veille, sont revenus.
+
+- **Expérience** (`reports/experiments/sans_fred_cboe.py`) : le walk-forward du site relancé sans les 7 variables tirées de FRED (dollar, spread Baa, inflation anticipée, reverse repo, bilan de la Fed) et du Cboe (VIX et sa variation), sur les 4 cibles.
+- **Règle fixée avant le résultat :** pour le bid-to-cover, sur 2014-2026 et dans les deux familles, perte de R² au plus de 2 points au bas de l'intervalle à 90 %, et R² sans ces données toujours positif.
+- **Résultat :** la règle tient. Bid-to-cover : 20,2 % → 20,3 % pour les bills (écart [−1,2 ; +1,1] point), 11,5 % → 12,2 % pour les notes et bonds ([−0,2 ; +1,6]). Seule baisse : le tail des notes et bonds, −0,5 point ([−1,4 ; +0,1]). Le modèle ne dépend pas de ces données ; il les garde, puisque rien ne justifie de changer le modèle publié. Résultats dans `data/output/experiments/sans_fred_cboe.csv`.
+
+## Trois sources gratuites de plus (22 décembre 2026)
+
+**Ma demande :** ajouter des données utiles au projet. Le LLM a proposé trois sources liées à la demande pour la dette à court terme, et une quatrième, payante (le taux « when-issued » de Bloomberg ou LSEG), à n'acheter que si les gratuites montraient quelque chose.
+
+- **Sources :** l'EFFR (FRED, publié le jour ouvré suivant), les avoirs de la Fed dans les titres remboursés (champ `soma_holdings` de Fiscal Data, annoncé avec l'enchère) et les fonds monétaires (OFR, données N-MFP mensuelles). Le site de l'ICI bloque les téléchargements automatiques : il n'a pas été contourné, l'OFR l'a remplacé.
+- **Point-in-time :** avant juin 2024, les données N-MFP n'étaient publiques que 60 jours après la fin du mois ; le LLM compte 70 jours de délai sur tout l'historique. Un test vérifie qu'une valeur publiée le jour de l'enchère n'est pas utilisée.
+- **Règle fixée avant le résultat :** celle de `tresor.screen` (tri par les 3 modèles linéaires contre un placebo, confirmation à 5 modèles), avec Holm sur toutes les comparaisons du projet : 80 + 24 = 104.
+- **Résultat :** 7 combinaisons sur 24 passent le tri ; aucune ne tient après Holm (probabilité corrigée : 1,0). Rien pour le bid-to-cover (+0,01 et +0,04 point). Prometteurs, pour les bills : les titres de la Fed réinvestis, pour la part des dealers (+1,15 point [+0,23 ; +2,15]) et des indirects (+0,70 [+0,31 ; +1,06]), et les fonds monétaires pour les indirects (+0,62 [+0,06 ; +1,19]). Le modèle du site ne change pas.
+- **Où :** `reports/experiments/new_sources.py` (les données téléchargées sont gardées dans `data/output/experiments/`, le script se relance sans réseau), résultats affichés dans « Research notes ». Les chiffres viennent d'un premier passage du même calcul dans un dossier de travail, sur des variables vérifiées identiques à celles que produit le script.
+
+## Relecture avant le rendu (22 décembre 2026)
+
+**Ma demande :** que tout marche et soit propre pour le rendu (hors rapport), sans rien envoyer sur GitHub avant mon accord.
+
+- **Page des preuves :** le gain s'affichait « −10 % » en haut et « +22 % d'erreurs évitées » plus bas ; les deux suivent maintenant la même convention (erreurs évitées, positif = mieux).
+- **Données :** Fiscal Data ne publie plus de résultats depuis le 22 octobre (vérifié sur l'API) ; la page le dit et précise que TreasuryDirect couvre les mêmes enchères. Formulation corrigée (« Cboe and Moody's »).
+- **Téléphone :** le tableau « All the numbers » ne tient plus en largeur qu'avec date, enchère, prévision et chance ; les autres colonnes restent sur grand écran.
+- **README :** schéma du pipeline, et les deux expériences de décembre.

@@ -54,9 +54,9 @@ if coupons is not None:
     )
 tiles += [
     (
-        en(-facts["r2_coupons"] * 100, 0, sign=True, suffix="%"),
-        "squared error against the usual level, notes and bonds"
-        f" ({en(-facts['r2_bills'] * 100, 0, sign=True)}% for bills)",
+        en(facts["r2_coupons"] * 100, 0, sign=True, suffix="%"),
+        "errors avoided against the usual level, notes and bonds"
+        f" ({en(facts['r2_bills'] * 100, 0, sign=True)}% for bills)",
     ),
     (
         "–".join(en(int(totals[name]), 0) for name in ("wins", "losses", "ties")),

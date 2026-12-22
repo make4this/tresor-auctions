@@ -77,7 +77,9 @@ def chance_text(below: float) -> str:
     if side in ("", "even"):
         return "–" if not side else '<span class="tr-flat">coin toss</span>'
     css = "tr-down" if side == "weak" else "tr-up"
-    return f'<span class="{css}">{ARROWS[side]}{number} {words.split()[0]}</span>'
+    word = words.split()[0]  # sur téléphone, la flèche et la couleur suffisent
+    hidden = f'<span class="tr-wide-only"> {word}</span>'
+    return f'<span class="{css}">{ARROWS[side]}{number}{hidden}</span>'
 
 
 def outlook(chances: pd.Series) -> str:
@@ -311,6 +313,7 @@ table.tr-table th.tr-right {{ text-align: right !important; }}
   .tr-narrow .st-label {{ font-size: 17px !important; }}
 }}
 @media (max-width: 640px) {{
+  .tr-wide-only {{ display: none !important; }}
   .block-container {{ padding: 0.6rem 1rem 3rem 1rem !important; }}
   .st-key-stylebar.st-key-stylebar {{ margin: 0 !important; }}
   .tr-topline .tr-meta {{ font-size: 0.75rem !important; text-transform: none !important;
@@ -321,8 +324,14 @@ table.tr-table th.tr-right {{ text-align: right !important; }}
   .tr-result + .tr-result {{ border-left: 0; border-top: 1px solid {t.RULE}; }}
   table.tr-table th {{ white-space: normal !important; font-size: 0.72rem !important;
     letter-spacing: 0 !important; }}
-  table.tr-table td, table.tr-table th {{ padding: 0.45rem 0.35rem !important; }}
-  table.tr-table td {{ font-size: 0.8rem !important; }}
+  table.tr-table td, table.tr-table th {{ padding: 0.45rem 4px !important; }}
+  /* Un tableau dans un volet dépliable : moins de marge, il tient sans défiler. */
+  [data-testid="stExpander"] [data-testid="stExpanderDetails"] {{ padding-left: 4px !important;
+    padding-right: 4px !important; }}
+  [data-testid="stExpander"] .tr-panel {{ padding-left: 6px !important;
+    padding-right: 6px !important; }}
+  table.tr-table td, table.tr-table td.tr-right {{ font-size: 12px !important;
+    letter-spacing: 0 !important; }}
   /* Cibles assez grandes pour le doigt. */
   .stApp [data-variant="segmented_control"], .stApp [data-variant="pills"],
   .stApp [data-testid="stPageLink"] a, .stApp [data-testid="stExpander"] summary,

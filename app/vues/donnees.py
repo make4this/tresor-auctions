@@ -22,11 +22,20 @@ quality_report = ui.json_file("data_quality.json")
 quality = ad.quality_table(quality_report)
 colours = ui.status_colours()
 words = {"vert": "up to date", "orange": "to check", "rouge": "problem"}
+# Fiscal Data en retard mais TreasuryDirect couvre la période : rien ne manque, on le dit.
+covered = any(
+    w.startswith("fiscaldata_auctions") and "TreasuryDirect couvre sans trou" in w
+    for w in quality_report.get("warnings", [])
+)
 source_rows = [
     [
         f'<span class="tr-dot" style="background:{colours.get(item.status, ui.MUTED)}"></span>'
         f"{escape(ad.SOURCE_LABELS.get(item.source, item.source))}",
-        escape(words.get(item.status, item.status)),
+        escape(
+            "behind, covered"
+            if covered and item.source == "fiscaldata_auctions"
+            else words.get(item.status, item.status)
+        ),
         escape(ui.day_en(item.last_date, year=False)),
     ]
     for item in quality.itertuples()
@@ -36,6 +45,11 @@ status_line = {
     "orange": "Everything works; one point is worth checking (see the full report below).",
     "rouge": "A problem needs fixing: the forecasts use each source's latest saved data.",
 }.get(str(quality_report.get("status", "")), "")
+if covered and quality_report.get("status") == "orange":
+    status_line = (
+        "Fiscal Data has stopped publishing results for now; TreasuryDirect covers the same"
+        " auctions, so nothing is missing."
+    )
 st.markdown(
     ui.panel(
         "Are the sources up to date?",
@@ -65,7 +79,7 @@ DATASETS = [
         "model_dataset_point_in_time.csv",
         ad.MODEL_ID_COLUMNS,
         "One row per bill, note and bond auction since 2000: the predictors used by the models,"
-        " the candidate predictors tested in November 2026 (not used by the site's model), each"
+        " the candidate predictors tested since November 2026 (not used by the site's model), each"
         " built only from values published strictly before the auction day, and the 4 measures"
         " to forecast. The models learn from 2009 on; earlier rows feed the last-auction"
         " averages.",
@@ -125,7 +139,7 @@ for key, title, name, folder, filename, meanings, text in DATASETS:
                 unsafe_allow_html=True,
             )
 
-restricted = ", ".join(sorted(set(ad.RESTRICTED_COLUMNS.values())))
+restricted = " and ".join(sorted(set(ad.RESTRICTED_COLUMNS.values())))
 st.markdown(
     ui.panel(
         "Sources and reuse",
