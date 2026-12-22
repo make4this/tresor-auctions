@@ -665,6 +665,7 @@ MARKET_SERIES = {
     "yield_5y": "5-year note",
     "yield_10y": "10-year note",
     "yield_30y": "30-year bond",
+    "vix_close": "VIX (volatility)",
 }
 
 
@@ -761,14 +762,6 @@ RESTRICTED_COLUMNS = {
     "vxtlt": "Cboe",
     "vxtlt_chg_5d": "Cboe",
     "credit_spread_baa": "Moody's",
-    "dollar_chg_20d": "FRED",
-    "breakeven_10y": "FRED",
-    "rrp_chg_4w_bn": "FRED",
-    "fed_assets_chg_13w": "FRED",
-    "foreign_custody_chg_4w": "FRED",
-    "foreign_custody_chg_13w": "FRED",
-    "news_sentiment": "the San Francisco Fed",
-    "news_sentiment_chg_30d": "the San Francisco Fed",
 }
 
 AUCTION_COLUMNS = {

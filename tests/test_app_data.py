@@ -437,10 +437,11 @@ def test_market_snapshot_gives_the_last_close_and_its_change() -> None:
 
     snapshot = ad.market_snapshot(market).set_index("series")
 
-    # Séries absentes ignorées ; le VIX, à diffusion restreinte, n'est pas affiché.
-    assert list(snapshot.index) == ["yield_10y"]
+    assert list(snapshot.index) == ["yield_10y", "vix_close"]  # séries absentes ignorées
     assert snapshot.loc["yield_10y", "change"] == pytest.approx(5.0)  # en points de base
     assert snapshot.loc["yield_10y", "unit"] == "bp"
+    assert snapshot.loc["vix_close", "change"] == pytest.approx(0.6)  # en points
+    assert snapshot.loc["vix_close", "unit"] == "pts"
 
 
 def test_scorecard_reads_the_interval() -> None:
