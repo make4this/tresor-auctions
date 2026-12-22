@@ -1747,3 +1747,4 @@ Dates de publication prudentes : le surlendemain pour le premier, le mercredi qu
 - **Données :** Fiscal Data ne publie plus de résultats depuis le 22 octobre (vérifié sur l'API) ; la page le dit et précise que TreasuryDirect couvre les mêmes enchères. Formulation corrigée (« Cboe and Moody's »).
 - **Téléphone :** le tableau « All the numbers » ne tient plus en largeur qu'avec date, enchère, prévision et chance ; les autres colonnes restent sur grand écran.
 - **README :** schéma du pipeline, et les deux expériences de décembre.
+- **Jeu sur téléphone (relecture du 22 décembre) :** après « Higher » ou « Lower », la réponse s'affichait sous le graphique, hors de l'écran ; la page y descend maintenant. Les dates du petit graphique (« Mar 2014 May 2014… ») se chevauchaient : mois et année sont sur deux lignes.

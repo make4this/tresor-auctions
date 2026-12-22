@@ -111,7 +111,8 @@ def history_chart(row: pd.Series, answered: bool) -> go.Figure:
             hovertemplate=f"Result {en(row['actual'], 2)}<extra></extra>",
         )  # fmt: skip
     figure.update_yaxes(title="Bid-to-cover", tickformat=".2f")
-    figure.update_xaxes(nticks=5, tickangle=0)
+    # Mois et année sur deux lignes : sur téléphone, « Mar 2014 » côte à côte se chevauchaient.
+    figure.update_xaxes(nticks=5, tickangle=0, tickformat="%b<br>%Y")
     figure.update_layout(showlegend=True)
     return figure
 
@@ -219,6 +220,7 @@ if not answered:
         picked = ad.DOWN
     if picked is not None:
         results.append(ad.game_round(picked, row))
+        game["show_answer"] = True
         st.rerun()
 else:
     result = results[step]
@@ -241,6 +243,14 @@ else:
         ),
         unsafe_allow_html=True,
     )
+    if game.pop("show_answer", False):
+        # Sur téléphone, la réponse s'affiche sous le graphique, hors de l'écran : on y descend.
+        st.html(
+            "<script>const answer = document.querySelector('.tr-verdict');"
+            " if (answer) answer.closest('.tr-panel').scrollIntoView("
+            "{behavior: 'smooth', block: 'start'});</script>",
+            unsafe_allow_javascript=True,
+        )
     ui.arena_link(row["cusip"], row["auction_date"], "Replay this auction in the Arena")
     last = step + 1 >= len(rounds)
     if st.button(
