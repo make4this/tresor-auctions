@@ -218,7 +218,7 @@ if not ranges.empty:
         chance_side,
         ui.box(
             "chances",
-            "Does “7 in 10” happen 7 times in 10?",
+            ui.words("Does “7 in 10” happen 7 times in 10?", "Does “70%” happen 70% of the time?"),
             [
                 "Each dot groups the auctions that got a similar chance of below-usual demand:"
                 " announced chance across, how often it happened up.",

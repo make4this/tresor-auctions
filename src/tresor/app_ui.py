@@ -761,7 +761,7 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 
 # Mode « Finance » : l'habit d'origine du site, façon journal financier, en clair
 # (journal_theme), à la place du style « Auction game ».
-FINANCE_CSS = jt.JOURNAL_CSS + jt.WIDGETS_CSS + cards.css(jt, jt.CARD) + jt.FINISH_CSS
+FINANCE_CSS = jt.JOURNAL_CSS + jt.WIDGETS_CSS + cards.css(jt, jt.CARD) + jt.FINISH_CSS + jt.POLY_CSS
 PAGE_CSS += cards.css(sys.modules[__name__], PAPER)
 
 
@@ -1058,6 +1058,38 @@ def stats(items: list[tuple[str, str]], three: bool = False) -> str:
     return f'<div class="tr-stats{" tr-three" if three else ""}">{tiles}</div>'
 
 
+def chance_sentence(below: float) -> str:
+    """« 7 in 10 chance of below-usual demand » ; en mode Finance, « 70% chance of… »."""
+    count, sentence = ad.chance_words(below)
+    if site_mode() == FINANCE:
+        sentence = sentence.replace(f"{count} in 10 chance", f"{count * 10}% chance")
+    return sentence
+
+
+GAUGE_WORDS = {"strong": "▲ More bids", "weak": "▼ Fewer bids", "even": "Too close to call"}
+
+
+def gauge(count: int, side: str) -> str:
+    """Mode Finance : un demi-cercle rempli à 70 %, « 70% » au centre, et ce qu'il annonce."""
+    arc = "M 12 64 A 52 52 0 0 1 116 64"
+    words = {
+        "strong": "chance of more bids than usual",
+        "weak": "chance of fewer bids than usual",
+        "even": "a coin toss: more or fewer bids",
+    }[side]
+    return (
+        f'<div class="tr-gauge tr-gauge-{side}">'
+        f'<svg viewBox="0 0 128 74" role="img" aria-label="{count * 10}% {words}">'
+        f'<path class="g-track" d="{arc}" fill="none" stroke-width="11" stroke-linecap="round"/>'
+        f'<path class="g-arc" d="{arc}" fill="none" stroke-width="11" stroke-linecap="round"'
+        f' pathLength="100" stroke-dasharray="{count * 10} 100"/>'
+        f'<text class="g-value" x="64" y="58" text-anchor="middle">{count * 10}%</text>'
+        f'<text class="g-small" x="64" y="72" text-anchor="middle">chance</text></svg>'
+        f'<div class="tr-gauge-text">{escape(words.capitalize())}'
+        f"<br><small>{GAUGE_WORDS[side]}</small></div></div>"
+    )
+
+
 def chance_row(below: float) -> str:
     """« 7 in 10 » : dix panneaux d'enchère dont 7 levés (dix points en mode Finance)."""
     if pd.isna(below):
@@ -1067,11 +1099,8 @@ def chance_row(below: float) -> str:
     if count == 5:
         side = "even"
     if site_mode() == FINANCE:
-        marks = "".join(
-            f'<span class="tr-pip{" tr-pip-on" if i < count else ""}"></span>' for i in range(10)
-        )
-    else:
-        marks = pixels.paddles(count)
+        return gauge(count, side)
+    marks = pixels.paddles(count)
     return (
         f'<div class="tr-chance tr-chance-{side}"><div class="tr-marks">{marks}</div>'
         f'<div class="tr-chance-text">{escape(sentence)}</div></div>'
@@ -1133,7 +1162,9 @@ def upcoming_html(frame: pd.DataFrame, more: bool = False) -> str:
             ),
             en(row.bench_mean3_btc, 2),
             signed_number(row.gap_btc, 3),  # 3 décimales : le signal porte sur l'écart exact
-            cards.chance_text(row.chance_below) if chances else demand_tag(row.signal),
+            cards.chance_text(row.chance_below, site_mode() == FINANCE)
+            if chances
+            else demand_tag(row.signal),
         ]
         if more:
             cells += [

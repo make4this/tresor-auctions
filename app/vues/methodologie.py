@@ -49,7 +49,7 @@ if not lot_rows.empty:
             forecast=ranged["pred"],
             low=ranged["low"],
             high=ranged["high"],
-            chance_text=f"{ad.chance_words(chance)[1]}." if pd.notna(chance) else "",
+            chance_text=f"{ui.chance_sentence(chance)}." if pd.notna(chance) else "",
             actual=ranged["actual"],
         )
         drawing = story.scenes(lot)

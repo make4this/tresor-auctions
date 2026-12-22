@@ -238,7 +238,8 @@ with (
         "gaps",
         "Coming up",
         [
-            "<b>7 in 10, fewer bids</b>: the chance that demand lands below its usual level, the"
+            ui.words("<b>7 in 10, fewer bids</b>", "<b>70%, fewer bids</b>")
+            + ": the chance that demand lands below its usual level, the"
             " average of the last 3 auctions of the same maturity.",
             "<b>Small curve</b>: the last 8 auctions; dashed line: usual level; dot: forecast."
             " Tap a row to see what drives it. Other charts: <b>Change view</b>.",
@@ -292,7 +293,14 @@ with (
             )
             effects = {str(row["cusip"]): drivers_of(row) for _, row in shown.iterrows()}
             st.markdown(
-                cards.rows(shown, history, effects, ui.today_new_york()), unsafe_allow_html=True
+                cards.rows(
+                    shown,
+                    history,
+                    effects,
+                    ui.today_new_york(),
+                    percent=ui.site_mode() == ui.FINANCE,
+                ),
+                unsafe_allow_html=True,
             )
         else:
             ui.chart(range_chart(shown.reset_index(drop=True)), height=130 + 27 * len(shown))
@@ -418,7 +426,7 @@ with st.container(border=True, key="panel_focus"):
         )  # fmt: skip
         row = upcoming.iloc[choice]
         chance = row["chance_below"]
-        words = "" if pd.isna(chance) else f" {escape(ad.chance_words(chance)[1])}."
+        words = "" if pd.isna(chance) else f" {escape(ui.chance_sentence(chance))}."
         st.markdown(
             f'<div class="tr-reading">Forecast'
             f" <b>{en(row['pred_btc'], 2)}</b>, usual"

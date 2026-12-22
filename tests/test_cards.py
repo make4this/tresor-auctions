@@ -25,6 +25,7 @@ def test_the_chance_is_shown_on_its_likely_side() -> None:
     assert cards.chance(0.21) == ("strong", "8 in 10", "more bids")
     assert cards.chance(0.51)[0] == "even"
     assert cards.chance(float("nan"))[1] == "–"
+    assert cards.chance(0.72, percent=True) == ("weak", "70%", "fewer bids")  # mode Finance
 
 
 def test_the_small_curve_needs_a_past_and_a_forecast() -> None:

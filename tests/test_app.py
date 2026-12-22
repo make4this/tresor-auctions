@@ -681,6 +681,10 @@ def test_a_link_opens_the_site_in_finance_mode() -> None:
 
     assert not app.exception, app.exception
     assert app.session_state[app_ui.MODE_KEY] == app_ui.FINANCE
+    # Style Polymarket : la prochaine enchère en jauge, les suivantes en pourcentages.
+    html = "".join(m.value for m in app.markdown)
+    assert 'class="tr-gauge' in html and 'class="tr-pip' not in html
+    assert '% chance"' not in html and "0%</b>" in html
 
 
 def test_the_home_page_shows_the_latest_results_with_their_grade() -> None:

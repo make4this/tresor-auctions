@@ -57,23 +57,25 @@ def sparkline(past: Sequence[float], usual: float, forecast: float) -> str:
     )
 
 
-def chance(below: float) -> tuple[str, str, str]:
-    """(côté, « 7 in 10 », « fewer bids ») ; côté vide si la chance n'est pas connue."""
+def chance(below: float, percent: bool = False) -> tuple[str, str, str]:
+    """(côté, « 7 in 10 », « fewer bids ») ; côté vide si la chance n'est pas connue.
+    Avec `percent` (mode Finance) : « 70% » au lieu de « 7 in 10 »."""
     if pd.isna(below):
         return "", "–", "no chance yet"
     tenths, _ = ad.chance_words(below)
+    number = f"{tenths * 10}%" if percent else f"{tenths} in 10"
     if tenths == 5:
-        return "even", "5 in 10", "a coin toss"
+        return "even", number, "a coin toss"
     side, words = ("weak", "fewer bids") if below > 0.5 else ("strong", "more bids")
-    return side, f"{tenths} in 10", words
+    return side, number, words
 
 
 ARROWS = {"weak": "▼ ", "strong": "▲ "}  # la couleur seule ne suffit pas à tout le monde
 
 
-def chance_text(below: float) -> str:
-    """« ▼ 8 in 10 fewer », en couleur, pour une case de tableau."""
-    side, number, words = chance(below)
+def chance_text(below: float, percent: bool = False) -> str:
+    """« ▼ 8 in 10 fewer » (« ▼ 80% fewer » en mode Finance), en couleur, pour un tableau."""
+    side, number, words = chance(below, percent)
     if side in ("", "even"):
         return "–" if not side else '<span class="tr-flat">coin toss</span>'
     css = "tr-down" if side == "weak" else "tr-up"
@@ -140,9 +142,9 @@ def live_score(live: pd.DataFrame) -> str:
 
 
 def row(auction: pd.Series, past: Sequence[float], effects: pd.Series | None,
-        today: pd.Timestamp) -> str:  # fmt: skip
+        today: pd.Timestamp, percent: bool = False) -> str:  # fmt: skip
     """Une enchère : la ligne, et le détail qu'un clic ouvre."""
-    side, number, words = chance(auction.get("chance_below", float("nan")))
+    side, number, words = chance(auction.get("chance_below", float("nan")), percent)
     size = ad.amount(auction["offering_amt"], bool(auction["offering_estimated"]))
     title = auction["title"].removesuffix(" (reopening)")
     facts = [
@@ -173,13 +175,19 @@ def row(auction: pd.Series, past: Sequence[float], effects: pd.Series | None,
 
 
 def rows(upcoming: pd.DataFrame, history: pd.DataFrame, effects: dict[str, pd.Series],
-         today: pd.Timestamp) -> str:  # fmt: skip
+         today: pd.Timestamp, percent: bool = False) -> str:  # fmt: skip
     """Toutes les enchères annoncées. `history` : bid-to-cover passés (app_data.btc_history)."""
     past = {
         bucket: list(part["btc"].tail(8)) for bucket, part in history.groupby("maturity_bucket")
     }
     lots = "".join(
-        row(item, past.get(item["maturity_bucket"], []), effects.get(str(item["cusip"])), today)
+        row(
+            item,
+            past.get(item["maturity_bucket"], []),
+            effects.get(str(item["cusip"])),
+            today,
+            percent,
+        )
         for _, item in upcoming.iterrows()
     )
     return f'<div class="tr-lots">{lots}</div>'

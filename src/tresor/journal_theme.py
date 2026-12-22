@@ -1,4 +1,4 @@
-"""Mode « Finance » : l'habit d'origine du site, façon journal financier, en clair.
+"""Mode « Finance » : en clair, inspiré de Polymarket (cartes blanches, pourcentages en grand).
 
 Papier crème, encre presque noire, titres à empattements, un seul accent (bleu encre) ; vert et
 rouge restent réservés au signal. C'est le style du site avant le mode « Auction game »
@@ -12,21 +12,23 @@ from __future__ import annotations
 
 import re
 
-PAPER = "#F5F6F8"  # fond de page : gris très clair
-PAPER_DARK = "#EEF1F5"  # encadrés
-CARD = "#FFFFFF"  # panneaux : blanc
-INK = "#111827"  # texte
+PAPER = "#FFFFFF"  # fond de page : blanc, comme Polymarket
+PAPER_DARK = "#F3F4F6"  # puces, survols, encadrés
+CARD = "#FFFFFF"  # cartes : blanches, détachées par un filet
+INK = "#1C2230"  # texte
 INK_SOFT = "#4B5563"  # texte secondaire
-MUTED = "#5B6472"  # notes
-RULE = "#E2E5EA"  # filets fins
-RULE_SOFT = "#EEF0F3"  # filets entre les lignes des tableaux
-PRIMARY = "#1D3F72"  # accent : bleu marine
+MUTED = "#6B7280"  # notes
+RULE = "#E5E7EB"  # filets des cartes
+RULE_SOFT = "#F1F2F4"  # filets entre les lignes des tableaux
+PRIMARY = "#1452F0"  # accent : bleu vif
 NAVY = INK  # ancien nom, gardé pour les graphiques
-ALERT = "#B42318"
-UP = "#1E7A3C"
+ALERT = "#DC2626"
+UP = "#15803D"
 SERIES = ("#2a78d6", "#eb6834", "#7C3AED", "#059669")
-GRID = "#EDEFF2"
+GRID = "#F0F1F3"
 WARN = "#B7791F"
+UP_BG = "#E7F6EC"  # pastille « more bids »
+DOWN_BG = "#FDECEC"  # pastille « fewer bids »
 SANS = "Inter, sans-serif"
 
 FONT = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
@@ -497,6 +499,132 @@ body [data-variant="pills"][aria-pressed="true"] {{ background: {PRIMARY} !impor
 </style>
 """
 
+
+# Couche finale du mode Finance, inspirée de Polymarket : fond blanc, cartes arrondies à filet
+# gris, gros chiffres en gras, puces arrondies, pastilles vertes et rouges, bleu vif en accent.
+POLY_CSS = f"""
+<style>
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
+  background: {PAPER} !important; }}
+.stApp h1, .stApp h2, .stApp h3, .tr-panel-head {{ color: {INK}; letter-spacing: -0.015em; }}
+.stApp h2 {{ border-top: 0 !important; font-weight: 700 !important; }}
+.stApp .tr-lead h1 {{ font-size: 2.15rem !important; font-weight: 700 !important;
+  letter-spacing: -0.025em; }}
+.tr-lead p, .tr-intro {{ color: {MUTED} !important; }}
+/* En-tête : blanc, le nom en gras, onglets soulignés en noir. */
+.tr-topline .tr-brand {{ font-weight: 700 !important; }}
+.st-key-topnav.st-key-topnav {{ background: {PAPER} !important; border-top: 0 !important;
+  border-bottom: 1px solid {RULE} !important; }}
+.st-key-topnav [data-testid="stPageLink"] a {{ border-bottom: 2px solid transparent !important;
+  padding: 0.55rem 0.5rem !important; }}
+.st-key-topnav [data-testid="stPageLink"] a p {{ color: {MUTED} !important;
+  font-weight: 600 !important; font-size: 0.92rem !important; }}
+.st-key-topnav [data-testid="stPageLink"] a:hover p {{ color: {INK} !important; }}
+.st-key-topnav [class*="st-key-nav_on_"] a {{ border-bottom-color: {INK} !important; }}
+.st-key-topnav [class*="st-key-nav_on_"] a p {{ color: {INK} !important; }}
+/* Cartes : coins arrondis, filet gris, ombre à peine visible. */
+.tr-panel, .tr-hero, [class*="st-key-panel"], [data-testid="stExpander"] details {{
+  border: 1px solid {RULE} !important; border-radius: 14px !important;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .05) !important; background: {CARD} !important; }}
+.tr-panel-head {{ font-size: 1.02rem !important; font-weight: 700 !important; }}
+.tr-hero {{ padding: 1.1rem 1.2rem !important; }}
+.tr-hero .tr-kicker {{ color: {MUTED} !important; font-size: 0.78rem; letter-spacing: 0.02em;
+  text-transform: none; font-weight: 600; }}
+.tr-hero .tr-when {{ font-size: 1.6rem !important; font-weight: 700 !important; }}
+.tr-hero .tr-line {{ color: {INK_SOFT}; }}
+.tr-help-body {{ background: {PAPER_DARK} !important; border-left: 0 !important;
+  border-radius: 10px; }}
+[class*="st-key-next_"] {{ background: {PAPER_DARK} !important; border: 0 !important;
+  border-radius: 14px !important; }}
+[class*="st-key-next_"] [data-testid="stPageLink"] a p {{ color: {PRIMARY} !important; }}
+/* Boutons : arrondis ; le principal en bleu vif. */
+[data-testid="stBaseButton-secondary"], [data-testid="stPopoverButton"],
+[data-testid="stBaseButton-tertiary"], [data-testid="stDownloadButton"] button,
+.st-key-topbar button {{ border-radius: 10px !important; border: 1px solid {RULE} !important;
+  background: {CARD} !important; }}
+[data-testid="stBaseButton-secondary"]:hover, [data-testid="stPopoverButton"]:hover,
+.st-key-topbar button:hover {{ background: {PAPER_DARK} !important;
+  border-color: {RULE} !important; }}
+[data-testid="stBaseButton-secondary"] p, [data-testid="stPopoverButton"] p {{
+  font-weight: 600 !important; }}
+[data-testid="stBaseButton-primary"] {{ background: {PRIMARY} !important;
+  border-color: {PRIMARY} !important; border-radius: 10px !important; }}
+/* Puces de choix : grises et arrondies ; la choisie en noir. */
+body [data-variant="segmented_control"], body [data-variant="pills"] {{
+  background: {PAPER_DARK} !important; border: 0 !important; border-radius: 999px !important;
+  color: {INK} !important; font-weight: 600; }}
+body [role="radiogroup"]:has([data-variant="segmented_control"]) {{ gap: 6px !important;
+  border: 0 !important; background: transparent !important; }}
+body [data-variant="segmented_control"][aria-checked="true"],
+body [data-variant="pills"][aria-checked="true"],
+body [data-variant="pills"][aria-pressed="true"] {{ background: {INK} !important;
+  color: #FFFFFF !important; border-color: {INK} !important; }}
+body [data-variant="segmented_control"]:hover:not([aria-checked="true"]),
+body [data-variant="pills"]:hover:not([aria-pressed="true"]) {{ background: #E9EBEF !important; }}
+.react-aria-SelectionIndicator {{ background-color: {INK} !important; border-radius: 999px; }}
+.stApp [data-testid="stSelectbox"] [data-rac] {{ border-radius: 10px !important; }}
+[data-testid="stTabs"] [role="tab"] p {{ font-weight: 600; }}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] p {{ color: {INK} !important; }}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"], [data-testid="stTabs"] [role="tab"]
+  [data-selected] {{ background-color: {INK} !important; }}
+/* Pastilles : vert et rouge pâles, comme les boutons Yes / No. */
+.tr-tag {{ border-radius: 8px !important; padding: 0.15rem 0.55rem !important; }}
+.stApp .tr-strong, .stApp .tr-better {{ background: {UP_BG} !important; color: {UP} !important; }}
+.stApp .tr-weak, .stApp .tr-worse {{ background: {DOWN_BG} !important;
+  color: {ALERT} !important; }}
+.stApp .tr-normal, .stApp .tr-unclear {{ background: {PAPER_DARK} !important; }}
+.tr-grid .tr-cell {{ border-radius: 8px !important; font-weight: 600; }}
+.tr-grade {{ border-radius: 8px !important; }}
+.tr-form-marks span {{ border-radius: 6px !important; }}
+.tr-stat .tr-value, .tr-result-value, .tr-trust-value {{ font-weight: 700 !important;
+  letter-spacing: -0.02em; }}
+table.tr-table tbody tr:hover td {{ background: {PAPER_DARK}; }}
+.st-key-arena iframe {{ border: 1px solid {RULE} !important; border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .05); }}
+/* Enchères à venir : une carte chacune, le pourcentage en grand et sa pastille. */
+.tr-lots {{ gap: 10px 12px !important; padding: 0.2rem 0.1rem 0.4rem 0.1rem; }}
+.tr-lot {{ border: 1px solid {RULE} !important; border-radius: 14px; background: {CARD};
+  transition: box-shadow .15s ease, transform .15s ease; }}
+.tr-lot:hover {{ box-shadow: 0 4px 14px rgba(16, 24, 40, .08); transform: translateY(-1px); }}
+.tr-lot summary {{ padding: 0.55rem 0.8rem !important; border-radius: 14px; }}
+.tr-lot summary:hover, .tr-lot[open] summary {{ background: transparent !important; }}
+.tr-lot-chance b {{ font-size: 1.35rem !important; font-weight: 700; color: {INK} !important;
+  letter-spacing: -0.02em; }}
+.tr-lot-chance small {{ display: inline-block !important; margin-top: 0.15rem;
+  padding: 0.05rem 0.45rem; border-radius: 6px; font-weight: 600; font-size: 0.74rem !important;
+  background: {PAPER_DARK}; color: {INK_SOFT} !important; }}
+.tr-lot-strong .tr-lot-chance small {{ background: {UP_BG}; color: {UP} !important; }}
+.tr-lot-weak .tr-lot-chance small {{ background: {DOWN_BG}; color: {ALERT} !important; }}
+.tr-lot-more {{ border-top: 1px solid {RULE_SOFT}; margin: 0 0.8rem;
+  padding: 0.6rem 0 0.8rem 0 !important; }}
+/* Jauge de la prochaine enchère : un demi-cercle et le pourcentage au centre. */
+.tr-gauge {{ display: flex; align-items: center; gap: 1rem; margin-top: 0.9rem; }}
+.tr-gauge svg {{ width: 128px; height: 74px; flex: 0 0 auto; }}
+.tr-gauge .g-track {{ stroke: {PAPER_DARK}; }}
+.tr-gauge .g-value {{ fill: {INK}; font-size: 25px; font-weight: 700; font-family: {SANS}; }}
+.tr-gauge .g-small {{ fill: {MUTED}; font-size: 11px; font-weight: 600; font-family: {SANS}; }}
+.tr-gauge-strong .g-arc {{ stroke: {UP}; }}
+.tr-gauge-weak .g-arc {{ stroke: {ALERT}; }}
+.tr-gauge-even .g-arc {{ stroke: {MUTED}; }}
+.tr-gauge-text {{ font-size: 1rem; font-weight: 600; color: {INK}; line-height: 1.35; }}
+.tr-gauge-text small {{ display: inline-block; margin-top: 0.35rem; padding: 0.1rem 0.5rem;
+  border-radius: 6px; font-size: 0.78rem; font-weight: 600; }}
+.tr-gauge-strong small {{ background: {UP_BG}; color: {UP}; }}
+.tr-gauge-weak small {{ background: {DOWN_BG}; color: {ALERT}; }}
+.tr-gauge-even small {{ background: {PAPER_DARK}; color: {INK_SOFT}; }}
+@media (prefers-reduced-motion: reduce) {{ .tr-lot {{ transition: none; }}
+  .tr-lot:hover {{ transform: none; }} }}
+@media (max-width: 640px) {{
+  .stApp .tr-lead h1 {{ font-size: 1.5rem !important; }}
+  .tr-gauge svg {{ width: 108px; height: 63px; }}
+  .tr-lot summary {{ padding: 0.5rem 0.6rem !important; }}
+  .st-key-topnav [data-testid="stPageLink"] a {{ border-bottom-width: 2px !important; }}
+  .st-key-topnav [data-testid="stPageLink"] a p {{ font-size: 0.7rem !important;
+    white-space: nowrap !important; letter-spacing: -0.01em !important; }}
+}}
+</style>
+"""
+
 LOGO = (
     '<svg class="tr-logo" aria-label="CoverCast logo" width="30" height="30" viewBox="0 0 76 76">'
     '<rect x="0" y="0" width="76" height="76" rx="18" fill="#1A1A1A"/>'
@@ -513,7 +641,7 @@ DARK_TO_LIGHT = {
     "#1B2740": RULE_SOFT, "#1D2A42": GRID, "#D9A441": PRIMARY, "#C9A45C": PRIMARY,
     "#E0675C": ALERT, "#B4544B": ALERT, "#34C48B": UP, "#E0A646": WARN,
     "#0F1726": CARD, "#16213A": PAPER_DARK, "#1F2B40": RULE, "#56607A": MUTED,
-    "#3A4862": MUTED, "#E6B65A": "#163A5C", "#7A3530": ALERT, "#A58BF0".lower(): SERIES[2],
+    "#3A4862": MUTED, "#E6B65A": "#0F3FC0", "#7A3530": ALERT, "#A58BF0".lower(): SERIES[2],
     "rgba(11, 18, 32, .94)": "rgba(255, 253, 249, .97)",
     "rgba(11, 18, 32, .9)": "rgba(255, 253, 249, .95)", "#131E33": PAPER_DARK,
     "#0C1322": PAPER_DARK, "#1F2D4A": PAPER_DARK, "#0A0F1A": PAPER_DARK,
@@ -529,7 +657,7 @@ body.finance .lot .name, body.finance .banner, body.finance .sold-stamp .word {{
   font-family: {SERIF} !important; }}
 body.finance .stage.sold {{ color: #FFFFFF; }}
 body.finance button:hover:not(:disabled) {{ background: {PAPER_DARK}; }}
-body.finance button.primary:hover:not(:disabled) {{ background: #163A5C; }}
+body.finance button.primary:hover:not(:disabled) {{ background: #0F3FC0; }}
 body.finance {{ --mono: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }}
 body.finance .call {{ display: none; }}
 </style>
@@ -548,4 +676,4 @@ _DARK = re.compile("|".join(map(re.escape, DARK_TO_LIGHT)), re.IGNORECASE)
 def colours(text: str) -> str:
     """Le même texte (JSON d'un graphique, HTML), avec les couleurs claires du journal."""
     text = _DARK.sub(lambda m: _BY_COLOUR[m.group(0).lower()], text)
-    return _RGBA.sub(lambda m: f"rgba(31, 78, 121, {min(float(m.group(3)), 0.35)})", text)
+    return _RGBA.sub(lambda m: f"rgba(20, 82, 240, {min(float(m.group(3)), 0.3)})", text)
