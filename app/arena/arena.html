@@ -1,4 +1,4 @@
-<!-- Salle des ventes de CoverCast, en pixel art : reconstitution d'une adjudication passée, ou
+<!-- Salle des ventes de CoverCast, en pixel art et en 3D isométrique : reconstitution d'une adjudication passée, ou
 présentation d'une adjudication à venir. Les données arrivent de Python à la place de
 trois repères en majuscules (voir app/vues/arena.py) : données de tresor.arena, dessins de tresor.pixels et mode du site ; rien
 n'est calculé ici, sauf l'animation. -->
@@ -34,6 +34,9 @@ n'est calculé ici, sauf l'animation. -->
     letter-spacing: .01em; white-space: nowrap; }
   .lot .meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
   .clock { font: 500 21px var(--mono); color: var(--ink); }
+  .count span { color: var(--brass); font-variant-numeric: tabular-nums; }
+  .count.urgent span { color: var(--down); animation: pulse .6s steps(2) infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
   .clock small { display: block; font: 400 12px var(--pixel); color: var(--muted);
     letter-spacing: .06em; text-transform: uppercase; }
   .stage { font: 700 12px var(--pixel); letter-spacing: .06em; text-transform: uppercase;
@@ -59,7 +62,7 @@ n'est calculé ici, sauf l'animation. -->
   .main { display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
   .room { position: relative; border-right: 1px solid var(--rule); overflow: hidden;
     background: #0A0F1A; }
-  canvas { display: block; width: 100%; aspect-ratio: 240 / 136; image-rendering: pixelated;
+  canvas { display: block; width: 100%; aspect-ratio: 320 / 184; image-rendering: pixelated;
     image-rendering: crisp-edges; }
   .room.shake canvas { animation: shake .22s steps(4) 1; }
   @keyframes shake { 0% { transform: translate(3px, -2px); } 25% { transform: translate(-3px, 2px); }
@@ -185,6 +188,7 @@ n'est calculé ici, sauf l'animation. -->
     <span class="badge" id="badge">REPLAY</span>
     <div class="lot"><span class="name" id="lotName"></span><span class="meta" id="lotMeta"></span></div>
     <div class="clock" id="clockBox"><small id="clockLabel">New York time</small><span id="clock">--:--:--</span></div>
+    <div class="clock count" id="countBox"><small id="countLabel">Bids close in</small><span id="count">5:00</span></div>
     <span class="stage" id="stage">Lot on view</span>
     <span class="spacer"></span>
     <div class="controls" id="controls">
@@ -197,8 +201,8 @@ n'est calculé ici, sauf l'animation. -->
 
   <div class="main">
     <div class="room" id="room">
-      <canvas id="scene" width="240" height="136" role="img"
-        aria-label="Pixel-art auction room: an auctioneer with a gavel at the podium, the lot on an easel, a bid board and six bidders with numbered paddles."></canvas>
+      <canvas id="scene" width="320" height="184" role="img"
+        aria-label="Isometric pixel-art auction room: an auctioneer with a gavel behind his lectern, the lot framed on the wall, a bid board with the countdown, and six bidders with numbered paddles, seen from behind."></canvas>
       <svg class="book" id="book" viewBox="0 0 640 360" role="img"
         aria-label="Cover building up during the auction, against the usual level and the model's forecast"></svg>
       <div class="banner" id="banner"></div>
@@ -265,9 +269,9 @@ function clockText(before) {
 }
 
 // =============================================================================================
-// La salle, en pixels : 240 × 136 pixels logiques, agrandis sans lissage.
+// La salle, en pixels et en 3D isométrique : 320 × 184 pixels logiques, agrandis sans lissage.
 // =============================================================================================
-const W = 240, H = 136;
+const W = 320, H = 184;
 const canvas = $('scene'), g = canvas.getContext('2d');
 g.imageSmoothingEnabled = false;
 const P = PX.palette;
@@ -308,104 +312,168 @@ function line(x0, y0, x1, y1, c, ctx = g) {  // Bresenham : traits nets, sans an
 let seed = 7;
 const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+// --- La salle en 3D isométrique -------------------------------------------------------------
+// Sol en losanges de 24 × 12 pixels (rapport 2:1, des bords nets), deux murs au fond qui se
+// rejoignent derrière l'estrade. Une case du sol (x, y) et une hauteur z donnent un point de
+// l'écran ; les murs se peignent colonne par colonne, ce qui garde les pixels nets.
+const TW = 12, TH = 6, NX = 12, NY = 12, OX = 160, OY = 60, WALL = 60;
+const iso = (x, y, z = 0) => [Math.round(OX + (x - y) * TW), Math.round(OY + (x + y) * TH - z)];
+const LEFT = -1, RIGHT = 1;
+const wallX = (side, u) => side === RIGHT ? OX + u : OX - 1 - u;
+// Un rectangle sur un mur : u le long du mur (0 dans le coin du fond), v en hauteur depuis le sol.
+function wallRect(side, u0, v0, w, h, c, ctx = g) {
+  for (let u = u0; u < u0 + w; u++) rect(wallX(side, u), OY + Math.floor(u / 2) - v0 - h, 1, h, c, ctx);
+}
+// Texte peint sur un mur, lu de gauche à droite à l'écran : sur le mur de gauche, u diminue.
+// `u0` est le bord gauche à l'écran (ou le centre, avec align = 'center').
+function wallText(s, side, u0, vTop, colour, k = 1, ctx = g, align = 'left') {
+  const width = textWidth(s) * k;
+  let r = 0;  // colonne de lecture, de 0 à width - 1
+  const start = align === 'center' ? Math.round(u0 - width / 2) : u0;
+  const at = col => side === RIGHT ? start + col : start + width - 1 - col;
+  for (const ch of s.toUpperCase()) {
+    const q = PX.font[ch] || PX.font[' '];
+    for (let j = 0; j < 5; j++) for (let i = 0; i < q[j].length; i++)
+      if (q[j][i] === '1') for (let d = 0; d < k; d++) wallRect(side, at(r + i * k + d), vTop - (j + 1) * k, 1, k, colour, ctx);
+    r += (q[0].length + 1) * k;
+  }
+}
+// Un losange du sol, sommet du haut en (i, j).
+function tile(i, j, c, ctx = g) {
+  const [x, y] = iso(i, j);
+  for (let r = 0; r < 2 * TH; r++) {
+    const half = r < TH ? (r + 1) * 2 : (2 * TH - r) * 2;
+    rect(x - half, y + r, half * 2, 1, c, ctx);
+  }
+}
+// Un bloc posé au sol (estrade, pupitre) : dessus, face gauche, face droite, arêtes laiton.
+function isoBox(x0, y0, x1, y1, z0, h, top, left, right, edge, ctx = g) {
+  const [lx, ly] = iso(x0, y1, z0), [fx, fy] = iso(x1, y1, z0), [rx, ry] = iso(x1, y0, z0);
+  const [bx, by] = iso(x0, y0, z0 + h);
+  for (let x = lx; x < fx; x++) rect(x, ly + Math.floor((x - lx) / 2) - h, 1, h, left, ctx);
+  for (let x = fx; x < rx; x++) rect(x, fy - Math.floor((x - fx) / 2) - h, 1, h, right, ctx);
+  for (let x = lx; x < rx; x++) {
+    const t = x < bx ? ly - h - Math.floor((x - lx) / 2) : by + Math.floor((x - bx) / 2);
+    const b2 = x < fx ? ly - h + Math.floor((x - lx) / 2) : fy - h - Math.floor((x - fx) / 2);
+    rect(x, t, 1, Math.max(1, b2 - t), top, ctx);
+    if (edge) rect(x, b2 - 1, 1, 1, edge, ctx);
+  }
+}
+
 // --- Décor fixe, peint une fois dans un canvas caché --------------------------------------
 const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
 const b = bg.getContext('2d');
 const STARS = [];
+const BOARD = { u: 16, w: 96, v: 6, h: 50 };       // tableau lumineux, mur de droite
+const WINDOWS = [[RIGHT, 118, 22], [LEFT, 104, 22]];  // fenêtres : mur, début, largeur
+const LAMPS = [[7.5, 3.5], [3.5, 7.5]];             // lampes suspendues, au-dessus des rangées
 (function paintRoom() {
-  // Mur : papier peint à rayures, petits losanges laiton éteint, corniche.
-  rect(0, 0, W, 86, '#111A2C', b);
-  for (let x = 2; x < W; x += 6) rect(x, 4, 1, 82, '#142036', b);
-  for (let y = 12; y < 84; y += 10) for (let x = (y / 10) % 2 ? 5 : 2; x < W; x += 6) rect(x, y, 1, 1, '#2A3347', b);
-  rect(0, 0, W, 3, '#0A0E16', b); rect(0, 3, W, 1, '#6B5530', b); rect(0, 4, W, 1, '#0D1424', b);
-  // Fenêtre en arc, ciel de nuit, lune et silhouette de la ville.
-  const cx = 120, top = 12, r = 22, base = 62;
-  for (let y = top; y < base; y++) {
-    const dy = y < top + r ? top + r - y : 0, half = Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)));
-    const band = y < 26 ? '#0D1830' : y < 40 ? '#122142' : y < 52 ? '#182A50' : '#1E3159';
-    rect(cx - half, y, half * 2, 1, band, b);
-  }
-  for (let i = 0; i < 16; i++) {
-    const x = Math.round(100 + rand() * 40), y = Math.round(16 + rand() * 26);
-    const dy = y < top + r ? top + r - y : 0;
-    if (Math.abs(x - cx) < Math.sqrt(Math.max(0, r * r - dy * dy)) - 1) STARS.push([x, y, rand() * 6.28]);
-  }
-  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++)
-    if (x * x + y * y <= 16) rect(131 + x, 24 + y, 1, 1, (x + 1) * (x + 1) + y * y <= 9 ? '#E8DFC4' : '#F6EFD9', b);
-  rect(130, 23, 2, 1, '#D3C9AC', b); rect(133, 26, 1, 1, '#D3C9AC', b);
-  const sky = '#0A1222';
-  rect(98, 56, 44, 6, sky, b);                                     // les toits
-  rect(102, 50, 6, 6, sky, b); rect(124, 52, 10, 4, sky, b); rect(136, 49, 4, 7, sky, b);
-  for (let y = -6; y <= 0; y++) { const half = Math.floor(Math.sqrt(36 - y * y)); rect(113 - half, 48 + y, half * 2 + 1, 1, sky, b); }
-  rect(112, 40, 3, 3, sky, b); rect(113, 38, 1, 2, sky, b);         // dôme et sa lanterne
-  rect(108, 48, 11, 8, sky, b);
-  rect(127, 30, 3, 22, sky, b); rect(128, 28, 1, 2, sky, b);       // obélisque
-  [[104, 52], [106, 54], [126, 54], [130, 54], [137, 51], [110, 52], [116, 52]].forEach(([x, y]) => rect(x, y, 1, 1, '#F0C674', b));
-  // Cadre de la fenêtre, croisillons, rideaux rouges.
-  for (let y = top - 2; y < base + 2; y++) {
-    const dy = y < top + r ? top + r - y : 0, half = Math.floor(Math.sqrt(Math.max(0, (r + 2) * (r + 2) - dy * dy)));
-    const inner = y < top + r ? Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy))) : r;
-    if (y < top) { rect(cx - half, y, half * 2, 1, '#3A2616', b); continue; }
-    rect(cx - half, y, half - inner, 1, '#3A2616', b); rect(cx + inner, y, half - inner, 1, '#3A2616', b);
-  }
-  rect(cx - 1, top - 1, 2, base - top, '#3A2616', b); rect(cx - r, 42, r * 2, 2, '#3A2616', b);
-  rect(cx - r - 3, base, r * 2 + 6, 3, '#6B4A2A', b); rect(cx - r - 3, base, r * 2 + 6, 1, '#8E6236', b);
-  for (const [x0, dir] of [[88, 1], [143, -1]]) {
-    for (let x = 0; x < 9; x++) {
-      const c = x % 3 === 0 ? '#5A2420' : x % 3 === 1 ? '#7A3530' : '#8F4038';
-      const len = 60 + (dir > 0 ? x : 8 - x) * 1.2;
-      rect(x0 + x, 6, 1, Math.round(len), c, b);
+  rect(0, 0, W, H, '#0A0F1A', b);
+  // Les deux murs : papier peint à rayures, petits losanges laiton éteint, corniche, boiseries.
+  for (const side of [LEFT, RIGHT]) {
+    wallRect(side, 0, 0, NX * TW, WALL, '#111A2C', b);
+    for (let u = 2; u < NX * TW; u += 6) wallRect(side, u, 18, 1, WALL - 22, '#142036', b);
+    for (let v = 24; v < WALL - 6; v += 10) for (let u = (v / 10) % 2 ? 5 : 2; u < NX * TW; u += 6)
+      wallRect(side, u, v, 1, 1, '#2A3347', b);
+    wallRect(side, 0, WALL - 3, NX * TW, 3, '#0A0E16', b);
+    wallRect(side, 0, WALL - 4, NX * TW, 1, '#6B5530', b);
+    wallRect(side, 0, 0, NX * TW, 16, '#3D2A19', b);
+    wallRect(side, 0, 15, NX * TW, 1, '#8A6A3A', b);
+    for (let u = 6; u < NX * TW - 20; u += 30) {
+      wallRect(side, u, 3, 22, 1, '#2A1C10', b); wallRect(side, u, 12, 22, 1, '#5A3F27', b);
     }
-    rect(x0, 6, 9, 3, '#4A1C18', b); rect(x0 + (dir > 0 ? 6 : 0), 40, 3, 2, '#D9A441', b);
   }
-  rect(84, 5, 72, 2, '#8A6A3A', b);                                  // tringle
-  // Lampes suspendues.
-  for (const x of [40, 200]) {
-    rect(x, 5, 1, 7, '#2A2016', b); rect(x - 4, 12, 9, 2, '#8A6A3A', b); rect(x - 5, 14, 11, 2, '#D9A441', b);
-    rect(x - 1, 16, 3, 1, '#FFF3C4', b);
+  wallRect(RIGHT, 0, 0, 1, WALL, '#0A0E16', b);  // l'arête du coin
+  // Rideau de velours dans le coin, derrière le commissaire-priseur.
+  for (const side of [LEFT, RIGHT]) for (let u = 1; u < 15; u++)
+    wallRect(side, u, 16, 1, WALL - 20, u % 3 === 0 ? '#5A2420' : u % 3 === 1 ? '#7A3530' : '#8F4038', b);
+  for (const side of [LEFT, RIGHT]) wallRect(side, 1, WALL - 6, 14, 2, '#D9A441', b);
+  // Fenêtres : ciel de nuit, étoiles, silhouette de la ville, cadre et croisillons.
+  for (const [side, u0, w] of WINDOWS) {
+    const v0 = 20, h = 30;
+    for (let v = 0; v < h; v++) {
+      const band = v > 22 ? '#0D1830' : v > 14 ? '#122142' : v > 7 ? '#182A50' : '#1E3159';
+      wallRect(side, u0, v0 + v, w, 1, band, b);
+    }
+    for (let i = 0; i < 6; i++) STARS.push([side, u0 + 2 + Math.floor(rand() * (w - 4)), v0 + 14 + Math.floor(rand() * 14), rand() * 6.28]);
+    for (let u = 0; u < w; u++) {
+      const roof = 3 + ((u * 7) % 5) + (u % 9 < 2 ? 4 : 0);
+      wallRect(side, u0 + u, v0, 1, roof, '#0A1222', b);
+      if (u % 4 === 1 && roof > 4) wallRect(side, u0 + u, v0 + 2, 1, 1, '#F0C674', b);
+    }
+    wallRect(side, u0 - 2, v0 - 2, w + 4, 2, '#3A2616', b); wallRect(side, u0 - 2, v0 + h, w + 4, 2, '#3A2616', b);
+    wallRect(side, u0 - 2, v0, 2, h, '#3A2616', b); wallRect(side, u0 + w, v0, 2, h, '#3A2616', b);
+    wallRect(side, u0 + Math.floor(w / 2) - 1, v0, 2, h, '#3A2616', b); wallRect(side, u0, v0 + 14, w, 1, '#3A2616', b);
+    wallRect(side, u0 - 3, v0 - 3, w + 6, 1, '#8E6236', b);
   }
-  // Boiseries basses, sol, tapis de l'allée.
-  rect(0, 86, W, 18, '#3D2A19', b); rect(0, 86, W, 1, '#8A6A3A', b); rect(0, 87, W, 1, '#5A3F27', b);
-  for (let x = 4; x < W; x += 30) { rect(x, 90, 24, 1, '#5A3F27', b); rect(x, 90, 1, 11, '#5A3F27', b);
-    rect(x, 100, 24, 1, '#2A1C10', b); rect(x + 23, 90, 1, 11, '#2A1C10', b); }
-  rect(0, 104, W, 32, '#121A2A', b);
-  for (let y = 106; y < H; y += 4) for (let x = (y / 4) % 2 ? 0 : 4; x < W; x += 8) rect(x, y, 2, 1, '#172036', b);
-  for (let y = 104; y < H; y++) { const t = (y - 104) / 32, l = Math.round(106 - t * 10), rr = Math.round(134 + t * 10);
-    rect(l, y, rr - l, 1, '#5A2420', b); rect(l, y, 1, 1, '#D9A441', b); rect(rr - 1, y, 1, 1, '#D9A441', b); }
-  // Le lot, sur son chevalet.
-  line(22, 64, 14, 104, '#6B4A2A', b); line(23, 64, 15, 104, '#8E6236', b);
-  line(62, 64, 70, 104, '#6B4A2A', b); line(61, 64, 69, 104, '#8E6236', b);
-  line(42, 22, 42, 102, '#4E3622', b); rect(16, 64, 52, 2, '#6B4A2A', b);
-  rect(13, 24, 58, 42, '#0A0E16', b); rect(14, 25, 56, 40, '#D9A441', b); rect(15, 26, 54, 38, '#B88A3A', b);
-  rect(16, 27, 52, 36, '#EFE3C8', b); rect(18, 29, 48, 1, '#CDBF9F', b); rect(18, 60, 48, 1, '#CDBF9F', b);
+  // Le lot, encadré au mur de gauche.
+  const lu = 26, lw = 62;
+  wallRect(LEFT, lu - 2, 18, lw + 4, 36, '#0A0E16', b); wallRect(LEFT, lu - 1, 19, lw + 2, 34, '#D9A441', b);
+  wallRect(LEFT, lu, 20, lw, 32, '#B88A3A', b); wallRect(LEFT, lu + 1, 21, lw - 2, 30, '#EFE3C8', b);
   const plain = DATA.title.replace(/ \(.*\)/, '');
-  text('US TREASURY', 42, 32, '#7A6A4C', 1, b, 'center');
-  text(plain.length > 12 ? plain.split(' ')[0] : plain, 42, 39, '#141C2B', 1, b, 'center');
-  text(/reopening/.test(DATA.title) ? 'REOPENING' : 'NEW ISSUE', 42, 46, '#7A3530', 1, b, 'center');
-  text(bn(DATA.offering).toUpperCase(), 42, 53, '#141C2B', 1, b, 'center');
-  rect(59, 52, 5, 5, '#B4544B', b); rect(60, 57, 1, 3, '#7A3530', b); rect(62, 57, 1, 3, '#7A3530', b);  // sceau et ruban
-  // Le tableau lumineux.
-  rect(168, 20, 62, 46, '#0A0E16', b); rect(169, 21, 60, 44, '#8A6A3A', b); rect(170, 22, 58, 42, '#05080E', b);
-  text('BIDS', 173, 25, '#56607A', 1, b); text('COVER', 173, 44, '#56607A', 1, b);
-  rect(170, 22, 58, 1, '#141A28', b);
+  const mid = lu + Math.floor(lw / 2);
+  wallText('US TREASURY', LEFT, mid, 48, '#7A6A4C', 1, b, 'center');
+  wallText(plain.length > 12 ? plain.split(' ')[0] : plain, LEFT, mid, 41, '#141C2B', 1, b, 'center');
+  wallText(/reopening/.test(DATA.title) ? 'REOPENING' : 'NEW ISSUE', LEFT, mid, 34, '#7A3530', 1, b, 'center');
+  wallText(bn(DATA.offering).toUpperCase(), LEFT, mid, 27, '#141C2B', 1, b, 'center');
+  // Le tableau lumineux, au mur de droite.
+  wallRect(RIGHT, BOARD.u - 2, BOARD.v - 1, BOARD.w + 4, BOARD.h + 2, '#0A0E16', b);
+  wallRect(RIGHT, BOARD.u - 1, BOARD.v, BOARD.w + 2, BOARD.h, '#8A6A3A', b);
+  wallRect(RIGHT, BOARD.u, BOARD.v + 1, BOARD.w, BOARD.h - 2, '#05080E', b);
+  wallText('BIDS', RIGHT, BOARD.u + 4, BOARD.v + BOARD.h - 3, '#56607A', 1, b);
+  wallText('COVER', RIGHT, BOARD.u + 4, BOARD.v + BOARD.h - 25, '#56607A', 1, b);
+  wallText('CLOSE', RIGHT, BOARD.u + 66, BOARD.v + BOARD.h - 3, '#56607A', 1, b);
+  // Le sol : parquet en damier, tapis rouge jusqu'à l'estrade.
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++)
+    tile(i, j, (i + j) % 2 ? '#33231A' : '#3A2818', b);
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {  // fines lames
+    const [x, y] = iso(i, j); rect(x - 6, y + 3, 12, 1, '#2C1E15', b);
+  }
+  const [, cy] = iso(3.5, 3.5);
+  for (let y = cy; y < H; y++) { rect(OX - 10, y, 20, 1, '#5A2420', b); rect(OX - 10, y, 1, 1, '#D9A441', b); rect(OX + 9, y, 1, 1, '#D9A441', b); }
+  // L'estrade, dans le coin du fond.
+  isoBox(0, 0, 3.5, 3.5, 0, 6, '#4A3220', '#2A1C10', '#36251A', '#8A6A3A', b);
+  // Lampes suspendues au plafond (hors de l'écran).
+  for (const [x, y] of LAMPS) {
+    const [sx, sy] = iso(x, y, 62);
+    rect(sx, 0, 1, sy, '#2A2016', b); rect(sx - 4, sy, 9, 2, '#8A6A3A', b); rect(sx - 5, sy + 2, 11, 2, '#D9A441', b);
+    rect(sx - 1, sy + 4, 3, 1, '#FFF3C4', b);
+  }
 })();
 
+// --- Places : trois rangées face à l'estrade, une allée au milieu --------------------------
+// Une rangée suit une ligne i + j constante : elle est horizontale à l'écran.
+// Rangées décalées d'une demi-place (6, 9, 12) : personne n'est caché derrière son voisin.
+const ROWS = [6, 9, 12].map(sum => {
+  const row = [];
+  for (let i = sum; i >= 0; i--) { const j = sum - i; if (i < NX && j < NY && Math.abs(i - j) > 1) row.push([i, j]); }
+  return row;
+});
+const BIDDER_TILES = [[4, 2], [2, 4], [7, 2], [2, 7], [8, 4], [4, 8]];
+const seatOf = ([i, j]) => { const [x, y] = iso(i + .5, j + .5); return { x: x - 8, y: y - 18, depth: i + j }; };
+const EMPTY = ROWS.flat().filter(t => !BIDDER_TILES.some(s => s[0] === t[0] && s[1] === t[1])).map(seatOf);
+const SEATS = BIDDER_TILES.map(seatOf);
+
 // --- Personnages ----------------------------------------------------------------------------
-const SEATS = [[20, 86], [56, 86], [168, 86], [204, 86], [38, 106], [186, 106]];
-const EMPTY = [[2, 106], [74, 106], [150, 106], [222, 106]];
 const people = DATA.paddles.map((number, i) => ({
-  number, x: SEATS[i][0], y: SEATS[i][1], pal: { ...P, ...PX.outfits[i % PX.outfits.length] },
+  number, x: SEATS[i].x, y: SEATS[i].y, depth: SEATS[i].depth, pal: { ...P, ...PX.outfits[i % PX.outfits.length] },
   head: PX.sprites['head_' + PX.heads[i % PX.heads.length]], raise: 0, target: 0,
   lead: false, bob: 0, nextBob: 1500 + rand() * 4000,
 }));
 const byNumber = Object.fromEntries(people.map(p => [p.number, p]));
-const host = { arm: 'rest', talkUntil: 0, blinkAt: 2000 };
+const HX = OX - 10, HY = 46;               // le commissaire-priseur, derrière son pupitre
+const HAMMER = [HX + 25, HY + 20];         // le bloc où frappe le marteau
+const host = { arm: 'rest', talkUntil: 0, blinkAt: 2000, sway: 0 };
 let popups = [], sparks = [], confetti = [], dust = [];
-for (let i = 0; i < 14; i++) dust.push({ x: 30 + rand() * 20 + (i % 2) * 160, y: 20 + rand() * 60, v: .004 + rand() * .006, p: rand() * 6 });
-const led = { bids: 0, cover: 0 };
+for (let i = 0; i < 16; i++) { const [x, y] = LAMPS[i % 2]; const [sx, sy] = iso(x, y, 0);
+  dust.push({ x: sx - 18 + rand() * 36, y: sy - 50 + rand() * 50, top: sy - 52, bottom: sy, v: .004 + rand() * .006, p: rand() * 6 }); }
+const led = { bids: 0, cover: 0, count: '5:00' };
 
 function chair(x, y) {
   sprite(PX.sprites.chair, x, y + PX.chair_top);
+}
+function shadow(x, y) {  // ombre au sol sous la chaise
+  g.globalAlpha = .35; rect(x + 2, y + 20, 12, 2, '#05080E'); rect(x + 4, y + 22, 8, 1, '#05080E'); g.globalAlpha = 1;
 }
 function drawPerson(p, now) {
   const head = p.head, by = p.y + (p.bob > now ? 1 : 0);
@@ -414,6 +482,7 @@ function drawPerson(p, now) {
     rect(p.x - 1, p.y - 16, 18, 38, '#F2CB6B'); rect(p.x - 3, p.y - 12, 22, 30, '#F2CB6B');
     rect(p.x - 4, p.y - 6, 24, 18, '#F2CB6B'); g.globalAlpha = 1;
   }
+  shadow(p.x, p.y);
   sprite(head, p.x, by, p.pal);
   sprite(PX.sprites.bidder_body, p.x, p.y + head.length, p.pal);
   chair(p.x, p.y);
@@ -434,47 +503,54 @@ function drawPerson(p, now) {
     rect(p.x + 7, ay, 5, 1, '#F2CB6B'); rect(p.x + 8, ay + 1, 3, 1, '#F2CB6B'); rect(p.x + 9, ay + 2, 1, 1, '#F2CB6B');
   }
 }
+// Le commissaire-priseur : il parle, cligne des yeux, se tourne vers celui qui enchérit.
 function drawHost(now) {
   const rows = {};
   if (host.talkUntil > now && Math.floor(now / 110) % 2) Object.assign(rows, PX.talk);
   if (now > host.blinkAt && now < host.blinkAt + 130) Object.assign(rows, PX.blink);
   if (now > host.blinkAt + 130) host.blinkAt = now + 2200 + Math.random() * 2600;
-  sprite(PX.sprites.auctioneer, 110, 44, P, g, rows);
+  const lead = people.find(p => p.lead);
+  const goal = lead ? Math.sign(lead.x + 8 - OX) : 0;
+  host.sway += (goal - host.sway) * .2;
+  sprite(PX.sprites.auctioneer, HX + Math.round(host.sway), HY, P, g, rows);
 }
 function drawPodium() {
-  rect(96, 63, 48, 4, '#6B4A2A'); rect(96, 63, 48, 1, '#D9A441'); rect(96, 66, 48, 1, '#3A2616');
-  for (let y = 67; y < 104; y++) { const t = (y - 67) / 37, l = Math.round(100 - t * 3), r = Math.round(140 + t * 3);
-    rect(l, y, r - l, 1, y % 6 === 0 ? '#36251A' : '#3D2A19'); rect(l, y, 1, 1, '#2A1C10'); rect(r - 1, y, 1, 1, '#5A3F27'); }
-  rect(101, 76, 38, 9, '#0A0E16'); rect(102, 77, 36, 7, '#D9A441'); rect(102, 77, 36, 1, '#F2CB6B');
-  text('COVERCAST', 120, 78, '#3A2616', 1, g, 'center');
-  rect(100, 100, 40, 4, '#2A1C10');
-  rect(130, 64, 9, 2, '#3A2616'); rect(130, 63, 9, 1, '#6B4A2A');   // le bloc de bois où frappe le marteau
+  isoBox(2, 2, 3, 3, 6, 16, '#6B4A2A', '#3D2A19', '#4E3622', '#D9A441');
+  const [lx, ly] = iso(2, 3, 6);
+  for (let x = lx + 2; x < lx + 10; x++) rect(x, ly + Math.floor((x - lx) / 2) - 11, 1, 4, '#D9A441');  // plaque laiton
+  rect(HAMMER[0] - 5, HAMMER[1] + 1, 9, 2, '#3A2616'); rect(HAMMER[0] - 5, HAMMER[1], 9, 1, '#6B4A2A');  // le bloc
 }
 function drawLed(now) {
-  const glow = (s, x, y, k) => { g.globalAlpha = .28; text(s, x + 1, y + 1, '#8A5A10', k); g.globalAlpha = 1; text(s, x, y, '#F2CB6B', k); };
+  const glow = (s, u, v, k) => { g.globalAlpha = .28; wallText(s, RIGHT, u + 1, v - 1, '#8A5A10', k); g.globalAlpha = 1; wallText(s, RIGHT, u, v, '#F2CB6B', k); };
+  const top = BOARD.v + BOARD.h;
   if (DATA.mode === 'replay') {
-    glow(bn(led.bids).toUpperCase().replace('BN', 'B'), 173, 32, 2);
-    glow(led.cover.toFixed(2) + 'X', 173, 51, 2);
+    glow(bn(led.bids).toUpperCase().replace('BN', 'B'), BOARD.u + 4, top - 11, 2);
+    glow(led.cover.toFixed(2) + 'X', BOARD.u + 4, top - 33, 2);
   } else {
-    if (Math.floor(now / 600) % 2) glow('SOON', 173, 32, 2);
-    glow('-.--X', 173, 51, 2);
+    if (Math.floor(now / 600) % 2) glow('SOON', BOARD.u + 4, top - 11, 2);
+    glow('-.--X', BOARD.u + 4, top - 33, 2);
   }
+  const urgent = /^0:[0-2]/.test(led.count) || /^[1-3]$/.test(led.count);
+  const shown = led.count.length <= 7 ? led.count : /^\d\d:\d\d:\d\d$/.test(led.count) ? led.count.slice(0, 5) : 'SOON';
+  wallText(shown, RIGHT, BOARD.u + 66, top - 11, urgent && Math.floor(now / 300) % 2 ? '#E0675C' : '#F2CB6B', 1);
 }
 function drawLights(now) {
-  for (const [x, phase] of [[40, 0], [200, 2]]) {
+  for (const [[x, y], phase] of [[LAMPS[0], 0], [LAMPS[1], 2]]) {
+    const [sx, sy] = iso(x, y, 58), [, fy] = iso(x, y, 0);
     const a = .07 + .015 * Math.sin(now / 900 + phase) + (Math.random() < .02 ? .03 : 0);
     g.globalAlpha = a; g.fillStyle = '#FFE7A8';
-    g.beginPath(); g.moveTo(x - 5, 16); g.lineTo(x + 6, 16); g.lineTo(x + 36, 104); g.lineTo(x - 35, 104); g.fill();
+    g.beginPath(); g.moveTo(sx - 5, sy); g.lineTo(sx + 6, sy); g.lineTo(sx + 30, fy); g.lineTo(sx - 29, fy); g.fill();
+    g.beginPath(); g.ellipse(sx, fy, 30, 12, 0, 0, 6.29); g.fill();
     g.globalAlpha = 1;
   }
   for (const d of dust) {  // poussière dans la lumière
-    d.y += d.v * 16; if (d.y > 100) d.y = 18;
+    d.y += d.v * 16; if (d.y > d.bottom) d.y = d.top;
     const x = Math.round(d.x + Math.sin(now / 1400 + d.p) * 3);
     g.globalAlpha = .35; rect(x, Math.round(d.y), 1, 1, '#FFE7A8'); g.globalAlpha = 1;
   }
-  for (const [x, y, ph] of STARS) {
+  for (const [side, u, v, ph] of STARS) {
     const k = .5 + .5 * Math.sin(now / 700 + ph * 3);
-    g.globalAlpha = .35 + .65 * k; rect(x, y, 1, 1, '#F6EFD9'); g.globalAlpha = 1;
+    g.globalAlpha = .35 + .65 * k; wallRect(side, u, v, 1, 1, '#F6EFD9'); g.globalAlpha = 1;
   }
 }
 function drawEffects(now) {
@@ -506,9 +582,11 @@ function draw(now = performance.now()) {
   drawHost(now);
   drawPodium();
   const [ax, ay] = PX.arm[host.arm];
-  sprite(PX.sprites['arm_' + host.arm], 110 + ax, 44 + ay);
-  EMPTY.forEach(([x, y]) => chair(x, y));
-  for (const p of people) {
+  sprite(PX.sprites['arm_' + host.arm], HX + Math.round(host.sway) + ax, HY + ay);
+  // Du fond vers l'avant : les chaises vides et les enchérisseurs, rangée par rangée.
+  const actors = [...EMPTY.map(e => ({ ...e, empty: true })), ...people].sort((a, c) => a.depth - c.depth || a.x - c.x);
+  for (const p of actors) {
+    if (p.empty) { shadow(p.x, p.y); chair(p.x, p.y); continue; }
     p.raise += (p.target - p.raise) * (reduce ? 1 : .35);
     if (Math.abs(p.target - p.raise) < .02) p.raise = p.target;
     if (now > p.nextBob) { p.bob = now + 280; p.nextBob = now + 2500 + Math.random() * 5000; }
@@ -694,6 +772,44 @@ $('speed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS
 const COMPRESS = 15;  // 5 minutes d'adjudication en 20 secondes à vitesse 1
 const later = (ms, fn) => timers.push(setTimeout(fn, reduce ? 0 : ms / speed));
 function setStage(txt, kind) { const s = $('stage'); s.textContent = FIN ? (STAGES[txt] || txt) : txt; s.className = 'stage ' + (kind || ''); }
+// --- Compte à rebours : jusqu'à la clôture des offres, puis jusqu'au coup de marteau --------
+const sim = { on: false, t: 0, last: 0 };  // secondes d'adjudication écoulées (0 à 300)
+let hammerAt = null, isSold = false;
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+function showCount(label, value, urgent) {
+  $('countLabel').textContent = label; $('count').textContent = value;
+  $('countBox').classList.toggle('urgent', !!urgent); led.count = value;
+}
+function nyClose() {  // l'heure de clôture du jour de l'enchère, à New York, en temps universel
+  const [y, mo, d] = DATA.iso.split('-').map(Number);
+  const guess = Date.UTC(y, mo - 1, d, closeH + 5, closeM);
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric',
+    minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(guess));
+  const h = +parts.find(q => q.type === 'hour').value, m = +parts.find(q => q.type === 'minute').value;
+  return guess - ((h * 60 + m) - (closeH * 60 + closeM)) * 60000;
+}
+function tick() {
+  const now = performance.now();
+  if (DATA.mode === 'preview') {  // une enchère à venir : le vrai temps qui reste
+    const left = (nyClose() - Date.now()) / 1000;
+    if (left <= 0) { showCount('Bids closed', 'Results soon'); return; }
+    const d = Math.floor(left / 86400), h = Math.floor((left % 86400) / 3600);
+    const rest = `${String(h).padStart(2, '0')}:${mmss(left % 3600).padStart(5, '0')}`;
+    showCount('Bids close in', d > 0 ? `${d}d ${String(h).padStart(2, '0')}h` : rest, left < 600);
+    return;
+  }
+  if (sim.on) {
+    sim.t = Math.min(300, sim.t + (now - sim.last) / 1000 * COMPRESS * speed); sim.last = now;
+    $('clock').textContent = clockText(300 - sim.t);
+    showCount('Bids close in', mmss(300 - sim.t), 300 - sim.t <= 30);
+  } else if (hammerAt != null && !isSold) {
+    showCount('Hammer in', String(Math.max(1, Math.ceil((hammerAt - now) * speed / 1000))), true);
+  } else if (isSold) {
+    showCount(FIN ? 'Auction' : 'Hammer down', FIN ? 'Closed' : 'SOLD');
+  }
+}
+setInterval(tick, 100);
+
 let shownCover = 0;
 function countTo(cover, total) {
   const from = shownCover, start = performance.now(), length = reduce ? 0 : 380;
@@ -709,6 +825,7 @@ function countTo(cover, total) {
 function lower() { people.forEach(p => { p.target = 0; p.lead = false; }); }
 function reset() {
   timers.forEach(clearTimeout); timers = []; lower(); shownCover = 0;
+  sim.on = false; sim.t = 0; hammerAt = null; isSold = false; showCount('Bids close in', '5:00');
   popups = []; sparks = []; confetti = []; host.arm = 'rest';
   $('log').innerHTML = '<li class="empty">No bids yet.</li>';
   $('cover').innerHTML = '0.00<span>×</span>'; led.bids = 0; led.cover = 0;
@@ -726,7 +843,6 @@ function bid(bd) {
   later(1000, () => { p.target = 0; redraw(); });
   if (!reduce) popups.push({ text: '+' + bn(bd.amount).replace('bn', 'B'), x: p.x + 13, y: p.y - 18, t0: performance.now() });
   host.talkUntil = performance.now() + 500;
-  $('clock').textContent = clockText(bd.before_close);
   countTo(bd.cover, bd.total); drawGauge(bd.cover, false);
   const empty = $('log').querySelector('.empty'); if (empty) empty.remove();
   const li = document.createElement('li'); li.innerHTML = logLine(bd);
@@ -739,6 +855,11 @@ function banner(txt) {
   host.talkUntil = performance.now() + 900; tone(392, 0.12, 0.05, 'square');
   later(1050, () => bnr.classList.remove('show'));
 }
+function tap() {  // un petit coup de marteau, sans adjuger
+  host.arm = 'raised'; host.talkUntil = performance.now() + 600; redraw();
+  later(260, () => { host.arm = 'strike'; tone(180, 0.05, 0.06, 'triangle', .6); redraw(); });
+  later(420, () => { host.arm = 'rest'; redraw(); });
+}
 function sold() {
   host.arm = 'raised'; redraw();
   later(650, () => {
@@ -746,11 +867,11 @@ function sold() {
     if (!reduce && !FIN) {
       const room = $('room'); room.classList.remove('shake'); void room.offsetWidth; room.classList.add('shake');
       const t0 = performance.now();
-      for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.28; sparks.push({ x: 135, y: 63, vx: Math.cos(a), vy: Math.sin(a) * .7 - .2, t0 }); }
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.28; sparks.push({ x: HAMMER[0], y: HAMMER[1], vx: Math.cos(a), vy: Math.sin(a) * .7 - .2, t0 }); }
     }
   });
   later(820, () => {
-    host.arm = 'rest'; lower(); setStage('Sold', 'sold');
+    host.arm = 'rest'; lower(); setStage('Sold', 'sold'); isSold = true; sim.on = false; tick();
     const rate = DATA.rate == null ? '' : `${DATA.rate_label} ${DATA.rate.toFixed(3)}%`;
     $('soldPrice').textContent = rate; $('soldStamp').classList.add('show');
     bookBids = DATA.bids.slice(); bookDraw(bookBids, true);
@@ -767,11 +888,13 @@ function sold() {
 function play() {
   reset(); running = true; $('play').disabled = true; setStage('Bidding open', 'bidding');
   host.talkUntil = performance.now() + 900;
+  sim.on = true; sim.t = 0; sim.last = performance.now();
   DATA.bids.forEach(bd => later((300 - bd.before_close) * 1000 / COMPRESS, () => bid(bd)));
   const end = 300 * 1000 / COMPRESS;
-  later(end, () => { lower(); setStage('Bidding closed', 'going'); $('clock').textContent = clockText(0); redraw(); });
-  later(end + 500, () => { setStage('Going once', 'going'); banner('Going once…'); });
-  later(end + 1800, () => { setStage('Going twice', 'going'); banner('Going twice…'); });
+  later(end, () => { lower(); setStage('Bidding closed', 'going'); sim.on = false; sim.t = 300;
+    $('clock').textContent = clockText(0); hammerAt = performance.now() + 3100 / speed; redraw(); });
+  later(end + 500, () => { setStage('Going once', 'going'); banner('Going once…'); tap(); });
+  later(end + 1800, () => { setStage('Going twice', 'going'); banner('Going twice…'); tap(); });
   later(end + 3100, sold);
   $('clock').textContent = clockText(300);
 }
@@ -821,7 +944,7 @@ function showPreview() {
     + `<div class="line">Forecast minus the average of the last 3 auctions (${x2(DATA.usual)}). ${DATA.chance ? `<b>${DATA.chance}</b>.` : ''}</div>`;
   $('result').classList.add('show'); setTimeout(grow, 60);
 }
-if (DATA.mode === 'preview') { showPreview(); $('cover').textContent = '–'; $('coverLabel').textContent = 'Cover'; }
+if (DATA.mode === 'preview') { showPreview(); $('cover').textContent = '–'; $('coverLabel').textContent = 'Cover'; tick(); }
 else { $('clock').textContent = clockText(300); }
 redraw();
 

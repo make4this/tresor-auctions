@@ -733,6 +733,17 @@ def test_an_old_update_is_said_in_the_header() -> None:
     assert app_ui.stale_since("pas une date", monday) == ""
 
 
+def test_the_arena_is_an_isometric_room_with_a_countdown() -> None:
+    lot = app_ui.arena_lots().iloc[0]
+    app = page("arena").run()
+
+    assert not app.exception, app.exception
+    srcdoc = app.get("iframe")[0].proto.srcdoc
+    assert 'width="320" height="184"' in srcdoc and "function isoBox(" in srcdoc  # la salle 3D
+    assert 'id="count"' in srcdoc and "Hammer in" in srcdoc  # le compte à rebours
+    assert '"iso": "' in srcdoc and str(lot["auction_date"].year) in srcdoc
+
+
 def test_the_arena_link_works_twice() -> None:
     lots = app_ui.arena_lots()
     app = page("arena")

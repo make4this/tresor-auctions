@@ -157,6 +157,7 @@ def lot_payload(row: pd.Series, seed: int) -> dict[str, object]:
         "family": family,
         "family_label": ad.FAMILY_LABELS[family],
         "date": f"{row['auction_date']:%a, %b} {row['auction_date'].day}, {row['auction_date']:%Y}",
+        "iso": f"{row['auction_date']:%Y-%m-%d}",
         "cusip": str(row["cusip"]),
         "close": CLOSE[family],
         "offering": _number(row["offering_amt"]),
@@ -195,6 +196,7 @@ def preview_payload(row: pd.Series) -> dict[str, object]:
         "family": family,
         "family_label": ad.FAMILY_LABELS[family],
         "date": f"{day:%a, %b} {day.day}, {day:%Y}",
+        "iso": f"{day:%Y-%m-%d}",  # pour le compte à rebours jusqu'à la clôture
         "cusip": str(row["cusip"]),
         "close": CLOSE[family],
         "offering": _number(row["offering_amt"]),
