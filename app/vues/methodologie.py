@@ -154,7 +154,7 @@ def new_data_panel() -> str | None:
         return None
     table = ui.csv("new_data_test.csv")
     headers = ["Data added", "Notes and bonds", "Bills"]
-    body = ui.table(headers, new_data_lines(ad.new_data_rows(table)), wrap={0})
+    body = ui.table(headers, new_data_lines(ad.new_data_rows(table)), wrap={0, 1, 2})
     others = [target for target in ad.TARGET_LABELS if target != "btc"]
     lines = []
     for target in others:
@@ -164,7 +164,7 @@ def new_data_panel() -> str | None:
     if lines:
         body += (
             '<div class="tr-panel-head" style="margin-top:14px">Other measures</div>'
-            + ui.table(headers, lines, wrap={0})
+            + ui.table(headers, lines, wrap={0, 1, 2})
         )
     note = (
         "Change in R² against the last-3 average when the data is added to the site's model:"
