@@ -63,7 +63,8 @@ with tabs[0]:
             "In short: the site's forecast (5-model average)",
             ui.stats(tiles),
             f"Out of sample, {period}. +10% = squared errors 10% smaller than the simple rule"
-            " (average of the last 3 auctions). Every model in detail below.",
+            " (average of the last 3 auctions). Every model in detail below."
+            + ui.correction_note(family),
         ),
         unsafe_allow_html=True,
     )

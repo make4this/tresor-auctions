@@ -19,7 +19,7 @@ import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
 from tresor import app_data as ad
-from tresor import arena, cards, exports, grades, live, pixels
+from tresor import arena, cards, exports, grades, live, pixels, rules
 from tresor import intervals as iv
 from tresor import journal_theme as jt
 from tresor.config import CLEAN_DIR, GITHUB_REPOSITORY, NEW_YORK_TZ, OUTPUT_DIR, SIGNAL_THRESHOLD
@@ -180,6 +180,25 @@ def public_csv(name: str, folder: str = "output") -> bytes:
 def csv(name: str) -> pd.DataFrame:
     path = OUTPUT_DIR / name
     return _read_csv(str(path), _version(path))
+
+
+def correction_note(family: str | None = None) -> str:
+    """Mesures ramenées vers le niveau habituel (module rules), en une phrase chacune.
+    Avec `family`, seulement celles de cette famille de titres."""
+    if not (OUTPUT_DIR / rules.CORRECTIONS_FILE).exists():
+        return ""
+    table = csv(rules.CORRECTIONS_FILE)
+    table = table[table["applied"].astype(bool)]
+    if family is not None:
+        table = table[table["family"] == family]
+    return "".join(
+        f"<br><b>{escape(ad.TARGET_LABELS[row.target].capitalize())},"
+        f" {escape(ad.FAMILY_LABELS[row.family].lower())}</b>: the raw models overreach, so"
+        " since 21 December 2026 new forecasts are pulled toward the usual level. In tests"
+        f" (2020-2026) this takes the score from {en(row.r2_raw * 100, 0, sign=True)}% to"
+        f" {en(row.r2_corrected * 100, 0)}%: no better than the simple rule, but no longer worse."
+        for row in table.itertuples()
+    )
 
 
 def json_file(name: str) -> dict[str, object]:

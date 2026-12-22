@@ -366,6 +366,9 @@ def test_the_backtest_page_defaults_and_tabs() -> None:
     assert scores.loc["5-model average", "Bid-to-cover"].startswith(
         en(row["r2_vs_mean3"] * 100, 1, sign=True)
     )
+    # La correction de la part des dealers est dite sous « In short », pour les notes et bonds.
+    in_short = "".join(m.value for m in app.markdown if "In short" in m.value)
+    assert "Dealer share, notes &amp; bonds" in in_short and "no longer worse" in in_short
     app.selectbox[0].set_value("tail_bp").run()
     app.selectbox[1].set_value("lightgbm").run()
     app.selectbox[2].set_value("dealer_share").run()

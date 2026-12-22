@@ -261,21 +261,6 @@ EXPERT = {
 }
 
 
-def correction_note() -> str:
-    """La part des dealers des notes et bonds, ramenée vers le niveau habituel (module rules)."""
-    if not (ui.OUTPUT_DIR / rules.CORRECTIONS_FILE).exists():
-        return ""
-    table = ui.csv(rules.CORRECTIONS_FILE)
-    return "".join(
-        f"<br><b>{escape(ad.TARGET_LABELS[row.target].capitalize())},"
-        f" {escape(ad.FAMILY_LABELS[row.family].lower())}</b>: the raw models overreach, so new"
-        " forecasts are pulled toward the usual level. In tests this takes the score from"
-        f" {en(row.r2_raw * 100, 0, sign=True)}% to {en(row.r2_corrected * 100, 0)}%: no better"
-        " than the simple rule, but no longer worse."
-        for row in table[table["applied"].astype(bool)].itertuples()
-    )
-
-
 choice = st.segmented_control(
     "Show", list(EXPERT), format_func=EXPERT.get, key="expert_part",
     help="Each part opens on demand.",
@@ -299,7 +284,7 @@ if choice == "scores":
             "Accuracy on each measure (5-model average, 2020-2026)",
             f'<div class="tr-grid">{"".join(cells)}</div>',
             "Errors avoided against the last-3 average. Green: better; red: worse; grey: no"
-            " clear difference (90% confidence)." + correction_note(),
+            " clear difference (90% confidence)." + ui.correction_note(),
         ),
         unsafe_allow_html=True,
     )
