@@ -245,10 +245,11 @@ else:
     )
     if game.pop("show_answer", False):
         # Sur téléphone, la réponse s'affiche sous le graphique, hors de l'écran : on y descend.
+        # Plusieurs fois, car le graphique, dessiné après, décale la page.
         st.html(
-            "<script>const answer = document.querySelector('.tr-verdict');"
-            " if (answer) answer.closest('.tr-panel').scrollIntoView("
-            "{behavior: 'smooth', block: 'start'});</script>",
+            "<script>const show = () => document.querySelector('.tr-verdict')"
+            "?.closest('.tr-panel')?.scrollIntoView({block: 'start'});"
+            " [50, 400, 1000, 2000].forEach((ms) => setTimeout(show, ms));</script>",
             unsafe_allow_javascript=True,
         )
     ui.arena_link(row["cusip"], row["auction_date"], "Replay this auction in the Arena")
