@@ -14,7 +14,7 @@ import re
 
 PAPER = "#FFFFFF"  # fond de page : blanc, comme Polymarket
 PAPER_DARK = "#F3F4F6"  # puces, survols, encadrés
-CARD = "#FFFFFF"  # cartes : blanches, détachées par un filet
+CARD = "#FEFEFE"  # cartes : blanches (un ton à part du fond, pour le mode nuit)
 INK = "#1C2230"  # texte
 INK_SOFT = "#4B5563"  # texte secondaire
 MUTED = "#6B7280"  # notes
@@ -30,6 +30,7 @@ WARN = "#B7791F"
 UP_BG = "#E7F6EC"  # pastille « more bids »
 DOWN_BG = "#FDECEC"  # pastille « fewer bids »
 SANS = "Inter, sans-serif"
+SIDE = "#F7F7F5"  # barre latérale : blanc cassé, comme une palette d'outils
 
 FONT = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
 # Une seule police, sans empattements : plus sobre (le nom SERIF est gardé pour le CSS repris).
@@ -677,3 +678,27 @@ def colours(text: str) -> str:
     """Le même texte (JSON d'un graphique, HTML), avec les couleurs claires du journal."""
     text = _DARK.sub(lambda m: _BY_COLOUR[m.group(0).lower()], text)
     return _RGBA.sub(lambda m: f"rgba(20, 82, 240, {min(float(m.group(3)), 0.3)})", text)
+
+
+# Mode nuit du mode Finance : chaque couleur du jour et son équivalent sombre. Le CSS, les
+# graphiques et la salle des ventes passent par `night`, une seule traduction pour tout le site.
+DAY_TO_NIGHT = {
+    PAPER: "#0C1018", CARD: "#151B26", SIDE: "#10141D", PAPER_DARK: "#1D2431",
+    INK: "#E6E9EF", INK_SOFT: "#A7AFBD", MUTED: "#8A93A3", RULE: "#273041",
+    RULE_SOFT: "#1C2330", GRID: "#1F2633", PRIMARY: "#6B95FF", "#0F3FC0": "#8EAEFF",
+    UP: "#3DD27F", ALERT: "#F27272", WARN: "#E8B04F", UP_BG: "#12301F", DOWN_BG: "#3A1A1D",
+    "#8E1B13": "#FFB4AE", "#1D5631": "#A1E8BA", "#F7E1DE": "#3A1F1D", "#DFEDE2": "#16301F",
+    "#EEF1F5": "#1D2431", "#9A5B00": "#F0B44C", "#E9EBEF": "#273041",
+    SERIES[0]: "#5B9BEA", SERIES[1]: "#F08A5D", SERIES[2]: "#A78BFA", SERIES[3]: "#34D3A0",
+    "rgba(17, 24, 39,": "rgba(0, 0, 0,", "rgba(16, 24, 40,": "rgba(0, 0, 0,",
+    "rgba(255, 253, 249,": "rgba(12, 16, 24,",
+}  # fmt: skip
+_BY_DAY = {day.lower(): dark for day, dark in DAY_TO_NIGHT.items()}
+_DAY = re.compile(
+    "|".join(map(re.escape, sorted(DAY_TO_NIGHT, key=len, reverse=True))), re.IGNORECASE
+)
+
+
+def night(text: str) -> str:
+    """Le même texte (CSS, JSON d'un graphique, HTML), avec les couleurs du mode nuit."""
+    return _DAY.sub(lambda m: _BY_DAY[m.group(0).lower()], text)

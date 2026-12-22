@@ -80,7 +80,9 @@ def test_the_main_app_opens_on_the_home_page() -> None:
     )  # nom du site dans le bandeau, panneau
     assert any(button.label == "Refresh now" for button in app.button)
     assert all("Academic project" not in c.value for c in app.caption)
-    assert not app.sidebar.markdown and not app.sidebar.button  # navigation en onglets en haut
+    # Barre latérale : les deux modes en haut, puis les six pages (le jeu compris).
+    assert [b.label for b in app.sidebar.button] == ["Auctions", "Finance"]
+    assert len(app.sidebar.get("page_link")) == 6
 
 
 def home_html(app: AppTest) -> str:
@@ -593,11 +595,11 @@ def test_the_method_page_quotes_the_files() -> None:
     assert "Three more free sources" in html  # et celle du 22
 
 
-def test_the_site_header_links_every_page_and_marks_the_current_one() -> None:
+def test_the_sidebar_links_every_page() -> None:
     app = main().run()
 
-    links = [link.label for link in app.get("page_link")]
-    assert links[:6] == [
+    links = [link.label for link in app.sidebar.get("page_link")]  # la barre latérale
+    assert links == [
         "This week", "Auction Arena", "Does it work?", "Beat the model", "How it works", "Data",
     ]  # fmt: skip
     html = home_html(app)
@@ -666,12 +668,36 @@ def test_the_mode_button_switches_between_game_and_finance() -> None:
     assert all(m.value.strip() != finance for m in app.markdown)  # jeu par défaut
     assert "tr-sprite" in home_html(app)
 
-    app.segmented_control(key=app_ui.MODE_KEY).set_value(app_ui.FINANCE).run()
+    app.button(key="sb_mode_finance").click().run()  # en haut de la barre latérale
 
     assert not app.exception, app.exception
     assert any(m.value.strip() == finance for m in app.markdown)
     assert app_ui.LOGO_FINANCE in home_html(app)
     assert "finance" in app.query_params["mode"]  # le mode se partage par l'adresse
+
+    app.button(key="sb_mode_game").click().run()  # et l'on revient au jeu
+    assert not app.exception, app.exception
+    assert all(m.value.strip() != finance for m in app.markdown)
+    assert "mode" not in app.query_params
+
+
+def test_the_dark_theme_turns_finance_mode_to_night() -> None:
+    app = main()
+    app.session_state[app_ui.MODE_KEY] = app_ui.FINANCE
+    app.run()
+    app.button(key="sb_theme_night").click().run()  # en bas de la barre latérale
+
+    assert not app.exception, app.exception
+    night = app_ui.FINANCE_NIGHT_CSS.strip()
+    assert any(m.value.strip() == night for m in app.markdown)
+    assert journal_theme.PAPER not in night  # plus aucun fond blanc
+    assert app.query_params["theme"] == "night"
+    with (
+        patch.object(app_ui, "site_mode", return_value=app_ui.FINANCE),
+        patch.object(app_ui, "site_theme", return_value=app_ui.NIGHT),
+    ):
+        figure = app_ui.style(go.Figure(go.Scatter(x=[1, 2], y=[1, 2])))
+    assert figure.layout.plot_bgcolor == journal_theme.DAY_TO_NIGHT[journal_theme.CARD]
 
 
 def test_a_link_opens_the_site_in_finance_mode() -> None:
@@ -744,11 +770,10 @@ def test_finance_mode_uses_plain_page_names_and_hides_the_game() -> None:
     app.run()
 
     assert not app.exception, app.exception
-    tabs = [link.label for link in app.get("page_link")][:6]  # les onglets du bandeau
-    assert tabs == ["Overview", "Auction replay", "Track record", "Beat the model",
-                    "Methodology", "Data"]  # fmt: skip
+    pages = [link.label for link in app.sidebar.get("page_link")]  # la barre latérale
+    assert pages == ["Overview", "Auction replay", "Track record", "Methodology", "Data"]
     css = next(m.value for m in app.markdown if m.value.strip() == app_ui.FINANCE_CSS.strip())
-    assert "st-key-nav_off_jeu" in css  # le jeu est masqué dans ce mode
+    assert "st-key-next_jeu" in css  # les liens vers le jeu, dans les pages, sont masqués
 
 
 def test_the_method_page_tells_one_real_auction() -> None:

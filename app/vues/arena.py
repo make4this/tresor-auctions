@@ -135,6 +135,8 @@ html = (
 )
 if ui.site_mode() == ui.FINANCE:
     html = journal_theme.arena(html)  # le papier clair du journal
+    if ui.site_theme() == ui.NIGHT:
+        html = journal_theme.night(html)  # de nuit
 with st.container(key="arena"):
     st.iframe(html, height=860)  # remplace components.html, annoncé comme supprimé
 

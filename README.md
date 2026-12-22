@@ -69,7 +69,8 @@ Chaque soir de semaine, GitHub Actions refait `--fetch --clean --train --predict
 | `src/tresor/exports.py` | calendrier .ics et fiche de la semaine à imprimer |
 | `src/tresor/story.py` | « How it works » en cinq scènes, sur la dernière enchère de notes ou bonds |
 | `src/tresor/pixels.py` | pixel art du site (personnages, objets, police 3 × 5), dessiné pixel par pixel : une seule source pour la salle des ventes et les pages |
-| `src/tresor/journal_theme.py` | style du mode « Finance » (clair, sobre, compact) et la traduction des couleurs sombres pour les graphiques et la salle des ventes |
+| `src/tresor/journal_theme.py` | style du mode « Finance » (clair, sobre, compact), sa version de nuit, et la traduction des couleurs pour les graphiques et la salle des ventes |
+| `src/tresor/sidebar.py` | barre latérale : logo, choix du mode (Auctions ou Finance), pages, jour ou nuit |
 | `src/tresor/arena.py` | salle des ventes : adjudications rejouables, reconstitution illustrative des offres (somme égale au total publié) |
 | `src/tresor/live.py`, `check_log.py` | modèles finaux, prévisions du soir et journal figé |
 | `src/tresor/models_store.py`, `refresh.py` | modèles déposés en ligne, bouton « Mettre à jour maintenant » |

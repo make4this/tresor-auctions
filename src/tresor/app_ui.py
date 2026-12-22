@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import contextvars
 import json
 import logging
@@ -19,7 +18,7 @@ import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
 from tresor import app_data as ad
-from tresor import arena, cards, exports, grades, live, pixels, rules
+from tresor import arena, cards, exports, grades, live, pixels, rules, sidebar
 from tresor import intervals as iv
 from tresor import journal_theme as jt
 from tresor.config import CLEAN_DIR, GITHUB_REPOSITORY, NEW_YORK_TZ, OUTPUT_DIR, SIGNAL_THRESHOLD
@@ -51,7 +50,7 @@ CACHE_SECONDS = 3600
 REPOSITORY_URL = f"https://github.com/{GITHUB_REPOSITORY}"
 SITE_URL = "https://tresor-auctions.streamlit.app"
 
-# Deux habits pour le même site, au choix du visiteur (bouton « Mode » en haut à droite) :
+# Deux habits pour le même site, au choix du visiteur (en haut de la barre latérale) :
 # « Auction game » (pixel art, titres d'affiche, boutons de jeu vidéo) et « Finance » (sobre,
 # sans personnages). Le choix vaut pour toutes les pages de la visite.
 MODE_KEY = "site_mode"
@@ -61,11 +60,19 @@ MODE_LABELS = {
     GAME: ":material/sports_esports: Auction game",
     FINANCE: ":material/monitoring: Finance",
 }
-# Invitation à essayer l'autre style, à côté du sélecteur (la flèche bouge doucement).
-MODE_HINT = {
-    GAME: "Prefer a sober view? Try Finance",
-    FINANCE: "Want the fun version? Try the game",
+# Les deux modes, en haut de la barre latérale (noms courts : deux boutons côte à côte).
+SIDEBAR_MODES = {
+    GAME: (":material/gavel:", "Auctions"),
+    FINANCE: (":material/monitoring:", "Finance"),
 }
+# Jour ou nuit, en bas de la barre latérale. Le mode jeu se joue toujours de nuit.
+THEME_KEY = "site_theme"
+DAY, NIGHT = "day", "night"
+THEMES = {
+    DAY: (":material/light_mode:", "Light"),
+    NIGHT: (":material/dark_mode:", "Dark"),
+}
+THEME_PARAM = "theme"  # ?theme=night, comme ?mode=finance
 
 
 def site_mode() -> str:
@@ -80,24 +87,45 @@ def site_mode() -> str:
 MODE_PARAM = "mode"  # ?mode=finance : le mode survit au rechargement et se partage par un lien
 
 
+def site_theme() -> str:
+    """Jour ou nuit : la nuit ne s'applique qu'au mode Finance (le jeu est toujours sombre)."""
+    try:
+        theme = st.session_state.get(THEME_KEY, DAY)
+    except Exception:  # hors de Streamlit
+        theme = DAY
+    return NIGHT if theme == NIGHT and site_mode() == FINANCE else DAY
+
+
 def restore_mode() -> None:
-    """Au premier affichage, reprend le mode écrit dans l'adresse."""
+    """Au premier affichage, reprend le mode et le thème écrits dans l'adresse."""
     if MODE_KEY not in st.session_state and st.query_params.get(MODE_PARAM) == FINANCE:
         st.session_state[MODE_KEY] = FINANCE
+    if THEME_KEY not in st.session_state and st.query_params.get(THEME_PARAM) == NIGHT:
+        st.session_state[THEME_KEY] = NIGHT
 
 
 def link_params(**extra: str) -> dict[str, str]:
-    """Paramètres d'un lien interne : le mode, puis ceux de la page visée."""
-    return ({MODE_PARAM: FINANCE} if site_mode() == FINANCE else {}) | extra
+    """Paramètres d'un lien interne : le mode et le thème, puis ceux de la page visée."""
+    shown = {MODE_PARAM: FINANCE} if site_mode() == FINANCE else {}
+    if site_theme() == NIGHT:
+        shown[THEME_PARAM] = NIGHT
+    return shown | extra
 
 
 def _remember_mode() -> None:
-    """Garde l'adresse en accord avec le mode affiché."""
-    shown = st.query_params.get(MODE_PARAM)
-    if site_mode() == FINANCE and shown != FINANCE:
-        st.query_params[MODE_PARAM] = FINANCE
-    elif site_mode() == GAME and shown is not None:
-        del st.query_params[MODE_PARAM]
+    """Garde l'adresse en accord avec le mode et le thème affichés."""
+    for param, value in ((MODE_PARAM, FINANCE if site_mode() == FINANCE else None),
+                         (THEME_PARAM, NIGHT if site_theme() == NIGHT else None)):  # fmt: skip
+        shown = st.query_params.get(param)
+        if value and shown != value:
+            st.query_params[param] = value
+        elif value is None and shown is not None:
+            del st.query_params[param]
+
+
+def _choose(key: str, value: str) -> None:
+    """Bouton de la barre latérale : retient le mode ou le thème choisi."""
+    st.session_state[key] = value
 
 
 def status_colours() -> dict[str, str]:
@@ -385,6 +413,9 @@ def _journal_style(figure: go.Figure, height: int) -> go.Figure:
     figure.update_yaxes(gridcolor=jt.GRID, zerolinecolor=jt.MUTED, linecolor=jt.RULE,
                         title_font_size=12,
                         tickfont={"family": jt.SANS, "size": 12}, fixedrange=True)  # fmt: skip
+    if site_theme() == NIGHT:  # mêmes graphiques, couleurs de nuit
+        figure.update_layout(template="plotly_dark")
+        figure = go.Figure(json.loads(jt.night(figure.to_json())))
     return figure
 
 
@@ -761,28 +792,36 @@ table.tr-table tr:last-child td {{ border-bottom: none; }}
 
 # Mode « Finance » : l'habit d'origine du site, façon journal financier, en clair
 # (journal_theme), à la place du style « Auction game ».
-FINANCE_CSS = jt.JOURNAL_CSS + jt.WIDGETS_CSS + cards.css(jt, jt.CARD) + jt.FINISH_CSS + jt.POLY_CSS
+FINANCE_CSS = (
+    jt.JOURNAL_CSS + jt.WIDGETS_CSS + cards.css(jt, jt.CARD) + jt.FINISH_CSS + jt.POLY_CSS
+    + sidebar.css(jt, jt.SIDE, jt.SERIF, jt.SANS, "10px")
+)  # fmt: skip
+FINANCE_NIGHT_CSS = jt.night(FINANCE_CSS)  # le même style, couleurs de nuit
 PAGE_CSS += cards.css(sys.modules[__name__], PAPER)
+PAGE_CSS += sidebar.css(sys.modules[__name__], PAPER_DARK, DISPLAY, MONO, "4px")
 
 
 def page_style() -> None:
-    """Style du tableau de bord pour toutes les pages, et celui du mode Finance s'il est choisi."""
-    css = FINANCE_CSS if site_mode() == FINANCE else PAGE_CSS
+    """Style du tableau de bord pour toutes les pages, et celui du mode Finance s'il est choisi
+    (de jour ou de nuit)."""
+    if site_mode() == GAME:
+        css = PAGE_CSS
+    else:
+        css = FINANCE_NIGHT_CSS if site_theme() == NIGHT else FINANCE_CSS
     st.markdown(css, unsafe_allow_html=True)
 
 
-# Logo de CoverCast : un marteau d'adjudication en pixels (tresor.pixels).
-LOGO = pixels.logo(2)
-# En mode Finance, le logo complet (emblème en double C et nom « CoverCast »), une image fournie
-# par l'auteur, fond rendu transparent (app/assets/logo_finance.png).
-LOGO_FILE = Path(__file__).resolve().parents[2] / "app" / "assets" / "logo_finance.png"
-LOGO_FINANCE = (
-    f'<img class="tr-logo-full" alt="CoverCast" src="data:image/png;base64,'
-    f'{base64.b64encode(LOGO_FILE.read_bytes()).decode()}">'
-    if LOGO_FILE.exists()
-    else jt.LOGO + '<span class="tr-brand">Cover<span class="tr-cast">Cast</span></span>'
-)
+# Logo de CoverCast, le même dans les deux modes : deux barres (les dernières enchères) et une
+# barre en pointillés (la prochaine, prévue). En jeu, laiton sur bleu nuit ; en Finance, encre.
+LOGO = sidebar.mark(PRIMARY, PAPER)
+LOGO_FINANCE = sidebar.mark(jt.INK, jt.PAPER)
 BRAND = '<span class="tr-brand">Cover<span class="tr-cast">Cast</span></span>'
+
+
+def logo() -> str:
+    """Logo du mode affiché (la nuit passe par le CSS : les couleurs y sont traduites)."""
+    mark = LOGO_FINANCE if site_mode() == FINANCE else LOGO
+    return jt.night(mark) if site_theme() == NIGHT else mark
 
 
 def stale_since(run_at: object, today: pd.Timestamp) -> str:
@@ -823,9 +862,52 @@ def footer() -> None:
     )
 
 
+def side_bar(pages: list, current: object | None = None) -> None:
+    """Barre latérale, sur chaque page : logo, choix du mode, pages du site, puis jour ou nuit
+    tout en bas. Le jeu n'a pas sa place dans le mode Finance : sa page n'y est pas listée."""
+    with st.sidebar:
+        st.markdown(sidebar.brand_html(logo()), unsafe_allow_html=True)
+        with st.container(key="sb_modes", horizontal=True, gap=None):
+            for mode, (icon, text) in SIDEBAR_MODES.items():
+                st.button(
+                    text, icon=icon, key=f"sb_mode_{mode}", width="stretch",
+                    type="primary" if site_mode() == mode else "secondary",
+                    on_click=_choose, args=(MODE_KEY, mode),
+                )  # fmt: skip
+        for item in pages:
+            if site_mode() == FINANCE and item.title == "Beat the model":
+                continue
+            active = current is not None and item.url_path == current.url_path
+            # Page ouverte : sur fond gris, dans un conteneur nommé que le CSS reconnaît.
+            with st.container(key=f"sb_{'on' if active else 'off'}_{item.url_path or 'home'}"):
+                label = item.title
+                if site_mode() == FINANCE:
+                    label = FINANCE_PAGES.get(label, label)
+                st.page_link(
+                    item, label=label, icon=NAV_ICONS.get(item.title), query_params=link_params()
+                )
+        with st.container(key="sb_foot"):
+            if site_mode() == FINANCE:
+                with st.container(key="sb_theme", horizontal=True, gap=None):
+                    for theme, (icon, text) in THEMES.items():
+                        st.button(
+                            text, icon=icon, key=f"sb_theme_{theme}", width="stretch",
+                            type="primary" if site_theme() == theme else "secondary",
+                            on_click=_choose, args=(THEME_KEY, theme),
+                        )  # fmt: skip
+            else:
+                st.markdown(
+                    '<p class="tr-sb-note">The game is played at night.'
+                    " Light and dark are in Finance mode.</p>",
+                    unsafe_allow_html=True,
+                )
+    _remember_mode()
+
+
 def top_bar(pages: list | None = None, current: object | None = None) -> None:
-    """En-tête du site, sur chaque page : nom et logo, heure de la dernière mise à jour, alerte
-    éventuelle sur les sources, bouton de mise à jour, puis les onglets des pages."""
+    """En-tête du site, sur chaque page : la barre latérale, puis nom et logo (sur téléphone),
+    heure de la dernière mise à jour, alerte éventuelle sur les sources, bouton de mise à
+    jour."""
     status = json_file(live.STATUS_FILE)
     quality = json_file("data_quality.json")
     fetch = json_file(FETCH_STATUS_FILE)
@@ -845,29 +927,12 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
     tagline = words(
         "Demand forecasts for US Treasury auctions", "US Treasury auction demand forecasts"
     )
-    # Tout en haut à gauche, la première chose que l'on voit : le choix du style du site.
-    with st.container(key="stylebar", horizontal=True, vertical_alignment="center", gap="small"):
-        st.segmented_control(
-            "Site style",
-            list(MODES),
-            format_func=MODE_LABELS.get,
-            required=True,
-            default=None if MODE_KEY in st.session_state else GAME,
-            key=MODE_KEY,
-            label_visibility="collapsed",
-        )
-        _remember_mode()
-        st.markdown(
-            f'<span class="tr-switch-hint"><span class="tr-arrow">←</span>'
-            f" {MODE_HINT[site_mode()]}</span>",
-            unsafe_allow_html=True,
-        )
+    side_bar(pages or [], current)
     updated = re.sub(r", \d{4}", "", moment_en(status.get("run_at")))  # sans l'année
     with st.container(key="topbar"):
         left, right = st.columns([6, 1], vertical_alignment="center")
-        logo = LOGO_FINANCE if site_mode() == FINANCE else LOGO + BRAND  # le nom est dans l'image
         left.markdown(
-            f'<div class="tr-topline">{logo}'
+            f'<div class="tr-topline">{logo()}{BRAND}'
             f'<span class="tr-tagline">{tagline}</span>'
             f'<span class="tr-meta">Data updated {escape(updated)}</span>'
             f"{alert}</div>",
@@ -880,19 +945,6 @@ def top_bar(pages: list | None = None, current: object | None = None) -> None:
             help="Reloads the auction calendar and today's yields, then recomputes provisional"
             " forecasts with the existing models. Official forecasts are recorded each evening.",
         )
-    if pages:  # hors du bandeau : le menu reste collé en haut de l'écran quand on descend
-        with st.container(horizontal=True, key="topnav", gap="small"):
-            for item in pages:
-                active = current is not None and item.url_path == current.url_path
-                # Onglet actif : souligné, dans un conteneur nommé que le CSS reconnaît.
-                with st.container(key=f"nav_{'on' if active else 'off'}_{item.url_path}"):
-                    label = item.title
-                    if site_mode() == FINANCE:
-                        label = FINANCE_PAGES.get(label, label)
-                    st.page_link(
-                        item, label=label, icon=NAV_ICONS.get(item.title),
-                        query_params=link_params(),
-                    )  # fmt: skip
     if clicked:  # les messages s'affichent sous le bandeau, pas dedans
         _refresh()
 

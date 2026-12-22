@@ -355,7 +355,8 @@ table.tr-table th.tr-right {{ text-align: right !important; }}
 @media (max-width: 640px) {{
   /* Téléphone : cinq onglets au plus, icône et nom, sur une seule ligne. « Data » reste
      accessible à la fin de « How it works ». */
-  [data-testid="stToolbar"] {{ display: none; }}
+  /* Le menu de Streamlit est masqué ; le bouton qui ouvre la barre latérale reste. */
+  [data-testid="stToolbarActions"], [data-testid="stMainMenu"] {{ display: none; }}
   .st-key-topnav.st-key-topnav {{ flex-wrap: nowrap !important; gap: 0 !important;
     padding: 0 !important; }}
   .st-key-topnav > [data-testid="stLayoutWrapper"] {{ flex: 1 1 0 !important;
