@@ -26,8 +26,7 @@ pytestmark = pytest.mark.skipif(
 
 def _first_upcoming() -> tuple[pd.Timestamp, str]:
     """La première enchère prévue du calendrier enregistré, et un soir deux jours avant elle :
-    le test
-    ne dépend pas de la date du jour (les données changent chaque soir)."""
+    le test ne dépend pas de la date du jour (les données changent chaque soir)."""
     path = RAW_DIR / "treasurydirect_upcoming.parquet"
     if not path.exists():
         return pd.Timestamp("2026-11-13 23:00", tz="UTC"), ""
