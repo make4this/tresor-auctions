@@ -1,10 +1,10 @@
 {
-  "today_new_york": "2026-12-21",
+  "today_new_york": "2026-12-22",
   "auctions": {
     "rows_in": {
       "fiscaldata": 7905,
-      "treasurydirect": 180,
-      "treasurydirect_upcoming": 14
+      "treasurydirect": 183,
+      "treasurydirect_upcoming": 11
     },
     "duplicates_removed": 108,
     "rows_after_merge": 7991,
@@ -115,12 +115,12 @@
     "rows_out": 7978,
     "rows_out_by_source": {
       "fiscaldata": 7784,
-      "treasurydirect": 180,
-      "treasurydirect_upcoming": 14
+      "treasurydirect": 183,
+      "treasurydirect_upcoming": 11
     },
     "rows_out_by_status": {
-      "completed": 7964,
-      "upcoming": 14
+      "completed": 7967,
+      "upcoming": 11
     },
     "rows_out_by_family": {
       "bill": 5140,
@@ -129,7 +129,7 @@
       "tips": 259,
       "frn": 156
     },
-    "share_sum_checked": 6334,
+    "share_sum_checked": 6337,
     "share_sum_outside_0_99_1_01": 0,
     "far_from_standard_maturity_by_family": {
       "cmb": 234
@@ -143,155 +143,155 @@
     }
   },
   "market": {
-    "rows": 304581,
+    "rows": 304623,
     "raw_rows": {
-      "bundesbank_bund_yield": 9852,
-      "cboe_vix": 9342,
-      "cboe_vxtlt": 5767,
+      "bundesbank_bund_yield": 9853,
+      "cboe_vix": 9343,
+      "cboe_vxtlt": 5768,
       "cftc_positions": 5728,
       "fiscaldata_auctions": 7905,
-      "fiscaldata_cash_balance": 16874,
-      "fiscaldata_debt": 6768,
+      "fiscaldata_cash_balance": 16878,
+      "fiscaldata_debt": 6769,
       "frbsf_news_sentiment": 9851,
       "fred_release_dates": 998,
-      "fred_series": 34115,
-      "mof_jgb_yield": 6607,
+      "fred_series": 34118,
+      "mof_jgb_yield": 6608,
       "news_geopolitical_risk": 9852,
-      "news_policy_uncertainty": 9852,
-      "nyfed_acm_term_premium": 6745,
+      "news_policy_uncertainty": 9853,
+      "nyfed_acm_term_premium": 6746,
       "nyfed_dealer_positions": 9835,
-      "treasury_bill_rates": 6247,
-      "treasury_investor_class": 5903,
-      "treasury_yield_curve": 6746,
-      "treasurydirect_recent": 180,
-      "treasurydirect_upcoming": 14
+      "treasury_bill_rates": 6248,
+      "treasury_investor_class": 5906,
+      "treasury_yield_curve": 6747,
+      "treasurydirect_recent": 183,
+      "treasurydirect_upcoming": 11
     },
     "series": {
       "acm_tp01": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "acm_tp02": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "acm_tp03": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "acm_tp04": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "acm_tp05": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "acm_tp06": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "acm_tp07": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "acm_tp08": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "acm_tp09": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "acm_tp10": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "bill_13w": {
         "source": "treasury_bill_rates",
         "unit": "%",
-        "rows": 6246,
+        "rows": 6247,
         "first_date": "2002-01-02",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "bill_17w": {
         "source": "treasury_bill_rates",
         "unit": "%",
-        "rows": 1042,
+        "rows": 1043,
         "first_date": "2022-10-19",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "bill_26w": {
         "source": "treasury_bill_rates",
         "unit": "%",
-        "rows": 6246,
+        "rows": 6247,
         "first_date": "2002-01-02",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "bill_4w": {
         "source": "treasury_bill_rates",
         "unit": "%",
-        "rows": 6245,
+        "rows": 6246,
         "first_date": "2002-01-02",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "bill_52w": {
         "source": "treasury_bill_rates",
         "unit": "%",
-        "rows": 4645,
+        "rows": 4646,
         "first_date": "2002-01-30",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "bill_6w": {
         "source": "treasury_bill_rates",
         "unit": "%",
-        "rows": 461,
+        "rows": 462,
         "first_date": "2025-02-18",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "bill_8w": {
         "source": "treasury_bill_rates",
         "unit": "%",
-        "rows": 2044,
+        "rows": 2045,
         "first_date": "2018-10-16",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "bund_10y": {
         "source": "bundesbank_bund_yield",
         "unit": "%",
-        "rows": 6853,
+        "rows": 6854,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "cftc_10y_am_net": {
         "source": "cftc_positions",
@@ -464,23 +464,23 @@
       "debt_public": {
         "source": "fiscaldata_debt",
         "unit": "dollars",
-        "rows": 5497,
+        "rows": 5498,
         "first_date": "2000-09-29",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "debt_total": {
         "source": "fiscaldata_debt",
         "unit": "dollars",
-        "rows": 6768,
+        "rows": 6769,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "fred_baa10y": {
         "source": "fred_series",
         "unit": "%",
-        "rows": 6738,
+        "rows": 6739,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "fred_dtwexb": {
         "source": "fred_series",
@@ -499,16 +499,16 @@
       "fred_rrpontsyd": {
         "source": "fred_series",
         "unit": "milliards de dollars",
-        "rows": 5985,
+        "rows": 5986,
         "first_date": "2003-02-07",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "fred_t10yie": {
         "source": "fred_series",
         "unit": "%",
-        "rows": 5996,
+        "rows": 5997,
         "first_date": "2003-01-02",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "fred_walcl": {
         "source": "fred_series",
@@ -534,16 +534,16 @@
       "jgb_10y": {
         "source": "mof_jgb_yield",
         "unit": "%",
-        "rows": 6607,
+        "rows": 6608,
         "first_date": "2000-01-04",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "news_epu": {
         "source": "news_policy_uncertainty",
         "unit": "indice (moyenne 1985-2009 = 100)",
-        "rows": 9852,
+        "rows": 9853,
         "first_date": "2000-01-01",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "news_gpr": {
         "source": "news_geopolitical_risk",
@@ -562,121 +562,121 @@
       "tga_close": {
         "source": "fiscaldata_cash_balance",
         "unit": "millions de dollars",
-        "rows": 5328,
+        "rows": 5329,
         "first_date": "2005-10-03",
-        "last_date": "2026-12-18"
+        "last_date": "2026-12-21"
       },
       "vix_close": {
         "source": "cboe_vix",
         "unit": "points",
-        "rows": 9342,
+        "rows": 9343,
         "first_date": "1990-01-02",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "vxtlt_close": {
         "source": "cboe_vxtlt",
         "unit": "points",
-        "rows": 5767,
+        "rows": 5768,
         "first_date": "2004-01-02",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_10y": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_1m": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 6349,
+        "rows": 6350,
         "first_date": "2001-07-31",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_1y": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_20y": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_2m": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 2044,
+        "rows": 2045,
         "first_date": "2018-10-16",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_2y": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_30y": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 5751,
+        "rows": 5752,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_3m": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 6742,
+        "rows": 6743,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_3y": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_4m": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 1042,
+        "rows": 1043,
         "first_date": "2022-10-19",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_5y": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_6m": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_6w": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 461,
+        "rows": 462,
         "first_date": "2025-02-18",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       },
       "yield_7y": {
         "source": "treasury_yield_curve",
         "unit": "%",
-        "rows": 6745,
+        "rows": 6746,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-21"
+        "last_date": "2026-12-22"
       }
     },
     "missing_values_dropped": {
@@ -715,7 +715,7 @@
       "yield_6w": 6285,
       "yield_7y": 1
     },
-    "cash_balance_rows_of_other_accounts": 11546,
+    "cash_balance_rows_of_other_accounts": 11549,
     "reverse_repo_no_operation_set_to_zero": 2593,
     "unknown_columns": {
       "treasury_yield_curve": [],
