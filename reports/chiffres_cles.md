@@ -1,6 +1,6 @@
 # Chiffres clés
 
-Tous les chiffres du rapport et de l'oral, recalculés depuis les fichiers de `data/` par `python reports/make_figures.py`. La commande `python reports/make_figures.py --check` vérifie qu'ils correspondent toujours aux fichiers. Le titre de chaque partie donne l'étape du pipeline qui produit ses fichiers.
+Tous les chiffres clés du projet, recalculés depuis les fichiers de `data/` par `python reports/make_figures.py`. La commande `python reports/make_figures.py --check` vérifie qu'ils correspondent toujours aux fichiers. Le titre de chaque partie donne l'étape du pipeline qui produit ses fichiers.
 
 Les chiffres marqués « du jour » changent chaque soir avec le passage automatique. Les chiffres marqués « figé » ne changent que si l'on relance `python -m tresor.pipeline --backtest --strategy` (ou `--new-data` pour les nouvelles données).
 

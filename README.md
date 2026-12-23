@@ -6,15 +6,13 @@ Demand forecasts for US Treasury auctions, frozen before each sale and scored ag
 
 **Peut-on prévoir la qualité d'une adjudication du Trésor américain avant qu'elle ait lieu, avec uniquement des données publiques mises à jour automatiquement ?**
 
-Projet individuel du cours *Machine Learning for Finance* (emlyon business school, G. Coqueret, 2026).
-
 > **Application en ligne : https://tresor-auctions.streamlit.app** — dépôt : https://github.com/make4this/tresor-auctions
 
-**Usage des LLM.** Le code de ce dépôt a été écrit par Claude Code (Anthropic), sous la direction de l'étudiant, phase par phase : [PLAN.md](PLAN.md) est la consigne donnée au modèle. Après chaque phase, d'autres agents Claude, lancés séparément et en lecture seule, ont relu le travail (trois pour les phases 1 à 3, deux ensuite), et leurs remarques ont été corrigées. Tout est consigné dans [journal_llm.md](journal_llm.md) : demandes, productions, erreurs trouvées et corrigées, écarts au plan.
+**Outils.** Le code a été écrit avec Claude Code (Anthropic) comme assistant de programmation. Chaque étape a été relue par des agents séparés, en lecture seule, et leurs remarques ont été corrigées.
 
 ## Résultats
 
-Le modèle de référence est la moyenne des prévisions de 5 modèles. Elle a été retenue par principe, pour ne pas choisir un modèle d'après ses résultats, lors de la vérification de la phase 6 ; une première version montrait déjà les résultats de chaque modèle sur 2014-2026. Elle est jugée sur 2020-2026, en validation walk-forward. Le R² est mesuré contre `mean3`, la moyenne des 3 dernières enchères de la même maturité. Les intervalles sont à 90 %, par bootstrap d'années entières.
+Le modèle de référence est la moyenne des prévisions de 5 modèles. Elle a été retenue par principe, pour ne pas choisir un modèle d'après ses résultats ; une première version montrait déjà les résultats de chaque modèle sur 2014-2026. Elle est jugée sur 2020-2026, en validation walk-forward. Le R² est mesuré contre `mean3`, la moyenne des 3 dernières enchères de la même maturité. Les intervalles sont à 90 %, par bootstrap d'années entières.
 
 - **Bid-to-cover** : la prévision bat `mean3`, avec un R² de +9,6 % [5,7 ; 14,5] pour les notes et bonds, le résultat le plus solide. Pour les bills, il est de +21,2 % [13,3 ; 26,2], mais ce gain est en partie dû aux crises du plafond de la dette : +17,1 % sans le meilleur trimestre ([backtest_metrics.csv](data/output/backtest_metrics.csv)).
 - **Face à une règle plus dure** (moyenne pondérée des enchères passées, réglée sur 2014-2019) : le gain sur 2020-2026 reste de +14,5 % [9,8 ; 17,6] pour les bills, mais tombe à +3,1 % [−1,0 ; 9,0] pour les notes et bonds : il n'y est pas prouvé ([weighted_rule.csv](data/output/weighted_rule.csv)).
@@ -26,13 +24,9 @@ Le modèle de référence est la moyenne des prévisions de 5 modèles. Elle a �
 - **Trois sources gratuites de plus** (décembre 2026) : le portage contre le taux au jour le jour (EFFR), les titres de la Fed arrivant à échéance et réinvestis à l'enchère, et les fonds monétaires (OFR). Rien pour le bid-to-cover ; trois gains « prometteurs » pour les bills (parts des dealers et des indirects), mais aucun ne tient après la correction de Holm sur les 104 comparaisons du projet : le modèle du site ne change pas ([new_sources_confirm.csv](data/output/experiments/new_sources_confirm.csv)).
 - **Lien avec le marché** (notes et bonds, 2009-2026) : pour les 20 % d'enchères dont le bid-to-cover est le plus en dessous de `mean3`, le taux de la maturité varie en moyenne de +2,0 pb [+1,2 ; +2,8] entre la clôture de la veille et celle du jour de l'enchère ; pour les 20 % les plus au-dessus, de −1,4 pb [−1,7 ; −1,0]. C'est une association, pas une cause ([quintiles.csv](data/output/quintiles.csv)).
 - **Stratégie illustrative** : aucun gain démontré. Sur 2020-2026, elle perd 1,40 pb par trade après coût, contre 1,27 pb pour la règle « toujours vendeur », soit un écart de −0,13 pb [−0,84 ; +0,58] ([strategy_summary.csv](data/output/strategy_summary.csv)).
-- Tous les chiffres du rapport et de l'oral, avec le fichier qui produit chacun, sont dans [reports/chiffres_cles.md](reports/chiffres_cles.md). Les figures sont dans [reports/figures/](reports/figures/).
+- Tous les chiffres clés, avec le fichier qui produit chacun, sont dans [reports/chiffres_cles.md](reports/chiffres_cles.md). Les figures sont dans [reports/figures/](reports/figures/).
 
-Ces prévisions sont un exercice académique, pas un conseil en investissement.
-
-## État d'avancement
-
-Les 11 phases du plan sont faites : collecte, nettoyage, variables point-in-time, modèles, stratégie, prévisions en direct avec journal figé, application, automatisation et mise en ligne, supports pour l'oral et le rapport. Reste à faire par l'étudiant : ouvrir l'application depuis un autre appareil (critère de la phase 10), relire le code, écrire le rapport et préparer l'oral.
+Ces prévisions ne sont pas un conseil en investissement.
 
 ## Le pipeline en un schéma
 
@@ -78,7 +72,7 @@ Chaque soir de semaine, GitHub Actions refait `--fetch --clean --train --predict
 | `app/` | application Streamlit, en anglais, en 6 pages qui suivent les questions d'un visiteur : This week (les enchères à venir et leur signal), Auction Arena (une adjudication rejouée comme une vente aux enchères, ou une à venir avec sa prévision ; page animée dans `app/arena/arena.html`), Does it work? (fiabilité, direct et détail pour experts), Beat the model (un jeu : deviner 10 enchères passées contre le modèle), How it works (méthode en 5 étapes, glossaire, notes de recherche) et Data (sources, téléchargement de la base, qualité) |
 | `data/raw/`, `data/clean/`, `data/output/` | données brutes, nettoyées, et résultats, mis à jour chaque soir |
 | `data/static/` | calendrier des réunions de la Fed depuis 2000, relu une fois par an (`python -m tresor.sources.fed_calendar`) |
-| `reports/` | figures et chiffres clés pour le rapport et l'oral (`python reports/make_figures.py`) |
+| `reports/` | figures et chiffres clés (`python reports/make_figures.py`) |
 | `reports/experiments/` | expériences ponctuelles, avec leur règle de décision fixée avant le résultat : le modèle sans FRED ni Cboe, trois sources de plus |
 | `tests/` | tests automatiques (sans réseau) |
 | `.github/workflows/` | passage du soir, tests, contrôle du journal figé |

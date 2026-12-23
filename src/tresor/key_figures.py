@@ -1,4 +1,4 @@
-"""Chiffres clés du rapport et de l'oral, recalculés depuis les fichiers de data/.
+"""Chiffres clés du projet, recalculés depuis les fichiers de data/.
 
 Chaque chiffre a son fichier source et son calcul. `render` écrit le contenu de
 `reports/chiffres_cles.md` ; `check` recalcule tout et compare au fichier écrit. Deux natures :
@@ -981,7 +981,7 @@ def compute_all(data: Path = DATA_DIR) -> dict[str, str]:
 
 INTRO = """# Chiffres clés
 
-Tous les chiffres du rapport et de l'oral, recalculés depuis les fichiers de `data/` par \
+Tous les chiffres clés du projet, recalculés depuis les fichiers de `data/` par \
 `python reports/make_figures.py`. La commande `python reports/make_figures.py --check` vérifie \
 qu'ils correspondent toujours aux fichiers. Le titre de chaque partie donne l'étape du pipeline \
 qui produit ses fichiers.

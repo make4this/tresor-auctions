@@ -25,3 +25,7 @@ data/models.part/
 
 # Secrets de Streamlit, s'il y en avait un jour (l'application n'en utilise aucun)
 .streamlit/secrets.toml
+
+# Notes de travail personnelles, hors du dépôt public
+PLAN.md
+journal_llm.md

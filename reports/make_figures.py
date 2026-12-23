@@ -1,4 +1,4 @@
-"""Supports du rapport et de l'oral : figures et chiffres clés, depuis les fichiers de data/.
+"""Supports du projet : figures et chiffres clés, depuis les fichiers de data/.
 
     python reports/make_figures.py           # figures (reports/figures/) et chiffres_cles.md
     python reports/make_figures.py --check   # vérifie chiffres_cles.md contre les fichiers

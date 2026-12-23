@@ -1,4 +1,4 @@
-"""Figures pour l'oral et le rapport (reports/figures/), en français."""
+"""Figures du projet (reports/figures/), en français."""
 
 from __future__ import annotations
 
@@ -454,7 +454,7 @@ def strategy_pnl(trades: pd.DataFrame, cost_bp: float = 0.5, directory: Path = F
     return _save(figure, directory / "strategie_pnl_cumule.png")
 
 
-# --- Phase 11 : figures sur les données, pour l'oral ----------------------------------------
+# --- Phase 11 : figures sur les données -----------------------------------------------------
 
 MODEL_START = pd.Timestamp("2009-01-01")  # début de l'échantillon des modèles
 

@@ -42,7 +42,7 @@ NUMERIC_COLUMNS = (
 )
 FISCALDATA_COLUMNS = (*TEXT_COLUMNS, *DATE_COLUMNS, *FLAG_COLUMNS, *NUMERIC_COLUMNS)
 
-# Correspondances vérifiées en phase 2 sur 99 enchères communes (voir journal_llm.md).
+# Correspondances vérifiées en phase 2 sur 99 enchères communes.
 TREASURYDIRECT_TO_FISCALDATA = {
     "cusip": "cusip",
     "announcementDate": "announcemt_date",
