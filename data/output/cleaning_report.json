@@ -1,5 +1,5 @@
 {
-  "today_new_york": "2026-12-24",
+  "today_new_york": "2026-12-25",
   "auctions": {
     "rows_in": {
       "fiscaldata": 7905,
@@ -143,7 +143,7 @@
     }
   },
   "market": {
-    "rows": 304730,
+    "rows": 304741,
     "raw_rows": {
       "bundesbank_bund_yield": 9854,
       "cboe_vix": 9345,
@@ -157,8 +157,8 @@
       "fred_series": 34124,
       "mof_jgb_yield": 6610,
       "news_geopolitical_risk": 9852,
-      "news_policy_uncertainty": 9855,
-      "nyfed_acm_term_premium": 6748,
+      "news_policy_uncertainty": 9856,
+      "nyfed_acm_term_premium": 6749,
       "nyfed_dealer_positions": 9844,
       "treasury_bill_rates": 6250,
       "treasury_investor_class": 5906,
@@ -170,72 +170,72 @@
       "acm_tp01": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6748,
+        "rows": 6749,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-23"
+        "last_date": "2026-12-24"
       },
       "acm_tp02": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6748,
+        "rows": 6749,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-23"
+        "last_date": "2026-12-24"
       },
       "acm_tp03": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6748,
+        "rows": 6749,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-23"
+        "last_date": "2026-12-24"
       },
       "acm_tp04": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6748,
+        "rows": 6749,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-23"
+        "last_date": "2026-12-24"
       },
       "acm_tp05": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6748,
+        "rows": 6749,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-23"
+        "last_date": "2026-12-24"
       },
       "acm_tp06": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6748,
+        "rows": 6749,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-23"
+        "last_date": "2026-12-24"
       },
       "acm_tp07": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6748,
+        "rows": 6749,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-23"
+        "last_date": "2026-12-24"
       },
       "acm_tp08": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6748,
+        "rows": 6749,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-23"
+        "last_date": "2026-12-24"
       },
       "acm_tp09": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6748,
+        "rows": 6749,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-23"
+        "last_date": "2026-12-24"
       },
       "acm_tp10": {
         "source": "nyfed_acm_term_premium",
         "unit": "%",
-        "rows": 6748,
+        "rows": 6749,
         "first_date": "2000-01-03",
-        "last_date": "2026-12-23"
+        "last_date": "2026-12-24"
       },
       "bill_13w": {
         "source": "treasury_bill_rates",
@@ -541,9 +541,9 @@
       "news_epu": {
         "source": "news_policy_uncertainty",
         "unit": "indice (moyenne 1985-2009 = 100)",
-        "rows": 9855,
+        "rows": 9856,
         "first_date": "2000-01-01",
-        "last_date": "2026-12-24"
+        "last_date": "2026-12-25"
       },
       "news_gpr": {
         "source": "news_geopolitical_risk",

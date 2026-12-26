@@ -1,126 +1,126 @@
 {
-  "run_at": "2026-12-25T03:07:33.960025+00:00",
+  "run_at": "2026-12-26T03:01:05.409403+00:00",
   "failed": [],
   "sources": {
     "fiscaldata_auctions": {
       "ok": true,
       "rows": 7905,
       "last_date": "2026-10-22",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "treasurydirect_recent": {
       "ok": true,
       "rows": 188,
       "last_date": "2026-12-24",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "treasurydirect_upcoming": {
       "ok": true,
       "rows": 12,
       "last_date": "2027-01-05",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "treasury_yield_curve": {
       "ok": true,
       "rows": 6749,
       "last_date": "2026-12-24",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "treasury_bill_rates": {
       "ok": true,
       "rows": 6250,
       "last_date": "2026-12-24",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "cboe_vix": {
       "ok": true,
       "rows": 9345,
       "last_date": "2026-12-24",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "fiscaldata_debt": {
       "ok": true,
       "rows": 6771,
       "last_date": "2026-12-23",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "fiscaldata_cash_balance": {
       "ok": true,
       "rows": 16886,
       "last_date": "2026-12-23",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "nyfed_dealer_positions": {
       "ok": true,
       "rows": 9844,
       "last_date": "2026-12-16",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "cftc_positions": {
       "ok": true,
       "rows": 5734,
       "last_date": "2026-12-21",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "fred_series": {
       "ok": true,
       "rows": 34124,
       "last_date": "2026-12-24",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "cboe_vxtlt": {
       "ok": true,
       "rows": 5770,
       "last_date": "2026-12-24",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "nyfed_acm_term_premium": {
       "ok": true,
-      "rows": 6748,
-      "last_date": "2026-12-23",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "rows": 6749,
+      "last_date": "2026-12-24",
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "treasury_investor_class": {
       "ok": true,
       "rows": 5906,
       "last_date": "2026-12-15",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "fred_release_dates": {
       "ok": true,
       "rows": 998,
       "last_date": "2026-12-10",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "bundesbank_bund_yield": {
       "ok": true,
       "rows": 9854,
       "last_date": "2026-12-23",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "mof_jgb_yield": {
       "ok": true,
       "rows": 6610,
       "last_date": "2026-12-24",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "news_policy_uncertainty": {
       "ok": true,
-      "rows": 9855,
-      "last_date": "2026-12-24",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "rows": 9856,
+      "last_date": "2026-12-25",
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "frbsf_news_sentiment": {
       "ok": true,
       "rows": 9851,
       "last_date": "2026-12-20",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     },
     "news_geopolitical_risk": {
       "ok": true,
       "rows": 9852,
       "last_date": "2026-12-21",
-      "last_success_at": "2026-12-25T03:07:33.960025+00:00"
+      "last_success_at": "2026-12-26T03:01:05.409403+00:00"
     }
   }
 }
